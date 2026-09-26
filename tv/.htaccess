@@ -1,0 +1,11 @@
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteRule (.*) https://%{HTTP_HOST}%{REQUEST_URI} [R,L]
+
+<IfModule mod_headers.c>
+    Header set Access-Control-Allow-Origin https://www.youtube.com  
+    Header set Access-Control-Allow-Credentials true
+</IfModule>
+RewriteBase /tv/
+RewriteCond	%{REQUEST_FILENAME}	!-f
+RewriteRule	^.*$	default.php	[L,QSA]

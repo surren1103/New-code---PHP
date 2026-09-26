@@ -1,0 +1,42 @@
+  <div class="col-sm-12 dashboard-container">
+    <section class="panel">
+    <div class="revenue-head">
+        <span>
+            <i class="icon-speedometer"></i>
+        </span>
+        <h3>Staff Attendance</h3>
+    </div>
+    <div class="dashboard-panel no-padding">
+    <div class="weather-bg">
+        <div class="panel-body">
+            <div class="row">
+                <div class="col-xs-6">
+                    Clock In
+                    <div class="degree cinfo" onclick="callstaffatt('','2020-12-19','in')">
+                        107
+                    </div>
+                </div>
+                <div class="col-xs-6 border-left">
+                  Clock Out
+                    <div class="degree cinfo" onclick="callstaffatt('','2020-12-19','out')">
+                        0
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    
+    <footer class="weather-category">
+        <ul>
+            <li>
+                <span style="font-size:26px; line-height:50px;">of 128 | 117</span>
+                <small style="font-size:11px; color:#333; line-height:30px;"> <br> Last sync: 01-01-1970 05:30 am</small>
+                <form method="post" class="text-center" /> <input type="hidden" name="r_refresh" value="1"><button type="submit" name="btn_refresh" class="btn btn-sm btn-info" value="refresh" > <i class="icon-refresh"></i> Refresh</button>
+            </li>
+        </ul>
+    </footer>
+   
+     </div>
+    </section>
+  </div>

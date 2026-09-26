@@ -1,0 +1,374 @@
+// CIS HRMS - Docker build + GHCR push pipeline (Phase 7A)
+//
+// Adapted from the reference Jenkinsfile's Docker/Trivy/GHCR structure
+// (multi-stage build, Trivy fs+image scan, credentialed GHCR push, cleanup).
+// SonarQube and the Node-specific frontend-build stages from the reference
+// are NOT carried over - CIS has no equivalent tooling configured yet.
+//
+// TODO before this pipeline can run for real: GH_NAMESPACE, GH_OWNER, and
+// GIT_CRED_ID below are placeholders and MUST be set to real values by
+// whoever owns the GHCR repository and the Jenkins credential. This file
+// intentionally does not guess them.
+//
+// Pipeline stops after a successful GHCR push. GitOps/Argo CD/K3s
+// deployment is out of scope for this phase and is not present here.
+
+pipeline {
+  agent any
+
+  environment {
+    REGISTRY_URL   = 'https://ghcr.io'
+    // TODO: set to the real GitHub org/user that owns the GHCR repository (lowercase).
+    GH_NAMESPACE   = 'TODO-set-github-namespace'
+    GH_OWNER       = 'TODO-set-github-owner'
+    // TODO: Jenkins -> Credentials: kind "Username with password" (GitHub username + PAT
+    // with write:packages scope). ID must match this value.
+    GIT_CRED_ID    = 'TODO-set-jenkins-credential-id'
+    DOCKER_BUILDKIT = '1'
+
+    // Trivy policy: fail the build only on CRITICAL findings; HIGH is reported,
+    // not blocking, matching the reference project's stated policy. CIS is a
+    // legacy application with a known, documented set of findings
+    // (phase4d-security-findings.csv) that are not silently suppressed here -
+    // they are reported, not ignored.
+    TRIVY_SEVERITY_FAIL   = 'CRITICAL'
+    TRIVY_SEVERITY_REPORT = 'CRITICAL,HIGH'
+  }
+
+  options { timestamps() }
+
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout scm
+        script {
+          def rawBranch = env.GIT_BRANCH ?: sh(returnStdout: true, script: 'git rev-parse --abbrev-ref HEAD').trim()
+          env.BRANCH_NAME = rawBranch.replaceFirst(/^origin\//, '')
+          echo "Active git branch: ${env.BRANCH_NAME}"
+        }
+      }
+    }
+
+    /* ---------- 1) Validate source (secrets never enter the build context) ---------- */
+    stage('Validate Source') {
+      steps {
+        sh '''
+          set -eu
+          echo "=== Verifying no secret files are present in the workspace ==="
+          for f in .env config/legacy_defaults.php composer.phar; do
+            if [ -e "$f" ]; then
+              echo "WARNING: $f exists in workspace - confirm it is excluded by .dockerignore/.gitignore"
+            fi
+          done
+          test -f Dockerfile || { echo "ERROR: ./Dockerfile not found."; exit 1; }
+          test -f docker-compose.yml || { echo "ERROR: ./docker-compose.yml not found."; exit 1; }
+          echo "OK"
+        '''
+      }
+    }
+
+    /* ---------- 2) PHP syntax validation ---------- */
+    stage('PHP Syntax Validation') {
+      environment {
+        // Documented baseline (Phase 4C/4D: PHASE-4C-COMPATIBILITY-REPORT.md,
+        // phase4c-compatibility-matrix.csv). This stage compares the actual
+        // count against it - it does not just print the baseline as a note.
+        KNOWN_SYNTAX_FAILURES = '55'
+      }
+      steps {
+        script {
+          // Uses the same PHP 8.4 image already validated in Phase 3B/4C/4D,
+          // not the Jenkins agent's own PHP (which may be a different version).
+          // This stage does not modify source to force a clean pass, and does
+          // not fail the build on the documented 55 - but it DOES fail if the
+          // actual count exceeds that baseline, since a silent jump upward
+          // would otherwise never be caught.
+          sh '''
+            set -eu
+            mkdir -p reports
+            echo "=== PHP 8.4 syntax validation (excluding vendor/, per Phase 4A/4D methodology) ==="
+            docker run --rm -v "$(pwd)":/var/www/html -w /var/www/html php:8.4-cli sh -c '
+              fail=0
+              total=0
+              for f in $(find . -name "*.php" -not -path "./vendor/*" -not -path "./.git/*" -not -path "./deployment/*"); do
+                total=$((total+1))
+                php -l "$f" > /dev/null 2>&1 || fail=$((fail+1))
+              done
+              echo "$total" > /var/www/html/reports/syntax-total.txt
+              echo "$fail" > /var/www/html/reports/syntax-failures.txt
+            '
+            TOTAL=$(cat reports/syntax-total.txt)
+            FAIL=$(cat reports/syntax-failures.txt)
+            echo "Checked: $TOTAL  Failures this run: $FAIL  Documented baseline: ${KNOWN_SYNTAX_FAILURES}"
+            if [ "$FAIL" -gt "$KNOWN_SYNTAX_FAILURES" ]; then
+              echo "ERROR: $FAIL syntax failures exceeds the documented baseline of ${KNOWN_SYNTAX_FAILURES}."
+              echo "This indicates a real regression, not the known Phase 4C/4D application-owned issues. Investigate before proceeding."
+              exit 1
+            elif [ "$FAIL" -lt "$KNOWN_SYNTAX_FAILURES" ]; then
+              echo "NOTE: $FAIL is below the documented baseline of ${KNOWN_SYNTAX_FAILURES} - some previously-known issue(s) may have been fixed elsewhere. Not treated as a failure; update PHASE-4C-COMPATIBILITY-REPORT.md if this is confirmed intentional."
+            else
+              echo "Matches the documented baseline exactly."
+            fi
+          '''
+          archiveArtifacts artifacts: 'reports/syntax-*.txt', allowEmptyArchive: true
+        }
+      }
+    }
+
+    /* ---------- 3) Trivy filesystem scan (before image build) ---------- */
+    stage('Trivy Filesystem Scan') {
+      steps {
+        script {
+          sh 'mkdir -p reports'
+          def trivyExists = sh(returnStatus: true, script: 'command -v trivy >/dev/null 2>&1') == 0
+          def hasIgnoreFile = fileExists('.trivyignore')
+          def ignoreFlag = hasIgnoreFile ? '--ignorefile .trivyignore' : ''
+          int rc
+          if (trivyExists) {
+            rc = sh(returnStatus: true, script: """
+              trivy fs --no-progress --skip-version-check \
+                --severity ${env.TRIVY_SEVERITY_FAIL} --exit-code 1 \
+                --format json -o reports/trivy-fs.json \
+                --skip-dirs "vendor" \
+                --skip-dirs ".git" \
+                --skip-dirs "regression" \
+                --scanners vuln \
+                ${ignoreFlag} \
+                . \
+                > reports/trivy-fs-console.txt 2>&1
+            """)
+          } else {
+            rc = sh(returnStatus: true, script: """
+              docker run --rm -v \${WORKSPACE}:/workspace aquasec/trivy:latest fs --no-progress --skip-version-check \
+                --severity ${env.TRIVY_SEVERITY_FAIL} --exit-code 1 \
+                --format json -o /workspace/reports/trivy-fs.json \
+                --skip-dirs "vendor" \
+                --skip-dirs ".git" \
+                --skip-dirs "regression" \
+                --scanners vuln \
+                /workspace \
+                > \${WORKSPACE}/reports/trivy-fs-console.txt 2>&1
+            """)
+          }
+          archiveArtifacts artifacts: 'reports/trivy-fs*', allowEmptyArchive: true
+          if (rc != 0) {
+            error "Trivy found ${env.TRIVY_SEVERITY_FAIL} vulnerabilities in source. Check reports/trivy-fs.json"
+          }
+        }
+      }
+    }
+
+    /* ---------- 4) Docker build ---------- */
+    stage('Docker Build') {
+      steps {
+        script {
+          env.RAW_REPO = sh(returnStdout: true,
+            script: "basename -s .git \$(git config --get remote.origin.url 2>/dev/null || echo cis-hrms)").trim()
+          def imageRepo = env.RAW_REPO.toLowerCase().replaceAll('[^a-z0-9._-]', '')
+          env.IMAGE = "ghcr.io/${env.GH_NAMESPACE}/${imageRepo ?: 'cis-hrms'}"
+
+          def shortSha = (env.GIT_COMMIT ?: 'unknown').take(7)
+          env.SHORT_SHA = shortSha
+          env.PRIMARY_TAG = "${env.BUILD_NUMBER}"
+          // Tags support BUILD_NUMBER and commit SHA per Phase 7A's requirement.
+          // "latest" is NOT pushed automatically - it is not part of this list.
+          env.TAGS = "${env.BUILD_NUMBER},${shortSha}"
+
+          echo "Building ${env.IMAGE}:${env.PRIMARY_TAG} (branch: ${env.BRANCH_NAME})"
+
+          sh '''
+            set -eu
+            test -f Dockerfile || { echo "ERROR: ./Dockerfile not found in workspace root."; exit 1; }
+            command -v docker >/dev/null 2>&1 || { echo "ERROR: docker CLI not installed on this Jenkins agent."; exit 1; }
+            docker info >/dev/null 2>&1 || { echo "ERROR: cannot reach Docker daemon."; exit 1; }
+          '''
+
+          sh """
+            docker build -f Dockerfile -t ${env.IMAGE}:${env.PRIMARY_TAG} \\
+              --label ci.branch=${env.BRANCH_NAME} \\
+              --label ci.sha=${env.GIT_COMMIT ?: 'unknown'} \\
+              --label ci.build=${env.BUILD_NUMBER} \\
+              --label ci.repo=${env.RAW_REPO} \\
+              .
+          """
+
+          for (t in env.TAGS.split(',')) {
+            def tag = t.trim()
+            if (tag && tag != env.PRIMARY_TAG) {
+              sh "docker tag ${env.IMAGE}:${env.PRIMARY_TAG} ${env.IMAGE}:${tag}"
+            }
+          }
+        }
+      }
+    }
+
+    /* ---------- 5) Existing regression suite (against the freshly built image, not baked into it) ---------- */
+    stage('Regression Suite') {
+      steps {
+        script {
+          // Starts a disposable container from the image just built and runs
+          // the existing 18-test suite against it. regression/ itself is
+          // excluded from the image (.dockerignore) - it runs from the
+          // workspace checkout, targeting the running container over HTTP/exec,
+          // exactly as it has in every prior phase of this project.
+          //
+          // Known baseline (Phase 7A/7B, documented, NOT fixed by this
+          // pipeline): route-/widget/ fails because widget/config.php
+          // hardcodes a localhost/root/empty-password DB connection that
+          // cannot reach the external MariaDB. This is a pre-existing
+          // application defect, out of scope for Docker/CI work. This stage
+          // does NOT change the test's expected status and does NOT delete
+          // it - it distinguishes "known baseline failure" from "new
+          // regression" and only the latter fails the build.
+          sh '''
+            set -eu
+            mkdir -p reports
+            CONTAINER_NAME="cis-ci-regression-${BUILD_NUMBER}"
+            docker run -d --name "$CONTAINER_NAME" -p 0:80 "${IMAGE}:${PRIMARY_TAG}"
+            HOST_PORT=$(docker port "$CONTAINER_NAME" 80/tcp | cut -d: -f2)
+            sleep 3
+            if [ -f regression/phase4c-regression.sh ]; then
+              CONTAINER="$CONTAINER_NAME" BASE_URL="http://localhost:${HOST_PORT}" \
+                sh regression/phase4c-regression.sh > reports/regression-output.txt 2>&1 || true
+              cat reports/regression-output.txt
+            else
+              echo "regression/phase4c-regression.sh not found in workspace - skipping (report only, per Phase 7A)." | tee reports/regression-output.txt
+            fi
+            docker rm -f "$CONTAINER_NAME" || true
+          '''
+          def output = fileExists('reports/regression-output.txt') ? readFile('reports/regression-output.txt') : ''
+          def failLines = output.readLines().findAll { it.startsWith('FAIL') }
+          def knownBaseline = ['route-/widget/']
+          def newFailures = failLines.findAll { line -> !knownBaseline.any { kb -> line.contains(kb) } }
+          def knownFound = failLines.findAll { line -> knownBaseline.any { kb -> line.contains(kb) } }
+
+          echo "=== Regression summary ==="
+          echo "Known baseline failures (${knownFound.size()}): ${knownFound}"
+          echo "New/unexpected failures (${newFailures.size()}): ${newFailures}"
+
+          archiveArtifacts artifacts: 'reports/regression-output.txt', allowEmptyArchive: true
+
+          if (newFailures.size() > 0) {
+            error "Regression suite found ${newFailures.size()} NEW, unexpected failure(s) beyond the known route-/widget/ baseline: ${newFailures}. Investigate before proceeding."
+          }
+          echo "Regression suite: only the known route-/widget/ baseline failure present (pre-existing widget/config.php defect, not fixed by this pipeline). No new regressions."
+        }
+      }
+    }
+
+    /* ---------- 6) Trivy image scan ---------- */
+    stage('Trivy Image Scan') {
+      steps {
+        script {
+          sh 'mkdir -p reports'
+          def imageExists = sh(returnStatus: true,
+            script: "docker image inspect ${env.IMAGE}:${env.PRIMARY_TAG} >/dev/null 2>&1") == 0
+          if (!imageExists) {
+            error "Image ${env.IMAGE}:${env.PRIMARY_TAG} not found. Cannot scan."
+          }
+          def trivyExists = sh(returnStatus: true, script: 'command -v trivy >/dev/null 2>&1') == 0
+          def hasIgnoreFile = fileExists('.trivyignore')
+          def ignoreFlag = hasIgnoreFile ? '--ignorefile .trivyignore' : ''
+
+          if (trivyExists) {
+            sh """
+              trivy image --no-progress --skip-version-check \
+                --severity ${env.TRIVY_SEVERITY_REPORT} --exit-code 0 \
+                --format table ${ignoreFlag} \
+                ${env.IMAGE}:${env.PRIMARY_TAG} \
+                > reports/trivy-image-summary.txt 2>&1 || true
+              trivy image --no-progress --skip-version-check \
+                --severity ${env.TRIVY_SEVERITY_FAIL} --exit-code 0 \
+                --format json -o reports/trivy-image.json ${ignoreFlag} \
+                ${env.IMAGE}:${env.PRIMARY_TAG} \
+                > reports/trivy-console.txt 2>&1 || true
+            """
+          } else {
+            sh """
+              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v \${WORKSPACE}:/workspace \
+                aquasec/trivy:latest image --no-progress --skip-version-check \
+                --severity ${env.TRIVY_SEVERITY_REPORT} --exit-code 0 --format table \
+                ${env.IMAGE}:${env.PRIMARY_TAG} \
+                > \${WORKSPACE}/reports/trivy-image-summary.txt 2>&1 || true
+              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v \${WORKSPACE}:/workspace \
+                aquasec/trivy:latest image --no-progress --skip-version-check \
+                --severity ${env.TRIVY_SEVERITY_FAIL} --exit-code 0 --format json \
+                -o /workspace/reports/trivy-image.json \
+                ${env.IMAGE}:${env.PRIMARY_TAG} \
+                > \${WORKSPACE}/reports/trivy-console.txt 2>&1 || true
+            """
+          }
+
+          archiveArtifacts artifacts: 'reports/*', allowEmptyArchive: true
+          if (fileExists('reports/trivy-image-summary.txt')) {
+            echo "=== Trivy Vulnerability Summary (${env.TRIVY_SEVERITY_REPORT}) ==="
+            sh 'cat reports/trivy-image-summary.txt || true'
+          }
+
+          def criticalCount = 0
+          if (fileExists('reports/trivy-image.json')) {
+            def s = sh(returnStdout: true,
+              script: "grep -o '\"Severity\":\"CRITICAL\"' reports/trivy-image.json 2>/dev/null | wc -l || echo 0").trim()
+            criticalCount = s.isInteger() ? s.toInteger() : 0
+          }
+          if (criticalCount > 0) {
+            error "Trivy found ${criticalCount} CRITICAL vulnerabilities in ${env.IMAGE}:${env.PRIMARY_TAG}. Check reports/trivy-image.json"
+          } else {
+            echo "Trivy Scan Passed: no CRITICAL vulnerabilities. HIGH findings (if any) are reported in reports/trivy-image-summary.txt, not blocking."
+          }
+        }
+      }
+    }
+
+    /* ---------- 7) Push to GHCR ---------- */
+    stage('Push to GHCR') {
+      steps {
+        script {
+          if (env.GH_NAMESPACE.startsWith('TODO') || env.GIT_CRED_ID.startsWith('TODO')) {
+            error "GH_NAMESPACE / GIT_CRED_ID are still TODO placeholders. Set them before this stage can run. Not pushing."
+          }
+          withCredentials([usernamePassword(
+            credentialsId: env.GIT_CRED_ID,
+            usernameVariable: 'GH_USER',
+            passwordVariable: 'GH_PAT'
+          )]) {
+            sh 'echo "${GH_PAT}" | docker login ghcr.io -u "${GH_USER}" --password-stdin'
+            def failedTags = []
+            for (t in env.TAGS.split(',')) {
+              def tag = t.trim()
+              if (!tag) { continue }
+              def ref = "${env.IMAGE}:${tag}"
+              def pushRc = sh(returnStatus: true, script: "docker push ${ref}")
+              if (pushRc != 0) { failedTags.add(ref) }
+            }
+            if (failedTags.size() > 0) {
+              error "Failed to push: ${failedTags.join(', ')}"
+            }
+            echo "SUCCESS: pushed ${env.IMAGE} with tags: ${env.TAGS}"
+          }
+        }
+      }
+    }
+
+    /* ---------- 8) Cleanup ---------- */
+    stage('Cleanup') {
+      steps {
+        script {
+          for (t in env.TAGS.split(',')) {
+            sh "docker rmi ${env.IMAGE}:${t.trim()} || true"
+          }
+          sh 'docker image prune -f || true'
+        }
+      }
+    }
+  }
+
+  post {
+    always {
+      sh 'docker logout ghcr.io || true'
+    }
+  }
+
+  // Pipeline intentionally stops here. GitOps/Argo CD/K3s deployment stages
+  // are NOT part of this Jenkinsfile - they are a later phase, per Phase 7A.
+}

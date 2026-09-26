@@ -1,0 +1,38 @@
+  <div class="col-sm-4 dashboard-container">
+  <section class="panel">
+  <div class="revenue-head">
+      <span>
+          <i class="icon-speedometer"></i>
+      </span>
+      <h3>Gents Hostel Attendance</h3>
+  </div>
+  <div class="dashboard-panel no-padding">
+  <div class="weather-bg">
+      <div class="panel-body">
+          <div class="row">
+              <div class="col-xs-6">
+                 Out
+                  <div class="degree cinfo" onclick="callhostelatt('','2017-08-04','out','male')">
+                      12
+                  </div>
+              </div>
+              <div class="col-xs-6 border-left">
+                IN
+                  <div class="degree cinfo" onclick="callhostelatt('','2017-08-04','in','male')">
+                      0
+                  </div>
+              </div>
+          </div>
+      </div>
+  </div>
+  <footer class="weather-category">
+      <ul>
+          <li>
+              <span style="font-size:26px; line-height:50px;">of 74 </span>
+<small style="font-size:11px; color:#333; line-height:30px;"> <br> Last sync: 04-08-2017 09:27 am</small>
+          </li>
+      </ul>
+  </footer>
+   </div>
+  </section>
+</div>

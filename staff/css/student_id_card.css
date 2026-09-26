@@ -1,0 +1,315 @@
+#id_container {
+	position:relative;
+	left:0px;
+	top:0px;
+	width:685px;
+	height:1063px;
+	z-index:1;
+	float: left;
+	margin: 10px;
+}
+body {
+	margin: 0px;
+	padding: 0px;
+}
+
+#id_container .id_student_name{
+	font-family: Arial, Helvetica, sans-serif;
+	color: #000000;
+	margin: 0px;
+	font-size: 45px;
+	padding: 0px;
+	line-height: 30px;
+	text-transform: uppercase;
+	}
+#id_container .id_student_class{
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 32px;
+	color: #000000;
+	margin: 0px;
+	font-weight: bold;
+	position: relative;
+	z-index: 5;
+	padding: 0px;
+	text-transform: uppercase;
+	line-height: 45px;
+	}
+#id_container .id_student_name .n_title{ font-size:30px; text-transform: none;}
+#id_container .principal {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 21px;
+	color: #000000;
+	margin: 0px;
+	position: relative;
+	z-index: 5;
+	text-transform: uppercase;
+	line-height: 45px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
+}
+#id_container .emp_id {
+	font-family: Arial,Helvetica,sans-serif;
+	font-size: 26px;
+	font-weight: bold;
+	color: #000;
+	margin: 0px;
+	position: relative;
+	z-index: 5;
+	line-height: 30px;
+	padding: 12px 0px 0px;
+	text-transform: uppercase;
+}
+
+#id_container .emp_dept {
+	font-family: Arial,Helvetica,sans-serif;
+	font-size: 22px;
+	font-weight: bold;
+	color: #000;
+	margin: 0px;
+	position: relative;
+	z-index: 5;
+	line-height: 25px;
+	padding: 5px 0px;
+}
+#id_container .valid {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 19px;
+	color: #333;
+	margin: 0px;
+	position: relative;
+	z-index: 5;
+	padding: 0px;
+	font-weight: normal;
+}
+#id_container #name {
+	position: absolute;
+left: 60px;
+top: 330px;
+	width: 574px;
+	height: 110px;
+	z-index: 2;
+}
+#id_container div {
+	border-top-style: none;
+	border-right-style: none;
+	border-bottom-style: none;
+	border-left-style: none;
+	outline:none;
+}
+#id_container #principal_box {
+	position:absolute;
+	left:39px;
+	top:774px;
+	width:290px;
+	height:44px;
+	z-index:3;
+}
+#id_container #sign1 {
+	position:absolute;
+	left:60px;
+	top:720px;
+	width:121px;
+	height:44px;
+	z-index:4;
+	text-align: left;
+}
+#id_container #sign2 {
+	position: absolute;
+	left: 90px;
+	width: 143px;
+	height: 44px;
+	z-index: 5;
+	text-align: left;
+	top: 730px;
+}
+
+#id_container #sign_text_1 {
+	position:absolute;
+	left:113px;
+	top:755px;
+	width:91px;
+	height:44px;
+	z-index:15;
+	text-align: left;
+}
+#id_container #sign_text_2 {
+	position: absolute;
+	left: 113px;
+	top: 764px;
+	width: 91px;
+	height: 44px;
+	z-index: 15;
+	text-align: left;
+}
+#id_container #barcode {
+position: absolute;
+right: 210px;
+top: 844px;
+height: 125px;
+z-index: 6;
+width: 475px;
+text-align: center;
+
+}
+#id_container #barcode1 {
+	position:absolute;
+	left:3px;
+	top:847px;
+	width:682px;
+	height:155px;
+	z-index:6;
+}
+#id_container #photo_div {
+	position: absolute;
+	left: 305px;
+	top: 438px;
+	width: 380px;
+	height: 402px;
+	z-index: 1;
+	overflow: hidden;
+}
+#id_container #photo_div1 {
+	position:absolute;
+	bottom:200px;
+	width:433px;
+	height:480px;
+	z-index:1;
+	overflow: hidden;
+	right: 0px;
+}
+#id_container #back_content {
+    position: absolute;
+    left: 94px;
+    top: 0px;
+    width: 500px;
+    height: 500px;
+    z-index: 2;
+    padding-top: 300px;
+}
+
+#id_container #line_layer {
+	position: absolute;
+	z-index: 5;
+	right: 0;
+	overflow: hidden;
+	top: 668px;
+	width: 227px;
+	height: 205px;
+}
+#id_container #line_layer img {
+	margin-left: 20px;
+}
+#id_container #line_layer_text {
+	position:absolute;
+	top: 820px;
+	width:156px;
+	height:37px;
+	z-index:5;
+	right: 50px;
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 32px;
+	color: #000000;
+	font-weight: bold;
+	opacity: 0.5;
+}
+
+.anti_ragging {
+	font-family: Arial,Helvetica,sans-serif;
+	font-size: 27px;
+	color: #000;
+	font-weight: normal;
+	margin: 0px;
+	padding: 80px 20px 4px 0px;
+}
+#id_container #bphoto_div {
+position: absolute;
+right: 0;
+width: 339px;
+height: 375px;
+z-index: 2;
+overflow: hidden;
+top: 688px;
+}
+#id_container #bphoto_div img{
+  filter: gray;
+  filter: grayscale(1) opacity(60%);
+  -webkit-filter: grayscale(1) opacity(60%);
+
+
+}
+
+
+#id_container #bline_layer{
+	position: absolute;
+right: 0;
+width: 265px;
+height: 168px;
+z-index: 3;
+overflow: hidden;
+top: 895px;
+}
+
+.address_content {
+	font-family: Arial,Helvetica,sans-serif;
+	font-size: 27px;
+	color: #fff;
+	font-weight: normal;
+	margin: 0px;
+	padding: 4px 20px 10px 0px;
+}
+
+
+
+#id_container #Layer1 {
+	position:absolute;
+	left:60px;
+	top:582px;
+	width:134px;
+	height:60px;
+	z-index:2;
+}
+.web {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 30px;
+	color: #000000;
+	font-weight: normal;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
+	text-align: center;
+}
+
+#id_container #if_bottom_content {
+position: absolute;
+left: 75px;
+top: 910px;
+width: 549px;
+height: 149px;
+z-index: 4;
+}
+.if_found {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 22px;
+	margin: 0px;
+	font-weight: normal;
+	padding: 0px; color:#000; font-style: italic;
+}
+.addr_title {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 22px;
+	text-transform: uppercase;
+	padding: 4px 0px 0px;
+	font-weight: bold;
+	margin: 0px; color:#000;
+}
+.addr_text {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 22px;
+	padding: 0px;
+	font-weight: normal;
+	margin: 0px; color:#000;
+}

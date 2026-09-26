@@ -1,0 +1,624 @@
+#total {
+	height: 407px;
+	width: 766px;
+	padding-top: 135px;
+	padding-right: 25px;
+	padding-bottom: 25px;
+	padding-left: 25px;
+	background-repeat: no-repeat;
+}
+.amount {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 27px;
+	font-weight: bold;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
+	margin-top: 0px;
+	margin-right: 8px;
+	margin-bottom: 0px;
+	margin-left: 8px;
+}
+.total_amount {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 35px;
+	font-weight: bold;
+	margin-top: 0px;
+	margin-right: 0px;
+	margin-bottom: 0px;
+	margin-left: 0px;
+	padding: 0px;
+}
+.total {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 20px;
+	font-weight: bold;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
+	margin-top: 0px;
+	margin-right: 8px;
+	margin-bottom: 0px;
+	margin-left: 8px;
+	color: #666;
+}
+body {
+	margin: 0px;
+	padding: 0px;
+}
+.footer_content {
+	font-family: Arial, Helvetica, sans-serif;
+	margin: 0px;
+	font-size: 14px;
+	line-height: 20px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 10px;
+}
+.web {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 22px;
+	color: #000;
+	font-weight: bold;
+}
+.footer {
+	position: relative;
+	bottom: 0px;
+}
+.content_table {
+	padding-left: 15px;
+}
+.header_table {
+	height: 100px;
+	padding-bottom: 10px;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: #CCC;
+}
+.sign_name {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 14px;
+	color: #000;
+	margin: 0px;
+	padding: 0px;
+}
+.sign {
+}
+.content {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 14px;
+	color: #333;
+	margin: 0px;
+	padding-top: 5px;
+	padding-right: 0px;
+	padding-bottom: 10px;
+	padding-left: 0px;
+	line-height: 21px;
+}
+.date {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	color: #333;
+	margin: 0px;
+	padding-top: 5px;
+	padding-right: 0px;
+	padding-bottom: 15px;
+	padding-left: 0px;
+	line-height: 21px;
+	font-weight: bold;
+}
+.content_fee {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	color: #333;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 10px;
+	padding-left: 0px;
+	line-height: 21px;
+}
+.note_result {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 14px;
+	color: #000;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
+	line-height: 21px;
+	text-align: justify;
+}
+.note_content {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 13px;
+	color: #000;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
+}
+.fees_structure_title {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 17px;
+	color: #333;
+	margin: 0px;
+	padding-top: 10px;
+	padding-right: 0px;
+	padding-bottom: 3px;
+	padding-left: 0px;
+	line-height: 19px;
+}
+.student_name_result {
+	text-transform: uppercase;
+}
+.uniform_title {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	color: #333;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
+	line-height: 19px;
+	font-weight: bold;
+}
+.fees_content {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	color: #333;
+	margin: 0px;
+	padding-top: 5px;
+	padding-right: 15px;
+	padding-bottom: 0px;
+	padding-left: 15px;
+}
+.fees_table_td {
+	padding-top: 10px;
+	padding-bottom: 10px;
+}
+.fees_table {
+	border: 1px solid #CCC;
+}
+.college {
+	font-family: Georgia, "Times New Roman", Times, serif;
+	font-size: 15px;
+	font-weight: bold;
+	color: #333333;
+	text-transform: uppercase;
+}
+.from {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 14px;
+	color: #333333;
+	font-weight: bold;
+}
+
+
+.rs1 {
+	width: 16px;
+	margin-right: 5px;
+}
+.rs2 {
+	width: 12px;
+	margin-right: 0px;
+}
+.note_ul {
+	padding: 0px;
+	margin-top: 5px;
+	margin-right: 0px;
+	margin-bottom: 0px;
+	margin-left: 20px;
+}
+.note_ul li {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	list-style-position: outside;
+	list-style-type: decimal;
+	padding-bottom: 8px;
+}
+.note_ul span {
+	font-size: 13px;
+}
+
+.note_dot_ul {
+	padding: 0px;
+	margin-top: 5px;
+	margin-right: 0px;
+	margin-bottom: 0px;
+	margin-left: 20px;
+}
+.note_dot_ul li {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	list-style-position: outside;
+	list-style-type:circle;
+	padding-bottom: 8px;
+}
+.note_dot_ul span {
+	font-size: 13px;
+}
+
+.promote_card {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 20px;
+	background-color: #DBDBDB;
+	color: #000000;
+	padding:25px;
+	text-align: center;
+	font-weight: bold;
+	text-transform: uppercase;
+}
+#photo {
+	height: 170px;
+	width: 156px;
+	float: right;
+	position: relative;
+	overflow:hidden;
+	margin-top: -14px;
+	margin-right: 0px;
+}
+.bottom_border {
+	border-bottom-width: 1px;
+	border-bottom-style: dotted;
+	border-bottom-color: #CCCCCC;
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.85em;
+	color: #000000;
+	padding-top: 5px;
+	padding-right: 0px;
+	padding-bottom: 5px;
+	padding-left: 5px;
+	margin-top: 0px;
+	margin-right: 2px;
+	margin-bottom: 0px;
+	margin-left: 0px;
+}
+.hall_label {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.85em;
+	color: #000000;
+	margin: 0px;
+	padding-top: 5px;
+	padding-right: 6px;
+	padding-bottom: 5px;
+	padding-left: 6px;
+}
+.clearance_form_name {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.65em;
+	color: #000000;
+	margin: 0px;
+    padding-left: 6px;
+}
+.exam_attendance_content {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.75em;
+	color: #000000;
+	margin: 0px;
+    padding-left: 6px;
+}
+.s_no {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.9em;
+	color: #666666;
+	text-align: center;
+	margin: 0px;
+	padding: 0px;
+}
+.college_name {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 1.3em;
+	text-transform: uppercase;
+	padding-top: 2px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 0px;
+	font-weight: bold;
+	margin: 0px;
+}
+.hakeem_application {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 1em;
+	text-transform: uppercase;
+	padding-top: 2px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 0px;
+	font-weight: bold;
+	margin: 0px;
+	color: #4F4F4F;
+}
+.hakeem_application1 {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.9em;
+	text-transform: uppercase;
+	padding-top: 2px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 0px;
+	font-weight: bold;
+	margin: 0px;
+	color: #4F4F4F;
+}
+.photo {
+	height: 120px;
+	width: 105px;
+	border: 1px solid #CCCCCC;
+	background-color: #E8E8E8;
+}
+.photo_content {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.65em;
+	color: #666666;
+	padding: 0px;
+	margin-top: 5px;
+	margin-right: 0px;
+	margin-bottom: 0px;
+	margin-left: 0px;
+}
+.codes_box {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.75em;
+	color: #000000;
+	border: 1px solid #CCCCCC;
+	width: 103px;
+	padding-top: 5px;
+	padding-right: 0px;
+	padding-bottom: 5px;
+	padding-left: 5px;
+	margin-top: 0px;
+	margin-right: 2px;
+	margin-bottom: 0px;
+	margin-left: 0px;
+}
+.no_papers {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.75em;
+	color: #000000;
+	border: 1px solid #CCCCCC;
+	width: 70px;
+	padding-top: 5px;
+	padding-right: 0px;
+	padding-bottom: 5px;
+	padding-left: 5px;
+	margin-top: 0px;
+	margin-right: 2px;
+	margin-bottom: 0px;
+	margin-left: 5px;
+}
+.enable_papers {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.75em;
+	color: #000000;
+	border: 1px solid #666666;
+	width: 5px;
+	padding-top: 5px;
+	padding-right: 0px;
+	padding-bottom: 5px;
+	padding-left: 5px;
+	margin-top: 0px;
+	margin-right: 2px;
+	margin-bottom: 0px;
+	margin-left: 10px;
+}
+.fees {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.75em;
+	color: #000000;
+	border: 1px solid #CCCCCC;
+	width: 50px;
+	padding-top: 5px;
+	padding-right: 0px;
+	padding-bottom: 5px;
+	padding-left: 5px;
+	margin-top: 0px;
+	margin-right: 2px;
+	margin-bottom: 0px;
+	margin-left: 0px;
+}
+.signature {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.8em;
+	color: #000000;
+	text-align: center;
+	padding-top: 5px;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color: #CCCCCC;
+	margin-top: 5px;
+	margin-right: 25px;
+	margin-bottom: 5px;
+	margin-left: 25px;
+}
+.star {
+	color: #CC0000;
+}
+.seal {
+	height: 70px;
+	width: 70px;
+	margin-bottom: 0px;
+	background-repeat: no-repeat;
+	background-position: center center;
+	vertical-align: middle;
+	position: relative;
+	margin-left: -35px;
+	margin-top: -60px;
+}
+
+.bottom_line {
+	border-bottom-width: 1px;
+	border-bottom-style: dotted;
+	border-bottom-color: #CCCCCC;
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.75em;
+	color: #000000;
+	padding-top: 5px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
+	margin-top: 0px;
+	margin-right: 0px;
+	margin-bottom: 0px;
+	margin-left: 0px;
+
+}
+.attendance_title {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.8em;
+	color: #000000;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
+	margin: 0px;
+
+}
+.content_padding
+{
+padding-left:5px;
+
+}
+.b_btdouble
+{
+ border-top:double 3px #666;
+ border-bottom:double 3px #666;
+ font-weight: bold;
+}
+.b_bottomdouble
+{
+ border-bottom:double 3px #666;
+}
+.b_topdouble
+{
+ border-top:double 3px #666;
+}
+.border_b
+{
+ border-bottom:solid 1px #999999;
+}
+.border_lt
+{
+border-left:solid 1px #999999; border-top:solid 1px #999999;
+}
+.border_ltr
+{
+border-left:solid 1px #999999; border-top:solid 1px #999999;  border-right:solid 1px #999999;
+}
+.border_ltb
+{
+border-left:solid 1px #999999; border-top:solid 1px #999999;  border-bottom:solid 1px #999999;
+}
+.border_ltrb
+{
+border-left:solid 1px #999999; border-top:solid 1px #999999;  border-right:solid 1px #999999;  border-bottom:solid 1px #999999;
+}
+.border_lb
+{
+border-left:solid 1px #999999; border-bottom:solid 1px #999999;
+}
+.border_rb
+{
+border-right:solid 1px #999999; border-bottom:solid 1px #999999;
+}
+.border_lbr
+{
+border-left:solid 1px #999999; border-bottom:solid 1px #999999;  border-right:solid 1px #999999;
+}
+.hall_title {
+
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 1em;
+	color: #000000;
+	margin: 0px;
+	padding-top: 5px;
+	padding-right: 6px;
+	padding-bottom: 5px;
+	padding-left: 6px;
+}
+.barcode {
+	float: left;
+	height: 120px;
+	width: 30px;
+	margin-left: -35px;
+}
+#barcode {
+	float: left;
+	height: 120px;
+	width: 30px;
+	margin-left: 30px;
+}
+.photo_img {
+	height: 120px;
+	width: 105px;
+	float: left;
+}
+.photo_hall {
+	height: 120px;
+	width: 105px;
+	border: 1px solid #CCCCCC;
+	background-color: #E8E8E8;
+	float: left;
+}
+.no_papers_big {
+
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 1.5em;
+	color: #000000;
+	border: 1px solid #CCCCCC;
+	width: 40px;
+	padding-top: 5px;
+	padding-right: 0px;
+	padding-bottom: 5px;
+	padding-left: 5px;
+	margin-top: 0px;
+	margin-right: 2px;
+	margin-bottom: 0px;
+	margin-left: 5px;
+}
+
+.page_no {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.65em;
+	color: #000000;
+	margin-right: 15px;
+}
+
+.coe_sign {
+	position: relative;
+	margin-top: -15px;
+}
+.bc_cover {
+	height: 31px;
+	width: 103px;
+	margin-bottom: -30px;
+	background-position: center center;
+	vertical-align: middle;
+	background-repeat: no-repeat;
+	position: relative;
+
+	margin-top: 0px;
+}
+.bonafide_title {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 27px;
+	color: #333333;
+	font-weight: bold;
+	text-transform: uppercase;
+	/*border-bottom-width: 3px;
+	border-bottom-style: solid;
+	border-bottom-color: #666666;*/
+	margin-right: -5px;
+	margin-left: -5px;
+}
+table {border-collapse: collapse; border-spacing: 0;}
+.table-bordered{ margin-top:20px;}
+.table-bordered > thead > tr > th, .table-bordered > tbody > tr > th, .table-bordered > tfoot > tr > th, .table-bordered > thead > tr > td, .table-bordered > tbody > tr > td, .table-bordered > tfoot > tr > td {
+    border: 1px solid #666;  vertical-align:top;
+}

@@ -1,0 +1,11 @@
+<div class="col-sm-12 dashboard-container">
+<div class="panel">  
+<div class="member_container"> 
+<p class="widget_title">Fee </p>
+<p class="widget_title_1">Collection </p>
+<p class="widget_lastsync">07 August 2018</p>
+<p class="member_count">4,00,600</p>
+<p class="widget_lastsync">Total Receipt 4</p>
+</div> 
+</div>
+</div>

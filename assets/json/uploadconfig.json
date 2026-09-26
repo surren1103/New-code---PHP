@@ -1,0 +1,34 @@
+{
+  "images": [
+    "jpg",
+    "jpeg",
+    "png",
+    "gif"
+  ],
+  "attachment": [
+      "jpg",
+      "jpeg",
+      "png",
+      "gif",
+      "doc",
+      "docx",
+      "pdf",
+      "txt"      
+      ],
+  "videos": [
+      "flv",
+      "mpg",
+      "mpeg4",
+      "wmv"
+],
+  "books_attachment": [
+      "pdf"     
+      ],
+"downloads": [
+      "jpg","jpeg","png","gif",     
+      "pdf","txt",
+      "flv","mpg", 
+      "doc","docx","xls","xlsx","ppt","pptx",
+      "zip","rar"      
+      ]
+}

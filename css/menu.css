@@ -1,0 +1,1232 @@
+.navbar.navbar-default {background-color: #FFB9AB; }
+#menu2,  
+#menu2 .dropdown-menu > li > a:hover, 
+#menu2 .dropdown-menu > li.active > a, 
+#menu2 .dropdown-menu > li > a:focus{
+background-color: #FFB9AB; 
+}
+
+#menu2 a,
+#menu2 .dropdown-menu > li > a:hover,
+#menu2 .dropdown-menu > li.active > a, 
+#menu2 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu2 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu2 > a:hover,  
+#menu2 > a:focus,
+#menu2:hover,  
+#menu2:focus, 
+#menu2.active,  
+#menu2.active > a,
+#menu2.open,  
+#menu2.open > a,    
+#menu2 > .dropdown-menu > li > a  {background-color:#4A0B09;}
+
+
+
+
+#menu2.open > a, 
+#menu2.active > a,  
+#menu2 > a:hover, 
+#menu2 > a:focus,
+#menu2.open > a:hover,
+#menu2.open > a:focus, #menu2 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu2.active .submenu:after, #menu2.open .submenu:after, #menu2:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu1,  
+#menu1 .dropdown-menu > li > a:hover, 
+#menu1 .dropdown-menu > li.active > a, 
+#menu1 .dropdown-menu > li > a:focus{
+background-color: #CC947D; 
+}
+
+#menu1 a,
+#menu1 .dropdown-menu > li > a:hover,
+#menu1 .dropdown-menu > li.active > a, 
+#menu1 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu1 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu1 > a:hover,  
+#menu1 > a:focus,
+#menu1:hover,  
+#menu1:focus, 
+#menu1.active,  
+#menu1.active > a,
+#menu1.open,  
+#menu1.open > a,    
+#menu1 > .dropdown-menu > li > a  {background-color:#BF4D1D;}
+
+
+
+
+#menu1.open > a, 
+#menu1.active > a,  
+#menu1 > a:hover, 
+#menu1 > a:focus,
+#menu1.open > a:hover,
+#menu1.open > a:focus, #menu1 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu1.active .submenu:after, #menu1.open .submenu:after, #menu1:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu12,  
+#menu12 .dropdown-menu > li > a:hover, 
+#menu12 .dropdown-menu > li.active > a, 
+#menu12 .dropdown-menu > li > a:focus{
+background-color: #CC947D; 
+}
+
+#menu12 a,
+#menu12 .dropdown-menu > li > a:hover,
+#menu12 .dropdown-menu > li.active > a, 
+#menu12 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu12 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu12 > a:hover,  
+#menu12 > a:focus,
+#menu12:hover,  
+#menu12:focus, 
+#menu12.active,  
+#menu12.active > a,
+#menu12.open,  
+#menu12.open > a,    
+#menu12 > .dropdown-menu > li > a  {background-color:#BF4D1D;}
+
+
+
+
+#menu12.open > a, 
+#menu12.active > a,  
+#menu12 > a:hover, 
+#menu12 > a:focus,
+#menu12.open > a:hover,
+#menu12.open > a:focus, #menu12 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu12.active .submenu:after, #menu12.open .submenu:after, #menu12:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu7,  
+#menu7 .dropdown-menu > li > a:hover, 
+#menu7 .dropdown-menu > li.active > a, 
+#menu7 .dropdown-menu > li > a:focus{
+background-color: #CC947D; 
+}
+
+#menu7 a,
+#menu7 .dropdown-menu > li > a:hover,
+#menu7 .dropdown-menu > li.active > a, 
+#menu7 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu7 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu7 > a:hover,  
+#menu7 > a:focus,
+#menu7:hover,  
+#menu7:focus, 
+#menu7.active,  
+#menu7.active > a,
+#menu7.open,  
+#menu7.open > a,    
+#menu7 > .dropdown-menu > li > a  {background-color:#BF4D1D;}
+
+
+
+
+#menu7.open > a, 
+#menu7.active > a,  
+#menu7 > a:hover, 
+#menu7 > a:focus,
+#menu7.open > a:hover,
+#menu7.open > a:focus, #menu7 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu7.active .submenu:after, #menu7.open .submenu:after, #menu7:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu6,  
+#menu6 .dropdown-menu > li > a:hover, 
+#menu6 .dropdown-menu > li.active > a, 
+#menu6 .dropdown-menu > li > a:focus{
+background-color: #CC947D; 
+}
+
+#menu6 a,
+#menu6 .dropdown-menu > li > a:hover,
+#menu6 .dropdown-menu > li.active > a, 
+#menu6 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu6 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu6 > a:hover,  
+#menu6 > a:focus,
+#menu6:hover,  
+#menu6:focus, 
+#menu6.active,  
+#menu6.active > a,
+#menu6.open,  
+#menu6.open > a,    
+#menu6 > .dropdown-menu > li > a  {background-color:#BF4D1D;}
+
+
+
+
+#menu6.open > a, 
+#menu6.active > a,  
+#menu6 > a:hover, 
+#menu6 > a:focus,
+#menu6.open > a:hover,
+#menu6.open > a:focus, #menu6 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu6.active .submenu:after, #menu6.open .submenu:after, #menu6:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu27,  
+#menu27 .dropdown-menu > li > a:hover, 
+#menu27 .dropdown-menu > li.active > a, 
+#menu27 .dropdown-menu > li > a:focus{
+background-color: #CC947D; 
+}
+
+#menu27 a,
+#menu27 .dropdown-menu > li > a:hover,
+#menu27 .dropdown-menu > li.active > a, 
+#menu27 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu27 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu27 > a:hover,  
+#menu27 > a:focus,
+#menu27:hover,  
+#menu27:focus, 
+#menu27.active,  
+#menu27.active > a,
+#menu27.open,  
+#menu27.open > a,    
+#menu27 > .dropdown-menu > li > a  {background-color:#BF4D1D;}
+
+
+
+
+#menu27.open > a, 
+#menu27.active > a,  
+#menu27 > a:hover, 
+#menu27 > a:focus,
+#menu27.open > a:hover,
+#menu27.open > a:focus, #menu27 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu27.active .submenu:after, #menu27.open .submenu:after, #menu27:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu29,  
+#menu29 .dropdown-menu > li > a:hover, 
+#menu29 .dropdown-menu > li.active > a, 
+#menu29 .dropdown-menu > li > a:focus{
+background-color: #CC947D; 
+}
+
+#menu29 a,
+#menu29 .dropdown-menu > li > a:hover,
+#menu29 .dropdown-menu > li.active > a, 
+#menu29 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu29 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu29 > a:hover,  
+#menu29 > a:focus,
+#menu29:hover,  
+#menu29:focus, 
+#menu29.active,  
+#menu29.active > a,
+#menu29.open,  
+#menu29.open > a,    
+#menu29 > .dropdown-menu > li > a  {background-color:#BF4D1D;}
+
+
+
+
+#menu29.open > a, 
+#menu29.active > a,  
+#menu29 > a:hover, 
+#menu29 > a:focus,
+#menu29.open > a:hover,
+#menu29.open > a:focus, #menu29 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu29.active .submenu:after, #menu29.open .submenu:after, #menu29:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu10,  
+#menu10 .dropdown-menu > li > a:hover, 
+#menu10 .dropdown-menu > li.active > a, 
+#menu10 .dropdown-menu > li > a:focus{
+background-color: #CC947D; 
+}
+
+#menu10 a,
+#menu10 .dropdown-menu > li > a:hover,
+#menu10 .dropdown-menu > li.active > a, 
+#menu10 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu10 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu10 > a:hover,  
+#menu10 > a:focus,
+#menu10:hover,  
+#menu10:focus, 
+#menu10.active,  
+#menu10.active > a,
+#menu10.open,  
+#menu10.open > a,    
+#menu10 > .dropdown-menu > li > a  {background-color:#BF4D1D;}
+
+
+
+
+#menu10.open > a, 
+#menu10.active > a,  
+#menu10 > a:hover, 
+#menu10 > a:focus,
+#menu10.open > a:hover,
+#menu10.open > a:focus, #menu10 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu10.active .submenu:after, #menu10.open .submenu:after, #menu10:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu26,  
+#menu26 .dropdown-menu > li > a:hover, 
+#menu26 .dropdown-menu > li.active > a, 
+#menu26 .dropdown-menu > li > a:focus{
+background-color: #CC947D; 
+}
+
+#menu26 a,
+#menu26 .dropdown-menu > li > a:hover,
+#menu26 .dropdown-menu > li.active > a, 
+#menu26 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu26 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu26 > a:hover,  
+#menu26 > a:focus,
+#menu26:hover,  
+#menu26:focus, 
+#menu26.active,  
+#menu26.active > a,
+#menu26.open,  
+#menu26.open > a,    
+#menu26 > .dropdown-menu > li > a  {background-color:#BF4D1D;}
+
+
+
+
+#menu26.open > a, 
+#menu26.active > a,  
+#menu26 > a:hover, 
+#menu26 > a:focus,
+#menu26.open > a:hover,
+#menu26.open > a:focus, #menu26 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu26.active .submenu:after, #menu26.open .submenu:after, #menu26:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu17,  
+#menu17 .dropdown-menu > li > a:hover, 
+#menu17 .dropdown-menu > li.active > a, 
+#menu17 .dropdown-menu > li > a:focus{
+background-color: #9E8378; 
+}
+
+#menu17 a,
+#menu17 .dropdown-menu > li > a:hover,
+#menu17 .dropdown-menu > li.active > a, 
+#menu17 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu17 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu17 > a:hover,  
+#menu17 > a:focus,
+#menu17:hover,  
+#menu17:focus, 
+#menu17.active,  
+#menu17.active > a,
+#menu17.open,  
+#menu17.open > a,    
+#menu17 > .dropdown-menu > li > a  {background-color:#7A380C;}
+
+
+
+
+#menu17.open > a, 
+#menu17.active > a,  
+#menu17 > a:hover, 
+#menu17 > a:focus,
+#menu17.open > a:hover,
+#menu17.open > a:focus, #menu17 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu17.active .submenu:after, #menu17.open .submenu:after, #menu17:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu8,  
+#menu8 .dropdown-menu > li > a:hover, 
+#menu8 .dropdown-menu > li.active > a, 
+#menu8 .dropdown-menu > li > a:focus{
+background-color: #9E8378; 
+}
+
+#menu8 a,
+#menu8 .dropdown-menu > li > a:hover,
+#menu8 .dropdown-menu > li.active > a, 
+#menu8 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu8 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu8 > a:hover,  
+#menu8 > a:focus,
+#menu8:hover,  
+#menu8:focus, 
+#menu8.active,  
+#menu8.active > a,
+#menu8.open,  
+#menu8.open > a,    
+#menu8 > .dropdown-menu > li > a  {background-color:#7A380C;}
+
+
+
+
+#menu8.open > a, 
+#menu8.active > a,  
+#menu8 > a:hover, 
+#menu8 > a:focus,
+#menu8.open > a:hover,
+#menu8.open > a:focus, #menu8 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu8.active .submenu:after, #menu8.open .submenu:after, #menu8:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu9,  
+#menu9 .dropdown-menu > li > a:hover, 
+#menu9 .dropdown-menu > li.active > a, 
+#menu9 .dropdown-menu > li > a:focus{
+background-color: #9E8378; 
+}
+
+#menu9 a,
+#menu9 .dropdown-menu > li > a:hover,
+#menu9 .dropdown-menu > li.active > a, 
+#menu9 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu9 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu9 > a:hover,  
+#menu9 > a:focus,
+#menu9:hover,  
+#menu9:focus, 
+#menu9.active,  
+#menu9.active > a,
+#menu9.open,  
+#menu9.open > a,    
+#menu9 > .dropdown-menu > li > a  {background-color:#7A380C;}
+
+
+
+
+#menu9.open > a, 
+#menu9.active > a,  
+#menu9 > a:hover, 
+#menu9 > a:focus,
+#menu9.open > a:hover,
+#menu9.open > a:focus, #menu9 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu9.active .submenu:after, #menu9.open .submenu:after, #menu9:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu18,  
+#menu18 .dropdown-menu > li > a:hover, 
+#menu18 .dropdown-menu > li.active > a, 
+#menu18 .dropdown-menu > li > a:focus{
+background-color: #9E8378; 
+}
+
+#menu18 a,
+#menu18 .dropdown-menu > li > a:hover,
+#menu18 .dropdown-menu > li.active > a, 
+#menu18 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu18 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu18 > a:hover,  
+#menu18 > a:focus,
+#menu18:hover,  
+#menu18:focus, 
+#menu18.active,  
+#menu18.active > a,
+#menu18.open,  
+#menu18.open > a,    
+#menu18 > .dropdown-menu > li > a  {background-color:#7A380C;}
+
+
+
+
+#menu18.open > a, 
+#menu18.active > a,  
+#menu18 > a:hover, 
+#menu18 > a:focus,
+#menu18.open > a:hover,
+#menu18.open > a:focus, #menu18 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu18.active .submenu:after, #menu18.open .submenu:after, #menu18:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu14,  
+#menu14 .dropdown-menu > li > a:hover, 
+#menu14 .dropdown-menu > li.active > a, 
+#menu14 .dropdown-menu > li > a:focus{
+background-color: #FFC1AB; 
+}
+
+#menu14 a,
+#menu14 .dropdown-menu > li > a:hover,
+#menu14 .dropdown-menu > li.active > a, 
+#menu14 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu14 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu14 > a:hover,  
+#menu14 > a:focus,
+#menu14:hover,  
+#menu14:focus, 
+#menu14.active,  
+#menu14.active > a,
+#menu14.open,  
+#menu14.open > a,    
+#menu14 > .dropdown-menu > li > a  {background-color:#FF450D;}
+
+
+
+
+#menu14.open > a, 
+#menu14.active > a,  
+#menu14 > a:hover, 
+#menu14 > a:focus,
+#menu14.open > a:hover,
+#menu14.open > a:focus, #menu14 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu14.active .submenu:after, #menu14.open .submenu:after, #menu14:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu11,  
+#menu11 .dropdown-menu > li > a:hover, 
+#menu11 .dropdown-menu > li.active > a, 
+#menu11 .dropdown-menu > li > a:focus{
+background-color: #FFC1AB; 
+}
+
+#menu11 a,
+#menu11 .dropdown-menu > li > a:hover,
+#menu11 .dropdown-menu > li.active > a, 
+#menu11 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu11 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu11 > a:hover,  
+#menu11 > a:focus,
+#menu11:hover,  
+#menu11:focus, 
+#menu11.active,  
+#menu11.active > a,
+#menu11.open,  
+#menu11.open > a,    
+#menu11 > .dropdown-menu > li > a  {background-color:#FF450D;}
+
+
+
+
+#menu11.open > a, 
+#menu11.active > a,  
+#menu11 > a:hover, 
+#menu11 > a:focus,
+#menu11.open > a:hover,
+#menu11.open > a:focus, #menu11 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu11.active .submenu:after, #menu11.open .submenu:after, #menu11:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu24,  
+#menu24 .dropdown-menu > li > a:hover, 
+#menu24 .dropdown-menu > li.active > a, 
+#menu24 .dropdown-menu > li > a:focus{
+background-color: #FFB16E; 
+}
+
+#menu24 a,
+#menu24 .dropdown-menu > li > a:hover,
+#menu24 .dropdown-menu > li.active > a, 
+#menu24 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu24 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu24 > a:hover,  
+#menu24 > a:focus,
+#menu24:hover,  
+#menu24:focus, 
+#menu24.active,  
+#menu24.active > a,
+#menu24.open,  
+#menu24.open > a,    
+#menu24 > .dropdown-menu > li > a  {background-color:#FF450D;}
+
+
+
+
+#menu24.open > a, 
+#menu24.active > a,  
+#menu24 > a:hover, 
+#menu24 > a:focus,
+#menu24.open > a:hover,
+#menu24.open > a:focus, #menu24 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu24.active .submenu:after, #menu24.open .submenu:after, #menu24:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu13,  
+#menu13 .dropdown-menu > li > a:hover, 
+#menu13 .dropdown-menu > li.active > a, 
+#menu13 .dropdown-menu > li > a:focus{
+background-color: #FFB16E; 
+}
+
+#menu13 a,
+#menu13 .dropdown-menu > li > a:hover,
+#menu13 .dropdown-menu > li.active > a, 
+#menu13 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu13 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu13 > a:hover,  
+#menu13 > a:focus,
+#menu13:hover,  
+#menu13:focus, 
+#menu13.active,  
+#menu13.active > a,
+#menu13.open,  
+#menu13.open > a,    
+#menu13 > .dropdown-menu > li > a  {background-color:#FF7A00;}
+
+
+
+
+#menu13.open > a, 
+#menu13.active > a,  
+#menu13 > a:hover, 
+#menu13 > a:focus,
+#menu13.open > a:hover,
+#menu13.open > a:focus, #menu13 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu13.active .submenu:after, #menu13.open .submenu:after, #menu13:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu5,  
+#menu5 .dropdown-menu > li > a:hover, 
+#menu5 .dropdown-menu > li.active > a, 
+#menu5 .dropdown-menu > li > a:focus{
+background-color: #FFB16E; 
+}
+
+#menu5 a,
+#menu5 .dropdown-menu > li > a:hover,
+#menu5 .dropdown-menu > li.active > a, 
+#menu5 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu5 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu5 > a:hover,  
+#menu5 > a:focus,
+#menu5:hover,  
+#menu5:focus, 
+#menu5.active,  
+#menu5.active > a,
+#menu5.open,  
+#menu5.open > a,    
+#menu5 > .dropdown-menu > li > a  {background-color:#FF7A00;}
+
+
+
+
+#menu5.open > a, 
+#menu5.active > a,  
+#menu5 > a:hover, 
+#menu5 > a:focus,
+#menu5.open > a:hover,
+#menu5.open > a:focus, #menu5 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu5.active .submenu:after, #menu5.open .submenu:after, #menu5:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu20,  
+#menu20 .dropdown-menu > li > a:hover, 
+#menu20 .dropdown-menu > li.active > a, 
+#menu20 .dropdown-menu > li > a:focus{
+background-color: #FFB16E; 
+}
+
+#menu20 a,
+#menu20 .dropdown-menu > li > a:hover,
+#menu20 .dropdown-menu > li.active > a, 
+#menu20 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu20 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu20 > a:hover,  
+#menu20 > a:focus,
+#menu20:hover,  
+#menu20:focus, 
+#menu20.active,  
+#menu20.active > a,
+#menu20.open,  
+#menu20.open > a,    
+#menu20 > .dropdown-menu > li > a  {background-color:#FF7A00;}
+
+
+
+
+#menu20.open > a, 
+#menu20.active > a,  
+#menu20 > a:hover, 
+#menu20 > a:focus,
+#menu20.open > a:hover,
+#menu20.open > a:focus, #menu20 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu20.active .submenu:after, #menu20.open .submenu:after, #menu20:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu25,  
+#menu25 .dropdown-menu > li > a:hover, 
+#menu25 .dropdown-menu > li.active > a, 
+#menu25 .dropdown-menu > li > a:focus{
+background-color: #FFB16E; 
+}
+
+#menu25 a,
+#menu25 .dropdown-menu > li > a:hover,
+#menu25 .dropdown-menu > li.active > a, 
+#menu25 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu25 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu25 > a:hover,  
+#menu25 > a:focus,
+#menu25:hover,  
+#menu25:focus, 
+#menu25.active,  
+#menu25.active > a,
+#menu25.open,  
+#menu25.open > a,    
+#menu25 > .dropdown-menu > li > a  {background-color:#FF7A00;}
+
+
+
+
+#menu25.open > a, 
+#menu25.active > a,  
+#menu25 > a:hover, 
+#menu25 > a:focus,
+#menu25.open > a:hover,
+#menu25.open > a:focus, #menu25 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu25.active .submenu:after, #menu25.open .submenu:after, #menu25:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu16,  
+#menu16 .dropdown-menu > li > a:hover, 
+#menu16 .dropdown-menu > li.active > a, 
+#menu16 .dropdown-menu > li > a:focus{
+background-color: #FFE2BD; 
+}
+
+#menu16 a,
+#menu16 .dropdown-menu > li > a:hover,
+#menu16 .dropdown-menu > li.active > a, 
+#menu16 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu16 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu16 > a:hover,  
+#menu16 > a:focus,
+#menu16:hover,  
+#menu16:focus, 
+#menu16.active,  
+#menu16.active > a,
+#menu16.open,  
+#menu16.open > a,    
+#menu16 > .dropdown-menu > li > a  {background-color:#FFA621;}
+
+
+
+
+#menu16.open > a, 
+#menu16.active > a,  
+#menu16 > a:hover, 
+#menu16 > a:focus,
+#menu16.open > a:hover,
+#menu16.open > a:focus, #menu16 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu16.active .submenu:after, #menu16.open .submenu:after, #menu16:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu21,  
+#menu21 .dropdown-menu > li > a:hover, 
+#menu21 .dropdown-menu > li.active > a, 
+#menu21 .dropdown-menu > li > a:focus{
+background-color: #FFE2BD; 
+}
+
+#menu21 a,
+#menu21 .dropdown-menu > li > a:hover,
+#menu21 .dropdown-menu > li.active > a, 
+#menu21 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu21 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu21 > a:hover,  
+#menu21 > a:focus,
+#menu21:hover,  
+#menu21:focus, 
+#menu21.active,  
+#menu21.active > a,
+#menu21.open,  
+#menu21.open > a,    
+#menu21 > .dropdown-menu > li > a  {background-color:#FFA621;}
+
+
+
+
+#menu21.open > a, 
+#menu21.active > a,  
+#menu21 > a:hover, 
+#menu21 > a:focus,
+#menu21.open > a:hover,
+#menu21.open > a:focus, #menu21 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu21.active .submenu:after, #menu21.open .submenu:after, #menu21:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu19,  
+#menu19 .dropdown-menu > li > a:hover, 
+#menu19 .dropdown-menu > li.active > a, 
+#menu19 .dropdown-menu > li > a:focus{
+background-color: #FFE2BD; 
+}
+
+#menu19 a,
+#menu19 .dropdown-menu > li > a:hover,
+#menu19 .dropdown-menu > li.active > a, 
+#menu19 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu19 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu19 > a:hover,  
+#menu19 > a:focus,
+#menu19:hover,  
+#menu19:focus, 
+#menu19.active,  
+#menu19.active > a,
+#menu19.open,  
+#menu19.open > a,    
+#menu19 > .dropdown-menu > li > a  {background-color:#FFA621;}
+
+
+
+
+#menu19.open > a, 
+#menu19.active > a,  
+#menu19 > a:hover, 
+#menu19 > a:focus,
+#menu19.open > a:hover,
+#menu19.open > a:focus, #menu19 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu19.active .submenu:after, #menu19.open .submenu:after, #menu19:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu15,  
+#menu15 .dropdown-menu > li > a:hover, 
+#menu15 .dropdown-menu > li.active > a, 
+#menu15 .dropdown-menu > li > a:focus{
+background-color: #FFE2BD; 
+}
+
+#menu15 a,
+#menu15 .dropdown-menu > li > a:hover,
+#menu15 .dropdown-menu > li.active > a, 
+#menu15 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu15 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu15 > a:hover,  
+#menu15 > a:focus,
+#menu15:hover,  
+#menu15:focus, 
+#menu15.active,  
+#menu15.active > a,
+#menu15.open,  
+#menu15.open > a,    
+#menu15 > .dropdown-menu > li > a  {background-color:#FFA621;}
+
+
+
+
+#menu15.open > a, 
+#menu15.active > a,  
+#menu15 > a:hover, 
+#menu15 > a:focus,
+#menu15.open > a:hover,
+#menu15.open > a:focus, #menu15 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu15.active .submenu:after, #menu15.open .submenu:after, #menu15:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu22,  
+#menu22 .dropdown-menu > li > a:hover, 
+#menu22 .dropdown-menu > li.active > a, 
+#menu22 .dropdown-menu > li > a:focus{
+background-color: #FFE787; 
+}
+
+#menu22 a,
+#menu22 .dropdown-menu > li > a:hover,
+#menu22 .dropdown-menu > li.active > a, 
+#menu22 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu22 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu22 > a:hover,  
+#menu22 > a:focus,
+#menu22:hover,  
+#menu22:focus, 
+#menu22.active,  
+#menu22.active > a,
+#menu22.open,  
+#menu22.open > a,    
+#menu22 > .dropdown-menu > li > a  {background-color:#FFC95E;}
+
+
+
+
+#menu22.open > a, 
+#menu22.active > a,  
+#menu22 > a:hover, 
+#menu22 > a:focus,
+#menu22.open > a:hover,
+#menu22.open > a:focus, #menu22 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu22.active .submenu:after, #menu22.open .submenu:after, #menu22:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu3,  
+#menu3 .dropdown-menu > li > a:hover, 
+#menu3 .dropdown-menu > li.active > a, 
+#menu3 .dropdown-menu > li > a:focus{
+background-color: #FFB9AB; 
+}
+
+#menu3 a,
+#menu3 .dropdown-menu > li > a:hover,
+#menu3 .dropdown-menu > li.active > a, 
+#menu3 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu3 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu3 > a:hover,  
+#menu3 > a:focus,
+#menu3:hover,  
+#menu3:focus, 
+#menu3.active,  
+#menu3.active > a,
+#menu3.open,  
+#menu3.open > a,    
+#menu3 > .dropdown-menu > li > a  {background-color:#FF0000;}
+
+
+
+
+#menu3.open > a, 
+#menu3.active > a,  
+#menu3 > a:hover, 
+#menu3 > a:focus,
+#menu3.open > a:hover,
+#menu3.open > a:focus, #menu3 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu3.active .submenu:after, #menu3.open .submenu:after, #menu3:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu4,  
+#menu4 .dropdown-menu > li > a:hover, 
+#menu4 .dropdown-menu > li.active > a, 
+#menu4 .dropdown-menu > li > a:focus{
+background-color: #FFB9AB; 
+}
+
+#menu4 a,
+#menu4 .dropdown-menu > li > a:hover,
+#menu4 .dropdown-menu > li.active > a, 
+#menu4 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu4 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu4 > a:hover,  
+#menu4 > a:focus,
+#menu4:hover,  
+#menu4:focus, 
+#menu4.active,  
+#menu4.active > a,
+#menu4.open,  
+#menu4.open > a,    
+#menu4 > .dropdown-menu > li > a  {background-color:#FF0000;}
+
+
+
+
+#menu4.open > a, 
+#menu4.active > a,  
+#menu4 > a:hover, 
+#menu4 > a:focus,
+#menu4.open > a:hover,
+#menu4.open > a:focus, #menu4 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu4.active .submenu:after, #menu4.open .submenu:after, #menu4:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}
+
+#menu28,  
+#menu28 .dropdown-menu > li > a:hover, 
+#menu28 .dropdown-menu > li.active > a, 
+#menu28 .dropdown-menu > li > a:focus{
+background-color: #FFB9AB; 
+}
+
+#menu28 a,
+#menu28 .dropdown-menu > li > a:hover,
+#menu28 .dropdown-menu > li.active > a, 
+#menu28 .dropdown-menu > li > a:focus{ 
+color:#000000;
+}
+#menu28 .submenu:after
+{ 
+border-color: transparent #000000; 
+}
+ 
+
+#menu28 > a:hover,  
+#menu28 > a:focus,
+#menu28:hover,  
+#menu28:focus, 
+#menu28.active,  
+#menu28.active > a,
+#menu28.open,  
+#menu28.open > a,    
+#menu28 > .dropdown-menu > li > a  {background-color:#FF0000;}
+
+
+
+
+#menu28.open > a, 
+#menu28.active > a,  
+#menu28 > a:hover, 
+#menu28 > a:focus,
+#menu28.open > a:hover,
+#menu28.open > a:focus, #menu28 > .dropdown-menu > li > a  {color:#FFFFFF;} 
+
+#menu28.active .submenu:after, #menu28.open .submenu:after, #menu28:hover .submenu:after
+{ 
+border-color: transparent #FFFFFF; 
+}

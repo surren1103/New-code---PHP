@@ -1,0 +1,27 @@
+.header, .footer {
+    min-height: 40px;
+    padding: 0 15px;
+    position:fixed;
+} 
+.header .sidebar-toggle-box { margin-top:15px; }
+.header .logo{float:none; padding-top:15px; line-height: 50px;}
+#sidebar{ z-index:100; }
+.state-overview .value p {
+    margin: 0;
+    padding: 0;
+    color: #c6cad6;
+    font-size:20px;
+}
+.ig-load-icon {
+	position: fixed;
+	left: 0px;
+	top: 0px;
+	width: 100%;
+	height: 100%;
+	z-index: 9999;
+	background: url(../img/pre_load.gif) center no-repeat #fff;
+}
+.dashboard-panel.no-padding, .dashboard-panel{ height:auto; }
+
+ 
+

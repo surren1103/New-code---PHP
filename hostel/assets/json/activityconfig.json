@@ -1,0 +1,57 @@
+{
+  "activity_for": [
+    "All",
+    "Member",
+    "Ladies",
+    "Kids"
+  ],
+  "attendees": [
+      "Member",
+      "Spouse",
+      "Children",
+      "Guest"
+      
+      ],
+  "age_levels": [
+      "10-20",
+      "10-30",
+      "20-30",
+      "30-60"      
+],
+   "meeting_type": [
+      "Staff Meetings",
+      "Parent Meetings",
+      "General Meetings"   
+],
+   "event_type": [
+      "General",
+      "Seminars & Workshops",
+      "Cultural",
+      "Conferences",
+      "Meeting",
+      "Others"      
+],
+   "news_type": [ 
+      "General" ,  
+      "Interviews"      
+],
+   "conference_type": [
+      "National",
+      "International", 
+      "Others"        
+],
+   "team_category": [
+      "Corporate",
+      "Sponsor", 
+      "Others"        
+],
+   "trustees_category": [
+      "President",
+      "Vice President", 
+      "Secretary", 
+      "Joint Secretary", 
+      "Treasurer", 
+      "Trustee"                  
+]
+
+}

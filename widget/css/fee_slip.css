@@ -1,0 +1,88 @@
+body {
+	margin: 0px;
+	padding: 0px;
+	font-family: Arial, Helvetica, sans-serif;
+}
+.receipt_container{ 
+	width: 275px;
+	min-height: 600px; 
+	float:left;
+	overflow: hidden;
+
+}
+.receipt_container:not(:first-child){border-left: dashed 1px #333;} 
+.receipt_container .h_title{
+	margin:0px;
+	padding:0px 0px 5px; 
+	font-size: 10px;
+}
+.receipt_container .h_acno{ 
+	float:right;
+	padding:2px 5px;
+	text-transform: uppercase; 
+	font-size: 16px;
+	font-weight: bold;
+	border:solid 1px #CCC; 
+	margin-right:30px
+} 
+.receipt_container .slip_title{
+	margin:0px;
+	padding:0px;
+	text-transform: uppercase; 
+	font-weight: bold;
+	font-size: 14px;
+}
+.receipt_container .slip_title_1{
+	margin:0px;
+	padding:0px;
+	text-transform: uppercase; 
+	font-weight: bold;
+	font-size: 12px;
+}
+.receipt_container .slip_title_2{
+	margin:0px;
+	padding:0px;
+	text-transform: uppercase; 
+	font-size: 11px;
+}
+
+
+.receipt_container .receipt_no{
+	margin:0px;
+	padding:10px 15px 0px; 
+	font-size: 12px;  
+}
+
+.receipt_container .receipt_txt{
+	margin:0px;
+	padding: 0px 0px 0px 15px; 
+	font-size: 12px;   
+}
+.receipt_container  .nopadding{ padding:0px; }
+.receipt_container  .tablemargin{ margin:10px; }
+
+table {border-collapse: collapse; border-spacing: 0;}
+ 
+.border_top { border-top:solid 1px #999; }
+.border_right { border-right:solid 1px #999; }
+.border_bottom { border-bottom:solid 1px #999; }
+.border_left { border-left:solid 1px #999; }
+.receipt_cname{	
+	margin:0px; 
+	padding:0px;  
+	font-weight: bold;
+	font-size: 16px; 
+	color:#999999;  
+}
+.receipt_acno{	 
+	margin:0px; 
+	padding:0px;  
+	font-weight: bold;
+	font-size: 14px;   
+}
+.border_dbottom { border-bottom:dotted 1px #999; }
+
+
+
+
+ 

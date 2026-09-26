@@ -1,0 +1,38 @@
+# CIS HRMS - LOCAL Docker Desktop -> host XAMPP MariaDB connectivity test.
+#
+# Scope: this brings up ONLY the already-built cis-hrms:php84-candidate app
+# container (no rebuild). It does NOT start any MariaDB container and does
+# NOT touch the existing cis_cis-mariadb-data volume - the app connects to
+# the real Windows-host XAMPP MariaDB instance via host.docker.internal.
+#
+# This is a local validation exercise only. Not for GHCR/K8s/production use.
+
+services:
+  app:
+    image: cis-hrms:php84-candidate
+    ports:
+      - "8080:80"
+    environment:
+      APP_ENV: local-docker-test
+      APP_TIMEZONE: Asia/Kolkata
+      DB_HOST: host.docker.internal
+      DB_PORT: "${DB_PORT}"
+      DB_NAME: "${DB_NAME}"
+      DB_USER: "${DB_USER}"
+      DB_PASSWORD: "${DB_PASSWORD:?set DB_PASSWORD in .env.docker-test}"
+      APP_ENCRYPTION_KEY: "${APP_ENCRYPTION_KEY:?set APP_ENCRYPTION_KEY in .env.docker-test}"
+      APP_BASE_URL: http://localhost:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: cis-phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: host.docker.internal
+      PMA_PORT: "3306"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

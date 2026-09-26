@@ -1,0 +1,331 @@
+/*.dashboard-panel {
+    padding: 0 10%;
+    min-height: 768px;
+    height: 100%;
+    margin-top: 10px;
+}
+.gallery .dashboard-panel{
+    padding: 0;
+    text-align: center; 
+    margin:0px; 
+}
+.dashboard-panel.gallery img{
+      max-width: 100%
+}
+    
+.widget_container, .widget_container .dashboard-container{ margin:0px; padding:0px; background:transparent; }
+.widget_container .panel, .panel{ background:transparent;   min-height: 768px; } 
+.dashboard-container .revenue-head  { padding:10px;   }
+.dashboard-container .revenue-head i,
+.dashboard-container .revenue-head h3 { font-size:40px; }
+ .widget_title{ 
+	font-size: 140px;
+	font-weight: bold;
+	padding: 75px 0px 0px 80px;
+	margin: 0px;
+	color: rgba(122,122,122,0.8);
+	text-transform:uppercase;
+	line-height: 135px;
+}
+.widget_title_1{ 
+	font-size: 55px;
+	font-weight: bold;
+	padding: 0px 0px 0px 90px;
+	margin: 0px;
+	color: rgba(122,122,122,0.8);
+	text-transform: uppercase;
+	line-height: 40px;
+}
+.widget_title_2{ 
+	font-size: 25px;
+	font-weight: bold;
+	padding: 50px 0px 0px 100px;
+	margin: 0px;
+	color: rgba(122,122,122,0.8);
+	text-transform: uppercase;
+	line-height: 20px;
+}
+.widget_lastsync{ 
+	font-size: 21px;
+	font-weight: bold;
+	padding: 0px 0px 0px 90px;
+	margin: 0px;
+	color: rgba(122,122,122,0.8);
+	line-height: 45px;
+}
+.widget_clockio_con{ 
+    width:65%;
+	margin: 50px 0px 0px 0px;
+	float:right; 
+} 
+.widget_clockio{ width:50%; float:left; height:240px;  }
+.widget_clockio .clock_io{ 
+text-align: center;
+color: rgba(122,122,122,0.8);
+font-size: 30px;
+font-weight: bold;
+line-height: 30px;
+padding: 25px 0px 40px;
+margin: 0px;
+}
+
+.widget_clockio .clock_io_attend{ 
+text-align: center;
+color: rgba(122,122,122,0.8);
+font-size: 190px;
+font-weight: bold;
+line-height: 95px;
+padding: 0px;
+margin: 0px;
+}
+
+.widget_clockio_con .widget_schedule{ 
+text-align: center;
+color: rgba(122,122,122,0.8);
+font-size: 38px;
+font-weight: bold;
+padding: 0px;
+line-height: 90px;
+}
+
+
+#app-logo{
+    position: fixed; 
+    left: 0px; 
+    bottom: 0px; 
+    margin: 0px 0px 50px 5%; 
+    width:95%;
+    height: 100px;  
+    z-index: 10000; 
+    color: rgb(255, 255, 255); 
+    perspective: 300px;
+    text-align:center;
+    overflow:hidden;
+}
+#ainlogo{ background: #6B2D40; width: 20%; float:left;  padding: 5px 8px; margin:0px; font-size:50px; line-height:90px;   font-weight:bold;  overflow:hidden;}
+#app-announcement{ float:left;  background: rgba(107,45,64,0.5); width: 80%; font-size:30px; margin-top:52px;  overflow:hidden;  }
+#ainlogo .ropt_1{ font-size:40px;}
+
+
+
+
+.today_bday .panel, .today_bday .revenue-head, 
+.member_data .panel, .member_data .revenue-head , 
+.events .panel, .events .revenue-head 
+{background:transparent; }
+
+.today_bday .dashboard-panel, 
+.member_data .dashboard-panel, 
+.events .dashboard-panel{
+    padding: 0;
+    text-align: center; 
+    margin:0px; 
+} 
+
+.today_bday .widget_title, .today_bday .widget_title_1{ color:rgba(122,122,122,0.8); } 
+.today_bday .stbday_container{ width:100%;    overflow:hidden; padding-right:50px; text-align:right;  }
+.today_bday .stbday_container .stbday_image{ float:right; width:100%}
+.stbday_image img { width:55%!important; height:auto!important; }
+.today_bday .stbday_container .stbday_name { text-align:left; font-size:50px; line-height:70px; margin:35% 0 0 7%; }
+.today_bday .stbday_container .stbday_designation { text-align:left; font-size:30px; line-height:20px; margin-left:7%; }
+
+
+
+.member_data .widget_title{ color:rgba(122,122,122,0.8); padding-top: 0px;} 
+.member_data .widget_title_1, .member_data .widget_title_2{ color:rgba(122,122,122,0.8); } 
+.member_data .member_container{ width:100%; float:left;     }
+.member_data .member_container .member_count,.member_container .member_count { 
+text-align: right;
+color: #333333;
+font-size: 190px;
+font-weight: bold;
+line-height: 100px;
+padding: 50px 25% 0px 0px;
+margin: 0px;
+}
+
+.events .widget_title{ color:rgba(122,122,122,0.8); padding-top: 0px;}
+.events .widget_title_2, .events .widget_lastsync{ color:rgba(122,122,122,0.8); 
+	padding-left: 50px; } 
+.events .widget_title_1{ 
+	font-size: 45px;
+	font-weight: bold;
+	padding: 10px 0px 0px 50px;
+	margin: 0px;
+	color:rgba(122,122,122,0.8);
+	text-transform: uppercase;
+	line-height: 45px;
+}
+.events .event_container{ width:100%;}
+.events .event_container .event_content {  
+    width:100%;
+    color: #333333;
+    font-size: 20px; 
+    line-height: 30px;
+    padding: 30px 50px 0px;
+    margin: 0px;
+}
+.dashboard-container .td_head_color{ background:#FFF;}
+.staff_period{ 
+text-align: center;
+color: rgba(122,122,122,0.8);
+font-size: 30px;
+font-weight: bold;
+padding: 0px;
+line-height: 40px;
+} 
+.class_name, .no_right{ 
+text-align: left;
+color: rgba(0,0,0,0.8);
+font-size: 30px;
+font-weight: bold;
+padding: 0px;
+line-height: 40px;
+}
+.no_right{ 
+text-align: right;
+}
+
+.class_name1{ 
+text-align: left;
+color: rgba(0,0,0,0.8);
+font-size: 25px;
+font-weight: bold;
+padding: 0px;
+line-height: 30px;
+}
+
+
+
+
+@media (max-width: 850px) {
+.dashboard-panel {
+   min-height: 420px;
+   
+}
+ .widget_container .panel{ min-height:420px;  }
+.widget_title {
+    font-size: 70px; 
+    line-height: 80px;
+    padding: 10px 0px 0px 80px;
+}
+.widget_title_1 {
+    font-size: 30px; 
+    line-height: 30px;
+    padding: 0px 0px 0px 83px;
+}
+
+ 
+.widget_lastsync { 
+    font-size: 15px;  
+    line-height: 30px;
+    font-weight:normal;
+}
+
+.widget_clockio_con { margin: 25px 0px 0px; }
+.widget_clockio .clock_io { font-size: 20px; padding: 15px 0px 0px; }
+.widget_clockio .clock_io_attend, .widget_clockio .clock_io_attend.md { font-size: 90px; }
+
+.widget_clockio { height: 140px; }
+
+#ainlogo { font-size: 35px; height: 70px; line-height:60px; margin-top: 30px; }
+#ainlogo .ropt_1 { font-size: 25px; }
+#ainlogo .ropt_2 img {width:40px; }
+
+
+.member_data .member_container .member_count, .member_container .member_count { 
+    font-size: 150px;  
+    padding: 10px 20% 0px 0px; 
+}
+
+.today_bday .stbday_container .stbday_name { 
+    font-size: 40px;
+    margin-top: 40px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+.widget_title_2 {
+    font-size: 18px;
+    font-weight:normal;
+    padding: 50px 0px 0px 80px;
+}
+
+.events .widget_title_1 {
+    font-size: 25px; 
+    padding: 0px 0px 0px 50px; 
+    line-height: 30px;
+    
+}
+
+.events .event_container .event_content { 
+    font-size: 14px;
+    line-height: 20px;
+}
+.events .event_container .event_content  .event_cimage{
+   width:150px; height:100px;
+   
+}
+}
+
+
+
+.shide{ display:none; }
+.table td, .table th{ padding:5px 10px 0px 5px !important; border-color:rgba(120, 47, 47, 0.1) !important;}
+.table td p{ margin: 6px 0px 3px !important; }
+.att_in_header{ background: #DA0000; color:#FFF; text-align:center;}
+.att_in_body{ background: #F80000; color:#FFF; text-align:right; }
+.att_out_header{ background: #FCB322; color:#000; text-align:center;}
+.att_out_body{ background: #F8D347; color:#000; text-align:right; }
+.att_work_header{ background: #EF410A; text-align:right; }
+.att_work_body{ background: #EF5829; text-align:right; }
+.att_in_header.ar, .att_out_header.ar{ text-align:right;}
+.att_in_body.trans{background:rgba(255, 24, 24, 0.9);}
+.att_out_body.trans{background: rgba(248,211,71,0.7); }
+.igs-wrapper{margin-left: 0px !important; }
+yvtag{ display:none; } 
+.tp-parallax-wrap { left:0px!important; width: 100% !important;background: none;  } 
+.tp-mask-wrap , .tp-loop-wrap{ width:100%!important; position: relative !important;}
+.slider{ margin:0px; }
+body{ background:transparent;}
+
+*/
+
+
+.widget_container, .widget_container .dashboard-container{ margin:0px; padding:3% 5%; background:transparent; }
+.tv_title1, .tv_title2, .tv_text1, .tv_text2 { padding:10px;  white-space: normal; } 
+
+
+#app-logo{
+    position: fixed; 
+    left: 0px; 
+    bottom: 0px; 
+    margin: 0px 0px 50px 5%; 
+    width:95%;
+    height: 100px;  
+    z-index: 10000; 
+    color: rgb(255, 255, 255); 
+    perspective: 300px;
+    text-align:center;
+    overflow:hidden;
+}
+#ainlogo{ background: #FE5A0E; width: 20%; float:left;  padding: 5px 8px; margin:0px; font-size:50px; line-height:90px;   font-weight:bold;  overflow:hidden;}
+#app-announcement{ float:left;  background: rgba(245, 107, 20, 0.5); width: 80%; font-size:30px; font-weight:normal; margin-top:52px;  overflow:hidden;  }
+#ainlogo .ropt_1{ font-size:40px;}
+.asignimg img{ width: 130px !important; height: 80px !important; }
+
+  
+
+
+
+
+@media (max-width: 850px) {
+#ainlogo { font-size: 35px; height: 70px; line-height:60px; margin-top: 30px; }
+#ainlogo .ropt_1 { font-size: 25px; }
+#ainlogo .ropt_2 img {width:40px; } 
+} 
+
+.tp-parallax-wrap { left:0px!important; width: 100% !important;background: none;  } 
+.tp-mask-wrap , .tp-loop-wrap{ width:100%!important; position: relative !important;}
+.slider{ margin:0px; }
+body{ background:transparent;}
+         

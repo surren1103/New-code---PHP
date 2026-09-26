@@ -1,0 +1,41 @@
+# CIS HRMS - Phase 3A PHP 8.2 COMPATIBILITY TEST ONLY
+#
+# This is a separate, throwaway test image (cis-hrms:php82-test). It does not
+# replace, modify, or get referenced by Dockerfile / docker-compose.yml
+# (cis-hrms:phase3, PHP 8.1) - that image and its report remain the working
+# baseline. This file exists only to answer: "does the current, unmodified
+# CIS source tree run any better under PHP 8.2?"
+#
+# Every line below is identical in intent to Dockerfile, with only the FROM
+# line and the docker/php82 + docker/apache/cis82.conf paths changed, so the
+# 8.1-vs-8.2 comparison in PHASE-3A-PHP82-COMPATIBILITY.md is not confounded
+# by unrelated Dockerfile differences.
+FROM php:8.2-apache
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libpng-dev \
+        libjpeg62-turbo-dev \
+        libfreetype6-dev \
+        libzip-dev \
+        libxml2-dev \
+        libonig-dev \
+        libcurl4-openssl-dev \
+        default-mysql-client \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN docker-php-ext-configure gd --with-jpeg --with-freetype \
+    && docker-php-ext-install -j"$(nproc)" gd mysqli zip exif bcmath opcache
+
+RUN a2enmod rewrite headers remoteip
+
+COPY docker/php82/php.ini /usr/local/etc/php/conf.d/zz-cis.ini
+
+COPY docker/apache/cis82.conf /etc/apache2/sites-available/000-default.conf
+
+WORKDIR /var/www/html
+
+# Same .dockerignore as the PHP 8.1 image (Phase 2B) - same source tree,
+# same exclusions, no unrelated architectural changes.
+COPY --chown=www-data:www-data . /var/www/html
+
+EXPOSE 80

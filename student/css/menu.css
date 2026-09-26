@@ -1,0 +1,44 @@
+.navbar.navbar-default {background-color: #FFFFFF; }
+#menu2,
+#menu2 .dropdown-menu > li > a:hover,
+#menu2 .dropdown-menu > li.active > a,
+#menu2 .dropdown-menu > li > a:focus{
+background-color: #FFFFFF;
+}
+
+#menu2 a,
+#menu2 .dropdown-menu > li > a:hover,
+#menu2 .dropdown-menu > li.active > a,
+#menu2 .dropdown-menu > li > a:focus{
+color:#000000;
+}
+#menu2 .submenu:after
+{
+border-color: transparent #000000;
+}
+
+
+#menu2 > a:hover,
+#menu2 > a:focus,
+#menu2:hover,
+#menu2:focus,
+#menu2.active,
+#menu2.active > a,
+#menu2.open,
+#menu2.open > a,
+#menu2 > .dropdown-menu > li > a  {background-color:#32ad259c;}
+
+
+
+
+#menu2.open > a,
+#menu2.active > a,
+#menu2 > a:hover,
+#menu2 > a:focus,
+#menu2.open > a:hover,
+#menu2.open > a:focus, #menu2 > .dropdown-menu > li > a  {color:#FFFFFF;}
+
+#menu2.active .submenu:after, #menu2.open .submenu:after, #menu2:hover .submenu:after
+{
+border-color: transparent #FFFFFF;
+}

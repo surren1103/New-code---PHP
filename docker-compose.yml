@@ -1,0 +1,66 @@
+# CIS HRMS - local validation Docker Compose (Phase 7A)
+#
+# Builds the production-candidate Dockerfile (PHP 8.4 + Apache) and connects
+# it to an EXTERNAL MariaDB via environment variables - no MariaDB service is
+# started here. For the first local validation this targets the existing
+# XAMPP MariaDB on the Windows host via host.docker.internal, matching the
+# setup already proven working in docker-compose.xampp-test.yml. DB
+# credentials come only from environment variables / a local, untracked
+# .env file - never hardcoded here and never baked into the image.
+#
+# Persistent paths (Phase 5/6A audit findings) are represented as named
+# volumes so writes survive container recreation. They intentionally do NOT
+# use host bind mounts to an empty directory, which would otherwise hide the
+# image's own baked-in copies of these paths on first start.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: cis-hrms:latest
+    ports:
+      - "8080:80"
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      APP_TIMEZONE: Asia/Kolkata
+      DB_HOST: ${DB_HOST:?set DB_HOST in a local, untracked .env file (e.g. host.docker.internal)}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:?set DB_NAME in a local, untracked .env file}
+      DB_USER: ${DB_USER:?set DB_USER in a local, untracked .env file}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in a local, untracked .env file}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?set APP_ENCRYPTION_KEY in a local, untracked .env file}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Employee photos, employee documents, uploads (Phase 5/6A: real,
+      # non-regenerable business data - files/staff_idcard/, files/staff_documents/,
+      # files/cage/cimg/, etc. all live under files/).
+      - cis-files:/var/www/html/files
+      - cis-img:/var/www/html/img
+      # Bulk staff-import spreadsheets (Phase 5: reclassified as persistent
+      # PII-bearing business data, not cache).
+      - cis-excel-imports:/var/www/html/assets/excel/files
+      # Runtime-generated source-tree files (Phase 3/4D/5 finding: written by
+      # bs/menu_category.php, tv_slider_config.php, widget/slider_widget_edit.php).
+      - cis-attendance-generated:/var/www/html/attendance/js
+      - cis-tv-css:/var/www/html/tv/css
+      - cis-css:/var/www/html/css
+    healthcheck:
+      # HTTP-only check against the app's own login page - does not touch
+      # the database, per Phase 7A's "no database writes in healthcheck" rule.
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  cis-files:
+  cis-img:
+  cis-excel-imports:
+  cis-attendance-generated:
+  cis-tv-css:
+  cis-css:

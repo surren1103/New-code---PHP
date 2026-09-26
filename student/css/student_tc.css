@@ -1,0 +1,464 @@
+/*body {
+	margin: 0px;
+	padding: 0px;
+	font-family: Cambria;
+}
+.mark_title {
+	font-size: 13px;
+	font-weight: bold;
+	margin: 0px;
+	text-align: center;
+	padding-top: 3px;
+	padding-right: 0px;
+	padding-bottom: 3px;
+	padding-left: 0px;
+}
+#mark_container {
+	height: 1120px;
+	width: 793px;
+	background-image: url(hakeem_marksheet_consolidate.jpg);
+	background-repeat: no-repeat;
+	background-position: center center;
+}
+#mark_container #mark_content {
+	height: 993px;
+	width: 773px;
+	padding-right: 10px;
+	padding-left: 10px;
+}
+#mark_container #mark_content #marks {
+	height: 720px;
+	overflow: hidden;
+}
+.mark_title2 {
+	font-size: 13px;
+	margin: 0px;
+	text-align: center;
+	padding-top: 2px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 0px;
+}
+.mark_top_title {
+	font-size: 13px;
+	margin: 0px;
+	text-align: left;
+	padding-top: 2px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 8px;
+}
+.mark_top_title2 {
+	font-size: 13px;
+	margin: 0px;
+	text-align: left;
+	padding-top: 2px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 8px;
+}
+.mark_name_title {
+	font-size: 14px;
+	margin: 0px;
+	text-align: left;
+	padding-top: 6px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 8px;
+	text-transform: uppercase;
+	color: #595959;
+}
+.name {
+	font-size: 22px;
+	margin: 0px;
+	text-align: left;
+	padding-top: 5px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 8px;
+	text-transform: uppercase;
+	color: #000000;
+}
+.course {
+	font-size: 19px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 10px;
+	padding-left: 0px;
+	color: #000000;
+}
+.table_border {
+	border: 1px solid #000000;
+}
+.mark_td_left_bottom_border {
+	border-bottom-width: 1px;
+	border-left-width: 1px;
+	border-bottom-style: solid;
+	border-left-style: solid;
+	border-bottom-color: #000000;
+	border-left-color: #000000;
+}
+.mark_td_bottom_border {
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: #000000;
+}
+.mark_td_left_border {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color: #000000;
+}
+.mark_content {
+	font-size: 13px;
+	margin: 0px;
+	padding-top: 2px;
+	padding-right: 6px;
+	padding-bottom: 2px;
+	padding-left: 6px;
+}
+.mark_td_top_border {
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color: #000000;
+}
+.mark_content1 {
+	font-size: 12px;
+	margin: 0px;
+	padding-top: 2px;
+	padding-right: 6px;
+	padding-bottom: 2px;
+	padding-left: 6px;
+	text-transform: uppercase;
+	font-weight: bold;
+}
+.mark_content2 {
+	font-size: 12px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 6px;
+	padding-bottom: 2px;
+	padding-left: 6px;
+	text-transform: uppercase;
+}
+.note_title {
+	font-size: 16px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 6px;
+	padding-bottom: 0px;
+	padding-left: 6px;
+}
+.note_content {
+	font-size: 14px;
+	margin: 0px;
+	padding-top: 2px;
+	padding-right: 6px;
+	padding-bottom: 2px;
+	padding-left: 6px;
+}
+#mark_container #mark_content #qr_code {
+	height: 60px;
+	width: 60px;
+	margin-left: 30px;
+	float: left;
+	margin-top: 15px;
+}
+#mark_container #mark_content #bar_code {
+	height: 60px;
+	width: 115px;
+	margin-left: 8px;
+	float: left;
+	margin-top: 15px;
+}
+#mark_container #mark_content #photo {
+	height: 120px;
+	width: 120px;
+	float: left;
+	margin-top: -30px;
+	position: relative;
+	overflow: hidden;
+	margin-right: -20px;
+}
+.principal {
+	font-size: 16px;
+	margin: 0px;
+	padding-top: 30px;
+	padding-right: 55px;
+	padding-bottom: 0px;
+	padding-left: 6px;
+}
+.style1 {font-size: 16px; margin: 0px; padding-top: 0px; padding-right: 6px; padding-bottom: 0px; padding-left: 6px; font-weight: bold; }*/
+
+body {
+	margin: 0px;
+	padding: 0px;
+	font-family: Cambria;
+}
+.mark_title {
+	font-size: 13px;
+	font-weight: bold;
+	margin: 0px;
+	text-align: center;
+	padding-top: 3px;
+	padding-right: 0px;
+	padding-bottom: 3px;
+	padding-left: 0px;
+}
+#mark_container {
+	height: 1120px;
+	width: 793px;
+}
+#mark_container #mark_content {
+	height: 993px;
+	width: 773px;
+	padding-right: 10px;
+	padding-left: 10px;
+}
+#mark_container #mark_content #marks {
+	height: 720px;
+	overflow: hidden;
+}
+#dec_parent{
+	height: 70px;
+	width: 773px;
+	margin-top:8px;
+}
+#bottom{
+	height: 90px;
+	width: 773px;
+	margin-top:20px;
+}
+.mark_title2 {
+	font-size: 13px;
+	margin: 0px;
+	text-align: center;
+	padding-top: 2px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 0px;
+}
+.mark_top_title {
+	font-size: 13px;
+	margin: 0px;
+	text-align: left;
+	padding-top: 2px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 8px;
+}
+.mark_top_title2 {
+	font-size: 13px;
+	margin: 0px;
+	text-align: left;
+	padding-top: 2px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 8px;
+}
+.mark_name_title {
+	font-size: 14px;
+	margin: 0px;
+	text-align: left;
+	padding-top: 6px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 8px;
+	text-transform: uppercase;
+	color: #595959;
+}
+.name {
+	font-size: 22px;
+	margin: 0px;
+	text-align: left;
+	padding-top: 5px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 8px;
+	text-transform: uppercase;
+	color: #000000;
+}
+.course {
+	font-size: 24px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 10px;
+	padding-left: 0px;
+	color: #000000;
+}
+.govt {
+	font-size: 18px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
+	color: #666666;
+}
+.table_border {
+	border: 1px solid #000000;
+}
+.mark_td_left_bottom_border {
+	border-bottom-width: 1px;
+	border-left-width: 1px;
+	border-bottom-style: solid;
+	border-left-style: solid;
+	border-bottom-color: #000000;
+	border-left-color: #000000;
+}
+.mark_td_bottom_border {
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: #000000;
+}
+.mark_td_left_border {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color: #000000;
+}
+.mark_content {
+	font-size: 14px;
+	margin: 0px;
+	padding-top: 8px;
+	padding-right: 6px;
+	padding-bottom: 6px;
+	padding-left: 10px;
+}
+.serial_no {
+	font-size: 14px;
+	margin: 0px;
+	padding-top: 12px;
+	padding-right: 6px;
+	padding-bottom: 12px;
+	padding-left: 10px;
+}
+.mark_content_caps {
+	font-size: 14px;
+	margin: 0px;
+	padding-top: 4px;
+	padding-right: 6px;
+	padding-bottom: 4px;
+	padding-left: 6px;
+	text-transform: uppercase;
+}
+.mark_td_top_border {
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color: #000000;
+}
+.mark_content1 {
+	font-size: 12px;
+	margin: 0px;
+	padding-top: 2px;
+	padding-right: 6px;
+	padding-bottom: 2px;
+	padding-left: 6px;
+	text-transform: uppercase;
+	font-weight: bold;
+}
+.mark_content2 {
+	font-size: 12px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 6px;
+	padding-bottom: 2px;
+	padding-left: 6px;
+	text-transform: uppercase;
+}
+.note_title {
+	font-size: 16px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 6px;
+	padding-bottom: 0px;
+	padding-left: 6px;
+}
+.note_title1 {
+	font-size: 14px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 6px;
+	padding-bottom: 0px;
+	padding-left: 6px;
+}
+.note_content {
+	font-size: 14px;
+	margin: 0px;
+	padding-top: 2px;
+	padding-right: 6px;
+	padding-bottom: 2px;
+	padding-left: 6px;
+}
+.note_content1 {
+	font-size: 12px;
+	margin: 0px;
+	padding-top: 2px;
+	padding-right: 6px;
+	padding-bottom: 5px;
+	padding-left: 6px;
+}
+#mark_container #mark_content #qr_code {
+	height: 60px;
+	width: 60px;
+	margin-left: 30px;
+	float: left;
+	margin-top: 28px;
+}
+#mark_container #mark_content #bar_code {
+	height: 60px;
+	width: 115px;
+	margin-left: 8px;
+	float: left;
+	margin-top: 28px;
+}
+#mark_container #mark_content #photo {
+	height: 120px;
+	width: 120px;
+	float: left;
+	margin-top: -30px;
+	position: relative;
+	overflow: hidden;
+	margin-right: -20px;
+}
+
+.principal {
+	font-size: 16px;
+	margin: 0px;
+	padding-top: 52px;
+	padding-right: 55px;
+	padding-bottom: 0px;
+	padding-left: 5px;
+	font-weight:bold;
+}
+
+.principal_college {
+	font-size: 12px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 5px;
+	padding-bottom: 0px;
+	padding-left: 5px;
+}
+.parent {
+	font-size: 13px;
+	margin: 0px;
+	padding-top: 25px;
+	padding-right: 35px;
+	padding-bottom: 0px;
+	padding-left: 5px;
+}
+.accre {
+	font-size: 13px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
+}
+.hakeem_head {
+	font-size: 18px;
+	margin: 0px;
+	padding: 0px;
+}
+.style1 {font-size: 16px; margin: 0px; padding-top: 0px; padding-right: 6px; padding-bottom: 0px; padding-left: 6px; font-weight: bold; }

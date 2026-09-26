@@ -1,0 +1,94 @@
+================================================================================
+  CIS Application - Deployment System Location
+================================================================================
+
+The CIS application code is here:
+  D:\xampp\htdocs\cis\
+
+The deployment infrastructure is separate:
+  D:\xampp\htdocs\cis-deployment\
+
+This keeps the application directory clean and deployment concerns separate.
+
+================================================================================
+  TO DEPLOY CHANGES
+================================================================================
+
+Navigate to the deployment directory:
+  cd D:\xampp\htdocs\cis-deployment
+
+Run the deployment:
+  .\deploy-to-ubuntu.bat
+  or
+  deploy-to-ubuntu.bat
+
+Answer: Y
+
+Done! ✅
+
+================================================================================
+  WHAT'S IN THE DEPLOYMENT DIRECTORY
+================================================================================
+
+D:\xampp\htdocs\cis-deployment\
+├── deploy-to-ubuntu.bat              Run this to deploy
+├── README_DEPLOYMENT.txt             Start here (overview)
+├── DEPLOYMENT_GUIDE.md               Full documentation
+├── DEPLOYMENT_SETUP_SUMMARY.md       Setup reference
+├── QUICK_START.txt                   15-minute setup
+├── TEST_DEPLOYMENT.md                Safe test procedure
+├── deploy-remote.sh                  Runs on Ubuntu
+├── rollback.sh                       Recovery script
+├── exclude-list.txt                  Files not synced
+└── database_updates/                 Migration files
+
+================================================================================
+  WHAT'S IN THE CIS DIRECTORY (APPLICATION ONLY)
+================================================================================
+
+D:\xampp\htdocs\cis\
+├── config.php
+├── staff_attendance.php
+├── staff_special_day_override.php
+├── app/
+├── widget/
+├── staff/
+├── student/
+├── assets/
+├── vendor/
+├── database_updates/                 ← Linked to deployment directory
+└── ... (rest of application)
+
+Note: database_updates/ is automatically synced from the deployment directory
+
+================================================================================
+  QUICK START
+================================================================================
+
+1. First time? Read:
+   D:\xampp\htdocs\cis-deployment\QUICK_START.txt
+
+2. Ready to deploy?
+   cd D:\xampp\htdocs\cis-deployment
+   .\deploy-to-ubuntu.bat
+
+3. Need help?
+   Read: D:\xampp\htdocs\cis-deployment\DEPLOYMENT_GUIDE.md
+
+================================================================================
+  IMPORTANT NOTES
+================================================================================
+
+✓ Deployment directory is SEPARATE from CIS application
+✓ Keeps application code clean
+✓ All deployment files in one place
+✓ Easier to version/backup separately
+✓ database_updates/ synced from deployment directory to production
+
+================================================================================
+
+For full documentation:
+  → D:\xampp\htdocs\cis-deployment\README_DEPLOYMENT.txt
+  → D:\xampp\htdocs\cis-deployment\DEPLOYMENT_GUIDE.md
+
+================================================================================

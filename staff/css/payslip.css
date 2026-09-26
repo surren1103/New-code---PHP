@@ -1,0 +1,82 @@
+body {
+	margin: 0px;
+	padding: 0px;
+}
+#container{
+	font-family: Arial;
+	width:600px;
+	height:auto;
+	padding:0px;
+	margin:20px auto;
+}
+.header_table {
+	width:100%;
+	height: 100px;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: #CCC;
+}
+  
+.payslip_title{ font-size: 21px; font-weight: bold; text-transform: uppercase; margin: 0px 15px 0px 0px; } 
+.payslip_sub_title{ font-size: 12px; }
+
+
+.header1 {
+	font-size: 16px;
+	padding: 2px;
+	margin: 0px;
+	text-transform: uppercase;
+	padding:8px 0px;
+	font-weight:bold;
+
+}
+
+.header2{
+	font-size: 14px;
+	padding: 6px 0 0 8px;
+	margin: 0px;
+}
+
+
+.label {
+	font-size: 11px;
+	padding: 6px 0 0 8px;
+	margin: 0px;
+	text-transform: uppercase;
+}
+
+.label_text {
+	font-size: 14px;
+	padding: 6px 0 0 8px;
+	margin: 0px;
+	font-weight: bold;
+}
+
+.label1 {
+	font-size: 14px;
+	padding: 6px 0 0 8px;
+	margin: 0px;
+}
+
+.label_text1 {
+	font-size: 16px;
+	padding: 6px 8px 0;
+	margin: 0px;
+	font-weight: bold;
+}
+
+
+
+
+table {border-collapse: collapse; border-spacing: 0; margin-bottom:20px;}
+
+
+
+.border_top { border-top:solid 1px #999999; }
+.border_right { border-right:solid 1px #999999; }
+.border_bottom { border-bottom:solid 1px #999999; }
+.border_left { border-left:solid 1px #999999; }
+
+.text-right{ text-align:right; }
+.text-center{ text-align:center; }
+.text-left{ text-align:left; }

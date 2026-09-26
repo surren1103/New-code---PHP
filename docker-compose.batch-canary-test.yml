@@ -1,0 +1,21 @@
+# CIS HRMS - getAttendance() batched-implementation canary overlay.
+#
+# LOCAL DOCKER TEST ONLY. Adds CIS_BATCH_ATTENDANCE=1 to the existing local
+# "app" service's environment via a compose override - the base
+# docker-compose.yml (and therefore any production/K3s/GitOps deployment
+# path that reads it directly) is NOT modified and does not carry this
+# value. CIS_BATCH_ATTENDANCE is read via getenv() in staff_attendance.php
+# and defaults to 0 (original, unbatched getAttendance()) whenever this
+# overlay is not applied.
+#
+# Usage (enable canary):
+#   docker compose -f docker-compose.yml -f docker-compose.batch-canary-test.yml up -d app
+#
+# Usage (rollback to original path):
+#   docker compose -f docker-compose.yml up -d app
+#   (or set CIS_BATCH_ATTENDANCE=0 in this file and re-apply)
+
+services:
+  app:
+    environment:
+      CIS_BATCH_ATTENDANCE: "1"

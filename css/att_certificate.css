@@ -1,0 +1,139 @@
+.certificate_total{
+    width: 1108px;
+    height: 780px;
+    page-break-after:always;
+    position:relative;
+}
+.certificate_graduation{
+    width: 780px;
+    height: 1108px;
+    page-break-after:always;
+    position:relative;
+}
+.certificate_onscreen{
+    width: 1784px;
+    height: 500px;
+    page-break-after:always;
+    position:relative;
+}
+.content{
+    position: absolute;
+    padding: 0px;
+    width: 1110;
+    margin: 0px;
+    top: 300px;
+    left: 0px;
+    height: 175px;
+}
+.content3{
+    position: absolute;
+    padding: 0px;
+    width: 780;
+    margin: 0px;
+    top: 463px;
+    left: 0px;
+    /* height: 175px; */
+}
+.photo {
+	position: absolute;
+	width: 200px;
+	height: 200px;
+	z-index: 2; 
+	overflow: hidden; 
+	right:0;
+	top:500px; 
+}
+.photo_onscreen {
+	position: absolute;
+	/* width: 859px; */
+	/* height: 454px; */
+	z-index: 2;
+	overflow: hidden;
+	right: 305px;
+	bottom: 0px;
+}
+.photo_graduation {
+	position: absolute;
+    top: 556px;
+    left: 150px;
+}
+.title {
+	font-size: 40px;
+	text-transform: uppercase;
+	margin: 0px;
+	color: #FFFFFF;
+	padding-top: 0px;
+	padding-right: 5px;
+	padding-bottom: 0px;
+	padding-left: 65px;
+	font-weight:bold;
+	font-family:Georgia, Helvetica, sans-serif;
+}
+.content1 {
+	font-family: Helvetica, sans-serif;
+	font-size: 32px;
+	line-height: 38px;	
+	color: #fff;
+	margin: 0px;
+	padding: 0px;
+	font-weight: bold;
+letter-spacing: 1px;
+}
+.content2 {
+	font-family: Book Antiqua;
+	font-size: 30px;
+	line-height: 38px;	
+	color: #fff;
+	margin: 15px 0px 0px;
+	padding: 0px;
+	font-weight: bold;
+letter-spacing: 1px;
+}
+.staff_name2 {
+    font-family: Philosopher;
+    font-size: 45px;
+	font-weight: bold;
+	color:#f9061d;
+    padding: 7px;
+    margin: 9px 0px 0px;
+    line-height: 45px;
+}
+.staff_name_grad {
+    font-family: Philosopher;
+    font-size: 25px;
+	font-weight: bold;
+	color:#f9061d;
+    padding: 7px;
+    margin: 9px 0px 0px;
+    line-height: 45px;
+}
+.staff_desig2 {
+    font-family: Book Antiqua;
+    font-size: 14px;
+    /* color: #fff; */
+	font-weight: bold;    
+    padding: 7px;
+    margin: 0px;
+    letter-spacing: 1px;
+} 
+.staff_desig33 {
+    font-family: Book Antiqua;
+    font-size: 10px;
+    /* color: #fff; 
+	font-weight: bold;    */
+    padding: 10px;
+    margin: 0px;
+    letter-spacing: 1px;
+} 
+.small_name {
+	font-family: Book Antiqua;
+    font-size: 10px;
+    /* color: #fff; 
+	font-weight: bold;    */
+    padding: 10px;
+    margin: 0px;
+    letter-spacing: 1px;
+}
+ 
+
+

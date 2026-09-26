@@ -1,0 +1,12 @@
+  <div class="col-sm-12 dashboard-container">
+<div class="panel" >
+<p class="widget_title">Internship</p>
+<p class="widget_title_1">Attendance</p>
+<p class="widget_lastsync">Last Sync 07 August 2018 @ 07:24 pm</p>
+<div class="widget_clockio_con">
+<div class="widget_clockio"><p class="clock_io">CLOCK IN</p> <p class="clock_io_attend">0</p></div> 
+<div class="widget_clockio"><p class="clock_io">CLOCK OUT</p> <p class="clock_io_attend">0</p></div> 
+<p class="widget_schedule">Student Scheduled 105</p>
+</div>
+</div>  
+</div>

@@ -1,0 +1,31 @@
+# CIS HRMS - Git exclusions (Phase 7A)
+# Mirrors the categories already proven correct in .dockerignore (Phase 2B/7A):
+# secrets, backups/dumps, logs, and local-only Docker test artifacts.
+
+# --- environment / secrets ---
+.env
+.env.*
+!.env.example
+config/legacy_defaults.php
+**/service-account.json
+credentials
+credentials.json
+
+# --- backups, archives, dumps, logs ---
+*.bak
+*.backup_*
+*.backup-before-*
+*.zip
+*.sql
+*.log
+error_log*
+__MACOSX
+
+# --- IDE / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- local test artifacts (not part of the tracked application) ---
+composer.phar

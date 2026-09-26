@@ -1,0 +1,10 @@
+<div class="col-sm-12 dashboard-container">
+<div class="panel">  
+<div class="member_container"> 
+<p class="widget_title">Student </p>
+<p class="widget_title_1">Leave Request </p>
+<p class="widget_lastsync">07 August 2018</p>
+<p class="member_count">0</p> 
+</div> 
+</div>
+</div>

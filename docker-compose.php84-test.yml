@@ -1,0 +1,43 @@
+# CIS HRMS - Phase 3B PHP 8.4 compatibility test overlay.
+#
+# Usage: docker compose -f docker-compose.yml -f docker-compose.php84-test.yml up -d mariadb app84
+# Adds a third app service (app84) built from Dockerfile.php84-test, on
+# host port 8082, sharing the SAME mariadb service and the SAME named
+# volumes as the Phase 3 "app" (PHP 8.1) and Phase 3A "app82" (PHP 8.2)
+# services - same database, same database volume, same application
+# volumes, so this isolates the PHP-version variable only.
+#
+# Has no mariadb service of its own by design (reuses Phase 3's, exactly
+# as docker-compose.php82-test.yml does).
+
+services:
+  app84:
+    build:
+      context: .
+      dockerfile: Dockerfile.php84-test
+    image: cis-hrms:php84-test
+    ports:
+      - "8082:80"
+    environment:
+      APP_ENV: development
+      APP_TIMEZONE: Asia/Kolkata
+      DB_HOST: mariadb
+      DB_PORT: "3306"
+      DB_NAME: cisapp
+      DB_USER: cisapp_user
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in a local, untracked .env file}
+      SPAYROLL_DB: cisapp
+      SPAYROLL_DB_USER: cisapp_user
+      SPAYROLL_DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in a local, untracked .env file}
+      APP_BASE_URL: http://localhost:8082
+    volumes:
+      # Same named volumes as app (PHP 8.1) and app82 (PHP 8.2) - same test
+      # database content, same uploaded-file state.
+      - cis-files:/var/www/html/files
+      - cis-img:/var/www/html/img
+      - cis-attendance-generated:/var/www/html/attendance/js
+      - cis-tv-css:/var/www/html/tv/css
+      - cis-css:/var/www/html/css
+    depends_on:
+      mariadb:
+        condition: service_healthy

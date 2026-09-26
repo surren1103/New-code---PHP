@@ -1,0 +1,97 @@
+{
+  "activity_for": [
+    "All",
+    "Member",
+    "Ladies",
+    "Kids"
+  ],
+  "attendees": [
+      "Member",
+      "Spouse",
+      "Children",
+      "Guest"
+      
+      ],
+  "age_levels": [
+      "10-20",
+      "10-30",
+      "20-30",
+      "30-60"      
+],
+   "meeting_type": [
+      "Organizational Meetings",
+      "Regular Meetings",
+      "Special Meetings",
+      "Emergency Meetings",
+      "Business Meetings",
+      "Executive Meetings",
+      "Board Meetings"    
+],
+   "event_type": [
+      "Seminars",
+      "Workshops",
+      "Training",
+      "Entertainment",
+      "Others"        
+],
+   "news_type": [
+      "iGrapix", 
+      "IT",
+      "General"        
+],
+   "conference_type": [
+      "National",
+      "International", 
+      "Others"        
+],
+   "apply_leave": [
+      "Casual",
+      "Sick", 
+      "Vacation",
+      "Religious", 
+      "Others"        
+],
+   "apply_expense": [
+      "Travel",
+"Internet Usage",
+      "Food",
+      "Fuel", 
+      "Phone", 
+      "Others"        
+],
+   "billing_type": [
+      "Billable",
+      "Non-Billable", 
+      "Others"        
+],
+   "tax_exemption": [
+      "House Rent Allowance",
+      "Children Education Allowance", 
+      "Others"        
+],
+   "asset_inventory": [
+      "Mouse",
+      "Keyboard", 
+      "Motherboard", 
+      "Pen", 
+      "Notebooks", 
+      "Monitor"       
+],
+   "support": [
+      "Asset Management",
+      "HR Request", 
+      "Travel Request", 
+      "IT Support"      
+],
+   "reason_travel": [
+      "Workshop",
+      "Training", 
+      "Client Site Visit", 
+      "Tradeshow", 
+      "Others"      
+],
+   "it_problem": [
+      "Hardware",
+      "Software"      
+]
+}

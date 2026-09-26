@@ -1,0 +1,214 @@
+    .btn_qno{ width: 40px !important;padding: 5px 0px;margin: 2px; border: solid 1px #87b032;; cursor: pointer; clear:both; border-radius:0px;  }
+    .sm.btn_qno{ width:20px; padding:8px 0px; }
+    .btn_qno.answered{ background:#133C13; color:#FFF;}
+    .btn_qno.notanswered{ background:#1E891F; color:#FFF;}
+    .btn_qno.current{ background:#C16E19; color:#FFF;}
+    .btn_qno.viewed{ background:#97BA4D; color:#FFF;}
+    .btn_qno.note{width: 25px !important; height:25px;}
+     .ePaint canvas{ clear:both;}
+    .btn_epaint {  padding: 8px; line-height: 10px; margin: 6px 0px 3px; border-radius: 0px;  min-width: 35px; min-height: 33px; font-size: 19px; white-space: normal; line-height: 25px; font-family: Arial;   }
+    .btn_etxt{ width:auto;  }
+    .btn_epaint.btn-control{ background: #DEDEDE; padding: 10px 12px; line-height: 11px; margin: 5px 0px; border:none;}
+    .btn_epaint.btn-control span{ font-size:10px; }
+    .mText{position:absolute; min-width:30px; min-height:14px; border:dashed 1px #CCC;  font-size:16px; line-height:18px; font-family: arial; }
+    .tool_radio{ display:none; }
+    .sheetCon canvas:hover{ cursor: crosshair;/*url("img/crosshair.png") 12 10, auto;*/ }
+    .sheetCon.cBrush canvas:hover{ cursor: crosshair; /*url("img/cursor.png") 13 13, auto;*/ }
+    .sheetCon.cText canvas:hover{ cursor:text; }
+    .sheetCon{ position: relative;}
+    .toolLabel{ float:left; margin:0px 5px 0px; }
+    .toolLabel.tool-split{ margin-right:10px; }
+    .tbox-container{ background:#636363; padding:0px; width:0%; }
+    .toolBox{clear:both;width: 100%; height: 300px;   overflow-x:hidden;}
+    .tool_radio:checked + p,.tool_radio:checked + div,.tool_radio:checked + img{ background: #35E167; } 
+    input[type="radio"] {
+    display:none;
+    }
+    /*input[type="radio"] + span {
+    display:inline-block;
+    width:20px;
+    height:20px;
+    margin:0px 10px 0 0;
+    vertical-align:top;
+    background:url(../img/check_radio_sheet.png) 0 top no-repeat;
+    cursor:pointer;
+    } 
+    input[type="radio"]:checked + span {
+    background:url(../img/check_radio_sheet.png) 0 bottom no-repeat;
+    } */
+      .close_btn{position: absolute; left: 0px; top: 0px; color: #FFFFFF; font-size: 20px; width: 40px; z-index: 100; background: #575757; padding: 21px 0px 0px 10px; height:60px;}
+        .close_btn:hover{ color:#F4F4F4;}
+  .no-padding{ padding:0px!important; }
+  .swidth.no-padding{ width:30px;}
+    @media (max-width: 640px) {
+    .btn-radio{ float:left!important;}
+    .swidth.no-padding{ width: 8.333333333333332%; }
+    }
+    @media (max-width: 800px) {
+     #question_no_list{ display:block; }
+     #next_prev_button{ padding-top:0px!important; }
+     #question_window{ min-height:350px; padding-bottom: 40px;} 
+    }
+    
+    .txt_input{ border: solid 1px #999; height:25px; padding:3px 5px; background:rgba(234, 234, 234,0.5); }
+     #pa_textarea{ 
+      background-color:#F7F7F7;
+      background-image:  -webkit-linear-gradient(top , transparent, transparent 29px,#538ED4 0px);
+      background-image:  -moz-linear-gradient(top , transparent, transparent 29px,#538ED4 0px); 
+      background-image:  -o-linear-gradient(top , transparent, transparent 29px,#538ED4 0px); 
+      background-image:  linear-gradient(top , transparent, transparent 29px,#538ED4 0px);
+      -webkit-background-size:  100% 30px ; 
+      background-size: 100% 30px ;  
+      line-height:30px;
+      overflow: hidden;
+      padding: 3px 5px;
+      resize:none;
+      border:none;
+  }
+  
+    .ansOpt{
+        -webkit-box-shadow: 2px 2px 9px 0px rgba(214,188,214,1);
+        -moz-box-shadow: 2px 2px 9px 0px rgba(214,188,214,1);
+        box-shadow: 2px 2px 9px 0px rgba(214,188,214,1);
+        padding:15px 15px 9px;
+        border-radius: 5px; 
+        margin-bottom: 10px;
+    }
+    .ansOpt.active{ background: #c0fcc1; }
+
+  .iBox,.iBox:focus,.iBox:active{ border:none; border-bottom:solid 1px #538ED4;  background:#F8F8F8;}
+  .form-horizontal.tasi-form .form-group{ border:none; }
+  .form-horizontal.tasi-form .form-group.q_title{ border-bottom: 1px solid #eff2f7;}
+ 
+        body{ background:#fff; } 
+       .panel-body.ans_container{ padding:0px 15px;} 
+       .exam_timer{ background: #242424; text-align: center; color: #FFF; padding-top: 8px; height:60px;  display:none;}
+       #test-time-left{ font-size:34px; border-radius:0px; background: #242424; color: #FFF; padding:0px;}
+       #right_panel{ background: #F4F4F4; min-height: 500px; height:auto;
+         font-size:16px; }
+       .ans_panel{ width:100%;margin-top: 20px; font-size: 18px;} 
+       .question_no_list {  padding: 0px; min-height: 60px; padding-left: 45px;}
+       .ans_panel .form-group { margin-bottom:0px!important; }
+       .ans_panel audio{ width:80%; }
+       #next_prev_button{ padding-top:10px; }
+       .btn-eactive{ line-height: 10px; padding: 5px 20px;}  
+        .btn-eactive i{font-size:22px;  }
+        .btn-eactive span{font-size:11px; }
+        .next_btn, .prev_btn{ position:absolute; top:180px;  height: 100px; width: 35px; overflow: hidden;padding: 0px;background: rgba(227, 227, 227,0.6);border: none;color: #333; border-radius:0px;  z-index:1000;}
+        .next_btn:hover, .prev_btn:hover{ background: rgba(227, 227, 227,1);border: none;color: #333;  }
+        
+        .next_btn{right:0px; } .prev_btn{ left:0px; }
+        .btn_epaint.btn-cactive{  padding: 18px 10px;  }
+        
+        .question_no_label { float: left; font-size: 34px; color: #fff; text-align: center; line-height: 14px; padding: 20px 5px 0px; }
+        .question_no_label small { font-size:12px; }
+        .btn_label{ float:left; padding:20px 0px; font-size:20px; color:#FFF; }
+        .btn_input{  font-size:20px; color:#fff; padding: 5px; }
+        .btn-mlabel{ border:none; background: none; color:#FFF; font-size:11px;  width: auto !important; }
+      
+        .q_marks{ position: absolute;top: -15px;font-size: 12px;color: #999;}
+
+
+@-webkit-keyframes hvr-push {
+  50% {
+    -webkit-transform: scale(0.8);
+    transform: scale(0.8);
+  }
+  100% {
+    -webkit-transform: scale(1);
+    transform: scale(1);
+  }
+}
+@keyframes hvr-push {
+  50% {
+    -webkit-transform: scale(0.8);
+    transform: scale(0.8);
+  }
+  100% {
+    -webkit-transform: scale(1);
+    transform: scale(1);
+  }
+}
+.btn_epaint, .btn_qno {
+  display: inline-block;
+  vertical-align: middle;
+  -webkit-transform: perspective(1px) translateZ(0);
+  transform: perspective(1px) translateZ(0);
+  box-shadow: 0 0 1px rgba(0, 0, 0, 0);
+}
+.btn_epaint:hover, .btn_epaint:focus, .btn_epaint:active,
+.btn_qno:hover, .btn_qno:focus, .btn_qno:active{
+  -webkit-animation-name: hvr-push;
+  animation-name: hvr-push;
+  -webkit-animation-duration: 0.3s;
+  animation-duration: 0.3s;
+  -webkit-animation-timing-function: linear;
+  animation-timing-function: linear;
+  -webkit-animation-iteration-count: 1;
+  animation-iteration-count: 1;
+}
+
+.scrtabs-tab-container * {
+  box-sizing: border-box; }
+
+.scrtabs-tab-container {
+  height: 42px; }
+  .scrtabs-tab-container .tab-content {
+    clear: left; }
+
+.scrtabs-tab-container.scrtabs-bootstrap4 .scrtabs-tabs-movable-container > .navbar-nav {
+  -ms-flex-direction: row;
+  flex-direction: row; }
+
+.scrtabs-tabs-fixed-container {
+  float: left;
+  height: 50px;
+  overflow: hidden;
+  width: 100%;
+  padding-top: 14px; 
+}
+
+.scrtabs-tabs-movable-container {
+  position: relative; }
+  .scrtabs-tabs-movable-container .tab-content {
+    display: none; }
+
+.scrtabs-tab-container.scrtabs-rtl .scrtabs-tabs-movable-container > ul.nav-tabs {
+  padding-right: 0; }
+
+.scrtabs-tab-scroll-arrow {
+  border: 1px solid #dddddd;
+  border-top: none;
+  color: #333;
+  display: none;
+  float: left;
+  font-size: 20px;
+height: 60px;
+margin-bottom: -1px;
+padding-left: 8px;
+padding-top: 18px;
+width: 40px;
+background: #FFF;
+}
+  .scrtabs-tab-scroll-arrow:hover {
+    background-color: #eeeeee; }
+
+.scrtabs-tab-scroll-arrow,
+.scrtabs-tab-scroll-arrow .scrtabs-click-target {
+  cursor: pointer; }
+
+.scrtabs-tab-scroll-arrow.scrtabs-with-click-target {
+  cursor: default; }
+
+.scrtabs-tab-scroll-arrow.scrtabs-disable,
+.scrtabs-tab-scroll-arrow.scrtabs-disable .scrtabs-click-target {
+  color: #ddd;
+  cursor: default; }
+
+.scrtabs-tab-scroll-arrow.scrtabs-disable:hover {
+  background-color: initial; }
+
+.scrtabs-tabs-fixed-container ul.nav-tabs > li {
+  white-space: nowrap; }
+  .nav-tabs{ border:none; }
+   @media (max-width: 800px) { .scrtabs-tab-scroll-arrow{width:0px; padding:0px; overflow:hidden;} }

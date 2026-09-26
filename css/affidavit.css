@@ -1,0 +1,457 @@
+body {
+	margin: 0px;
+	padding: 0px;
+	font-family: Times New Roman, Times, serif;
+}
+.mark_title {
+	font-size: 15px;
+	font-weight: bold;
+	margin: 0px;
+	text-align: center;
+	padding-top: 3px;
+	padding-right: 0px;
+	padding-bottom: 3px;
+	padding-left: 0px;
+}
+#mark_container {
+/*	height: 750px; */
+	width: 780px;
+}
+
+#tc_body{ height:550px; overflow:hidden; }
+
+#bottom{
+	height: 90px;
+	width: 773px;
+	margin-top:20px;
+}
+.mark_title2 {
+	font-size: 15px;
+	margin: 0px;
+	text-align: center;
+	padding-top: 2px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 0px;
+}
+.mark_top_title {
+	font-size: 13px;
+	margin: 0px;
+	text-align: left;
+	padding-top: 2px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 8px;
+}
+.mark_top_title2 {
+	font-size: 13px;
+	margin: 0px;
+	text-align: left;
+	padding-top: 2px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 8px;
+}
+.mark_name_title {
+	font-size: 14px;
+	margin: 0px;
+	text-align: left;
+	padding-top: 6px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 8px;
+	text-transform: uppercase;
+	color: #595959;
+}
+.name {
+	font-size: 22px;
+	margin: 0px;
+	text-align: left;
+	padding-top: 5px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 8px;
+	text-transform: uppercase;
+	color: #000000;
+}
+.course {
+	font-size: 34px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 10px;
+	padding-left: 0px;
+	color: #000000;
+	font-family: Cambria;
+}
+.govt {
+	font-size: 18px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
+	color: #666666;
+}
+.table_border {
+	border: 1px solid #000000;
+}
+.mark_td_left_bottom_border {
+	border-bottom-width: 1px;
+	border-left-width: 1px;
+	border-bottom-style: solid;
+	border-left-style: solid;
+	border-bottom-color: #000000;
+	border-left-color: #000000;
+}
+.mark_td_bottom_border {
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: #000000;
+}
+.mark_td_left_border {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color: #000000;
+}
+.mark_content {
+	font-size: 17px;
+	margin: 0px;
+	padding-top: 5px;
+	padding-right: 6px;
+	padding-bottom: 6px;
+	padding-left: 10px;
+	line-height: 20px;
+}
+.tab_text_content {
+	font-size: 15px;
+	margin: 4px;
+	padding-top: 5px;
+	padding-right: 5px;
+	padding-bottom: 6px;
+	padding-left: 10px;
+	line-height: 20px;
+	text-align: center;
+    }
+.tab_text_content_dci {
+	font-size: 15px;
+    /*font-size: 13px;*/
+	padding: 5px;
+	line-height: 20px;
+	text-align: center;
+    }
+.tab_text_content_proof {
+	font-size: 15px;
+	line-height: 20px;
+	text-align: center;
+    }
+.tab_text_content1 {
+	font-size: 12px;
+	margin: 4px;
+	padding-top: 5px;
+	padding-right: 5px;
+	padding-bottom: 6px;
+	padding-left: 10px;
+	text-align: center;
+    }
+.pub_text_content {
+	font-size: 12px;
+	margin: 4px;
+	padding-top: 5px;
+	padding-right: 5px;
+	padding-bottom: 6px;
+	padding-left: 10px;
+	text-align: justify;
+	text-transform: uppercase;
+    }
+.mark_content_11 {
+	font-size: 17px;
+	margin: 0px;
+	padding-top: 5px;
+	padding-right: 6px;
+	padding-bottom: 6px;
+	padding-left: 10px;
+	line-height:28px;
+}
+.mark_content_22 {
+	font-size: 12px;
+	margin: 0px;
+	padding-top: 5px;
+	padding-right: 6px;
+	padding-bottom: 6px;
+	padding-left: 10px;
+	line-height:28px;
+}
+ 
+ 
+.serial_no {
+	font-size: 14px;
+	margin: 0px;
+	padding-top: 8px;
+	padding-right: 6px;
+	padding-bottom: 6px;
+	padding-left: 10px;
+}
+.mark_content_caps {
+	font-size: 15px;
+	margin: 0px;
+	padding-top: 6px;
+	padding-right: 6px;
+	padding-bottom: 4px;
+	padding-left: 6px;
+	text-transform: uppercase;
+	font-weight:bold;
+	line-height:20px;
+}
+.mark_td_top_border {
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color: #000000;
+}
+.mark_content1 {
+	font-size: 14px;
+	margin: 0px;
+	padding-top: 2px;
+	padding-right: 6px;
+	padding-bottom: 2px;
+	padding-left: 6px;
+	text-transform: uppercase;
+	font-weight: bold;
+}
+.mark_content2 {
+	font-size: 12px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 6px;
+	padding-bottom: 2px;
+	padding-left: 6px;
+	text-transform: uppercase;
+}
+.note_title {
+	font-size: 16px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 6px;
+	padding-bottom: 0px;
+	padding-left: 6px;
+}
+.note_title1 {
+	font-size: 14px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 6px;
+	padding-bottom: 0px;
+	padding-left: 6px;
+}
+.note_content {
+	font-size: 14px;
+	margin: 0px;
+	padding-top: 2px;
+	padding-right: 6px;
+	padding-bottom: 2px;
+	padding-left: 6px;
+}
+.note_content1 {
+	font-size: 12px;
+	margin: 0px;
+	padding-top: 2px;
+	padding-right: 6px;
+	padding-bottom: 5px;
+	padding-left: 6px;
+}
+
+
+.principal {
+	font-size: 17px;
+	margin: 0px;
+	padding-right: 50px;
+	font-weight:bold;
+	text-align:right;
+}
+.content_table {	
+    height: auto;	
+    padding-left: 40px;
+    font-family: Book Antiqua;
+    font-size: 15px;
+    }
+    
+    .content_table_bord {	
+    height: auto;	
+    
+    font-family: Book Antiqua;
+    font-size: 13px;
+    }
+    
+    .container_foot {
+  position: absolute;
+  width: 50%;
+  bottom: 10px;
+    } 
+    .ol {
+        font-family: Book Antiqua;
+    font-size: 15px;
+    padding: 0px;	
+    margin-top: 5px;	
+    margin-right: 0px;	
+    margin-bottom: 0px;	
+    margin-left: 70px;
+    }
+    .ol li {	
+    font-family: Book Antiqua;
+    font-size: 15px;
+    list-style-position: outside;	
+    list-style-type: lower-alpha;	
+    padding-bottom: 2px;	
+    color: #333333;
+    }
+    .fees_content {	
+    font-size: 15px;	
+    padding-top: 8px;	
+    padding-bottom: 8px;	
+    line-height: 20px;
+    }
+    .mark_content {
+	font-size: 17px;
+	margin: 0px;
+	padding-top: 5px;
+	padding-right: 6px;
+	padding-bottom: 6px;
+	padding-left: 10px;
+	line-height: 20px;
+}
+#mark_container #mark_content {
+	height: 993px;
+	width: 773px;
+	padding-right: 10px;
+	padding-left: 10px;
+}
+    .header_line {
+	height: 640px;
+	padding-bottom: 10px;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: #CCC;
+	text-align: center;
+	font-size: 18px;
+    }
+    
+    .header_line_1 {
+	height: 600px;
+	padding-bottom: 10px;
+	border-bottom-width: 1px;
+	/*border-bottom-style: solid;*/
+	border-bottom-color: #CCC;
+	text-align: center;
+	font-size: 18px;
+    }
+    
+    .header_table {
+	height: 600px;
+	padding-bottom: 10px;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: #CCC;
+	text-align: center;
+	font-size: 18px;
+    }
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    .header_text {
+    font-family: Book Antiqua;
+    font-size: 15px;
+	padding-bottom: 10px;
+	border-bottom-width: 1px;
+	}
+    .text_content1 {
+    font-family: Book Antiqua;
+    font-size: 15px;	
+    padding-left: 20px;
+    padding-right: 20px;
+    line-height: 20px;
+    
+    }
+     .text_content2 {	
+    font-family: Book Antiqua;
+    font-size: 15px;	
+    padding-bottom: 15px;
+    padding-left: 50px;
+    }   
+    .text_con_page {
+    font-family: Book Antiqua;
+    font-size: 15px;	
+    padding-top: 8px;	
+    padding-bottom: 8px;	
+    line-height: 25px;
+    padding-left: 100px;
+    padding-right: 40px;
+    }  
+    .text_head_page {
+    font-family: Book Antiqua;
+    font-size: 15px;	
+    padding-top: 8px;	
+    padding-bottom: 8px;	
+    line-height: 25px;
+    padding-left: 100px;
+    padding-right: 40px;
+    }   
+    .tfees_content {	
+    font-size: 15px;	
+    padding-top: 4px;	
+    padding-bottom: 4px;	
+    line-height: 10px;
+    }
+    .hall_label_1 {	
+    font-size: 18px;	
+    font-family: Arial, Helvetica, sans-serif;	
+    color: #333333;	
+    margin: 0px;	
+    padding: 0px;
+    }
+    .hall_label_1 font{	font-size:14px;}
+    .from {	font-size: 18px;}
+    .fees_content {	
+    font-size: 15px;	
+    padding-top: 8px;	
+    padding-bottom: 8px;	
+    line-height: 17px;
+    }
+.principal_college {
+	font-size: 12px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 5px;
+	padding-bottom: 0px;
+	padding-left: 5px;
+}
+.parent {
+	font-size: 15px;
+	margin: 0px;
+	padding-top: 25px;
+	padding-right: 35px;
+	padding-bottom: 0px;
+	padding-left: 5px;
+}
+.accre {
+	font-size: 15px;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 0px;
+}
+.hakeem_head {
+	font-size: 18px;
+	margin: 0px;
+	padding: 0px;
+}
+.style1 {font-size: 16px; margin: 0px; padding-top: 0px; padding-right: 6px; padding-bottom: 0px; padding-left: 6px; font-weight: bold; }

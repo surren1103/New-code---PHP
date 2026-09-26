@@ -1,0 +1,95 @@
+body {
+	  margin:0px; padding:0px;
+	  font-family: Times New Roman, Times, serif;
+}
+#total {
+	height: 407px;
+	width: 766px;
+	padding-top: 200px;
+	padding-right: 100px;
+	padding-bottom: 25px;
+	padding-left: 120px;
+	background-repeat: no-repeat;
+}
+.content_table {
+	padding-left: 15px;
+}
+
+.date_name {
+	font-size: 17px; 
+	margin: 0px;
+	padding: 0px;
+	color: #171616; 
+}
+
+.from_address {
+	font-size: 17px;
+	line-height: 20px; 
+	margin: 0px;
+	padding: 15px 0px 0px;
+	color: #171616;
+}
+
+.content {
+	font-size: 20px;
+	color: #171616;
+	margin: 0px;
+	padding: 0px 0px 5px;
+	line-height: 30px;
+}
+.fee_content{
+	font-size: 17px;
+}
+.content1{ text-align:justify; display: block; padding-bottom:20px; }
+
+.bonafide_title {
+    font-size: 24px;
+    color: #110E0E;
+    font-weight: bold;
+    text-transform: uppercase;
+    padding: 40px 0px 10px;
+    font-family: Georgia, Times New Roman, Times, serif;
+    margin: 0px;
+}
+.bonafide_title_1 {
+    font-size: 18px;
+    color: #110E0E;
+    font-weight: bold;
+    text-transform: uppercase;
+    padding: 0px 0px 20px;
+    font-family: Georgia, Times New Roman, Times, serif;
+    margin: 0px;
+}
+
+
+.sign_name {
+	font-size: 18px;
+	color: #000;
+	margin: 0px;
+	padding: 0px;
+}
+
+table {border-collapse: collapse; border-spacing: 0;}
+.table-bordered{ margin-top:20px;}
+.table-bordered > thead > tr > th, .table-bordered > tbody > tr > th, .table-bordered > tfoot > tr > th, .table-bordered > thead > tr > td, .table-bordered > tbody > tr > td, .table-bordered > tfoot > tr > td {
+    border: 1px solid #666;  vertical-align:top;
+}
+
+.b_btdouble
+{
+ border-top:double 3px #666;
+ border-bottom:double 3px #666;
+ font-weight: bold;
+}
+.b_bottomdouble
+{
+ border-bottom:double 3px #666;
+}
+.b_topdouble
+{
+ border-top:double 3px #666;
+}
+.border_b
+{
+ border-bottom:solid 1px #999999;
+}

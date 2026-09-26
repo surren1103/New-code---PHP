@@ -1,0 +1,404 @@
+.top_button {
+	color: #333333;
+	text-align: right;
+	margin: 0px;
+	padding: 0px;
+	list-style-type: none;
+	float: left;
+}
+.top_button a {
+	color: #FFFFFF;
+	background-color: #BBBBBB;
+	padding-top: 4px;
+	padding-right: 17px;
+	padding-bottom: 4px;
+	padding-left: 17px;
+	margin: 0px;
+	text-decoration: none;
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.9em;
+	cursor:pointer;
+	border-top-width: 1px;
+	border-right-width: 1px;
+	border-bottom-width: 1px;
+	border-left-width: 1px;
+	border-top-style: solid;
+	border-right-style: solid;
+	border-bottom-style: solid;
+	border-left-style: solid;
+	border-top-color: #999999;
+	border-right-color: #999999;
+	border-bottom-color: #999999;
+	border-left-color: #999999;
+}
+.top_button a:hover {
+	background-color: #949494;
+
+}
+.disabled_top_button {
+	color: #333333;
+	text-align: right;
+	margin: 0px;
+	padding: 0px;
+	list-style-type: none;
+	float: left;
+}
+.disabled_top_button span {
+	color: #FFFFFF;
+	background-color: #CC3300;
+	padding-top: 4px;
+	padding-right: 17px;
+	padding-bottom: 4px;
+	padding-left: 17px;
+	margin: 0px;
+	text-decoration: none;
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.9em;
+	cursor:default;
+	border: 1px solid #A45200;
+}
+.ul {
+	text-align: right;
+	margin: 0px;
+	padding: 0px;
+}
+
+.td_left_space {
+	padding-left: 5px;
+}
+
+body {
+	padding: 0px;
+	margin-top: 0px;
+	margin-right: 0px;
+	margin-bottom: 0px;
+	margin-left: 15px;
+}
+
+
+.submit_button {
+	color: #FFFFFF;
+	background-color: #11a8f0;
+	padding-top: 2px;
+	padding-right: 10px;
+	padding-bottom: 2px;
+	padding-left: 10px;
+	margin-top: 0px;
+	margin-right: 10px;
+	margin-bottom: 0px;
+	margin-left: 5px;
+	text-decoration: none;
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.8em;
+	border: 1px solid #0C80B8;
+	cursor:pointer;
+}.title {
+	font-family: Georgia, "Times New Roman", Times, serif;
+	font-size: 1.2em;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 5px;
+	padding-bottom: 0px;
+	padding-left: 5px;
+}
+.td {
+	border-bottom-width: 0.03em;
+	border-bottom-style: solid;
+	border-bottom-color: #CCCCCC;
+}
+.input {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.8em;
+	color: #666666;
+	border: 1px solid #999999;
+	padding-top: 3px;
+	padding-bottom: 3px;
+	padding-right: 0px;
+	padding-left: 3px;
+}
+.event_title .input {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.9em;
+	color: #666666;
+	border: 1px solid #999999;
+	padding-top: 3px;
+	padding-bottom: 3px;
+	padding-right: 3px;
+	padding-left: 3px;
+}
+.input:focus {
+	background-color: #FFF5F2;
+	border: 1px solid #333333;
+}
+.input:hover {
+	background-color: #FFF5F2;
+}
+.label {
+	font-family: Arial, Helvetica, sans-serif;
+	color:#333333;
+	font-size:0.9em;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 8px;
+	}
+.mendatory  
+{
+	color: #FF0000;
+}
+
+/*.correct {
+	font-family: Arial, Helvetica, sans-serif;
+	color:#008800;
+	font-size:0.9em;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 8px;
+	}
+	
+.wrong {
+	font-family: Arial, Helvetica, sans-serif;
+	color:#FF0000;
+	font-size:0.9em;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 8px;
+	}*/
+
+/******************* Pagination ****************************************/
+
+
+div.pagination {
+	padding: 3px;
+	margin: 3px;
+	text-align:center;
+}
+
+div.pagination a {
+	padding: 2px 5px 2px 5px;
+	margin: 2px;
+	border: 1px solid  #666;
+	
+	text-decoration: none; //no underline 
+	color: #143D55;
+}
+div.pagination a:hover, div.pagination a:active {
+	border: 1px solid #0079AE;
+
+	color: #000;
+}
+div.pagination span.current {
+	padding: 2px 5px 2px 5px;
+	margin: 2px;
+		border: 1px solid #0079AE;
+		
+		font-weight: bold;
+		background-color: #0079AE;
+		color: #FFF;
+	}
+	div.pagination span.disabled {
+		padding: 2px 5px 2px 5px;
+		margin: 2px;
+		border: 1px solid #EEE;
+	
+		color: #DDD;
+	}
+	/******************* Pagination ****************************************/
+	
+.edit_button {
+	color: #FFFFFF;
+	background-color: #11a8f0;
+	padding-top: 2px;
+	padding-right: 10px;
+	padding-bottom: 2px;
+	padding-left: 10px;
+	margin-top: 0px;
+	margin-right: 10px;
+	margin-bottom: 0px;
+	margin-left: 5px;
+	text-decoration: none;
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.8em;
+	border: 1px solid #0C80B8;
+	cursor:pointer;
+}
+	
+.search_button {
+	color: #FFFFFF;
+	background-color: #11a8f0;
+	padding-top: 2px;
+	padding-right: 12px;
+	padding-bottom: 2px;
+	padding-left: 12px;
+	margin-top: 0px;
+	margin-right: 10px;
+	margin-bottom: 0px;
+	margin-left: 0px;
+	text-decoration: none;
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.9em;
+	border: 0.03em solid #0D8CCA;
+	border-radius: 3px;
+
+}
+.search_button a:hover {
+	background-color: #43BAF3;
+
+}.home_page_pic_div {
+	padding: 2px;
+	width: 160px;
+	margin-right: 4px;
+	border: 1px solid #CCCCCC;
+	float: left;
+	height: 150px;
+	margin-top: 0px;
+	text-align: center;
+	margin-bottom: 0px;
+	margin-left: 0px;
+}
+
+.r_content {
+	font-family: Arial, Helvetica, sans-serif;
+	color:#666666;
+	font-size:0.8em;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 3px;
+	}
+
+.database_content {
+	font-family: Arial, Helvetica, sans-serif;
+	color:#666666;
+	font-size:0.8em;
+	margin: 0px;
+	padding-top: 0px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 8px;
+	}
+
+.database_content a {
+	color:#666666;
+	text-decoration:none;
+	}
+.plus_minus {
+	color: #FFFFFF;
+	background-color: #11a8f0;
+	margin-top: 0px;
+	margin-right: 10px;
+	margin-bottom: 0px;
+	margin-left: 0px;
+	text-decoration: none;
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 1.1em;
+	border: 0.03em solid #0D8CCA;
+	border-radius: 3px;
+	padding-top: 0px;
+	padding-right: 5px;
+	padding-bottom: 0px;
+	padding-left: 5px;
+}
+.dashboard_title {
+	font-family: Georgia, "Times New Roman", Times, serif;
+	font-size: 1.1em;
+	padding-top: 10px;
+	padding-right: 0px;
+	padding-bottom: 2px;
+	padding-left: 2px;
+	border-bottom-width: 0.03em;
+	border-bottom-style: solid;
+	border-bottom-color: #CCCCCC;
+	margin-top: 0px;
+	margin-right: 8px;
+	margin-bottom: 2px;
+	margin-left: 8px;
+}
+.dashboard_content {
+	font-family: Arial, Helvetica, sans-serif;
+	color:#000000;
+	font-size:0.8em;
+	padding-top: 3px;
+	padding-right: 0px;
+	padding-bottom: 3px;
+	padding-left: 2px;
+	margin-top: 3px;
+	margin-right: 8px;
+	margin-bottom: 3px;
+	margin-left: 8px;
+	border-bottom-width: 0.03em;
+	border-bottom-style: solid;
+	border-bottom-color: #CCCCCC;
+	line-height: 1.5em;
+}
+.no {
+
+	font-family: Arial, Helvetica, sans-serif;
+	color:#333333;
+	font-size:0.9em;
+	margin: 0px;
+	padding-top: 10px;
+	padding-right: 0px;
+	padding-bottom: 0px;
+	padding-left: 10px;
+}
+.package {
+
+	font-family: Arial, Helvetica, sans-serif;
+	color:#333333;
+	font-size:0.85em;
+}
+.dashboard_total_table {
+	margin-left: -10px;
+}
+
+.color {
+	padding-top: 3px;
+	padding-right: 4px;
+	padding-bottom: 3px;
+	padding-left: 4px;
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 0.9em;
+	border: 1px solid #CCC;
+	width: 60px;
+}
+.wrong{
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	background-color: #FDAAB0;
+	border: 1px solid #B60A0E;
+	background-image: url(../images/wrong.png);
+	background-repeat: no-repeat;
+	background-position: 6px 6px;
+	padding-top: 10px;
+	padding-right: 10px;
+	padding-bottom: 10px;
+	padding-left: 35px;
+	margin-top: 10px;
+	margin-right: 0px;
+	margin-bottom: 10px;
+	margin-left: 0px;
+}
+.correct{
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	background-color: #B7FCAB;
+	padding-top: 10px;
+	padding-bottom: 10px;
+	border: 1px solid #00BF00;
+	padding-right: 10px;
+	padding-left: 35px;
+	background-image: url(../images/correct.png);
+	background-repeat: no-repeat;
+	background-position: 6px 6px;
+	margin-top: 10px;
+	margin-right: 0px;
+	margin-bottom: 10px;
+	margin-left: 0px;
+}

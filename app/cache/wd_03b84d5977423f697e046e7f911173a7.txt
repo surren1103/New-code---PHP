@@ -1,0 +1,94 @@
+
+    <div class="col-sm-12 dashboard-container">
+      <section class="panel">
+          <div class="revenue-head">
+              <span>
+                  <i class="icon-user-unfollow"></i>
+              </span>
+              <h3>Staff Leave Request</h3>
+          </div>
+    <div class="dashboard-panel"><table width="283" cellpadding="0" cellspacing="0" class="table table-bordered staff_attendance">
+    <tr class="td_head_color">
+      <th width="40" rowspan="2">Cat.</th>
+      <th width="30" rowspan="2" title="Total">#T</th>
+      <th width="30" rowspan="2" title="Working" class="att_work_header">#W</th>
+      <th colspan="3" class="text-center att_in_header" height="10" >Clock In</th>
+      <th colspan="3" class="text-center att_out_header">Clock Out</th>
+      </tr>
+      <tr class="td_head_color">
+      <th width="20" height="10" title="Not Showing" class="att_in_header">N</th>
+      <th width="20" title="Leave" class="att_in_header">L</th>
+      <th width="20" title="Waiting for Approval" class="att_in_header">A</th>
+      <th width="20" title="Not Showing" class="att_out_header">N</th>
+      <th width="20" title="Leave" class="att_out_header">L</th>
+      <th width="20" title="Waiting for Approval" class="att_out_header">A</th>
+      </tr><tr class="td_bottom_border">
+    <td nowrap><p class="class_name" > Admin </p></td>
+    <td style="text-align:right;"><p class="class_name" style="color:#666;"><strong>1</strong></p></td>
+    <td class="att_work_body"><p class="class_name cinfo" onclick="callstaffatt('253','2020-12-19','working')"><strong></strong></p></td>
+    <td class="att_in_body"><p class="class_name cinfo" onclick="callstaffatt('253','2020-12-19','Forenoon Not Showing')"><strong>0</strong></p></td>
+    <td class="att_in_body trans"><p class="class_name cinfo" onclick="callstaffatt('253','2020-12-19','Forenoon Leave')">0</p></td>
+    <td class="att_in_body trans"><p class="class_name cinfo" onclick="callstaffatt('253','2020-12-19','Forenoon Leave Approval')">0</p></td>
+    <td class="att_out_body"><p class="class_name cinfo" onclick="callstaffatt('253','2020-12-19','Afternoon Not Showing')"><strong>0</strong></p></td>
+    <td class="att_out_body trans"><p class="class_name cinfo" onclick="callstaffatt('253','2020-12-19','Afternoon Leave')">0</p></td>
+    <td class="att_out_body trans"><p class="class_name cinfo" onclick="callstaffatt('253','2020-12-19','Afternoon Leave Approval')">0</p></td>
+    </tr><tr class="td_bottom_border">
+    <td nowrap><p class="class_name" > Doctors </p></td>
+    <td style="text-align:right;"><p class="class_name" style="color:#666;"><strong>56</strong></p></td>
+    <td class="att_work_body"><p class="class_name cinfo" onclick="callstaffatt('255','2020-12-19','working')"><strong>43</strong></p></td>
+    <td class="att_in_body"><p class="class_name cinfo" onclick="callstaffatt('255','2020-12-19','Forenoon Not Showing')"><strong>12</strong></p></td>
+    <td class="att_in_body trans"><p class="class_name cinfo" onclick="callstaffatt('255','2020-12-19','Forenoon Leave')">5</p></td>
+    <td class="att_in_body trans"><p class="class_name cinfo" onclick="callstaffatt('255','2020-12-19','Forenoon Leave Approval')">5</p></td>
+    <td class="att_out_body"><p class="class_name cinfo" onclick="callstaffatt('255','2020-12-19','Afternoon Not Showing')"><strong>43</strong></p></td>
+    <td class="att_out_body trans"><p class="class_name cinfo" onclick="callstaffatt('255','2020-12-19','Afternoon Leave')">5</p></td>
+    <td class="att_out_body trans"><p class="class_name cinfo" onclick="callstaffatt('255','2020-12-19','Afternoon Leave Approval')">5</p></td>
+    </tr><tr class="td_bottom_border">
+    <td nowrap><p class="class_name" > Admin Office </p></td>
+    <td style="text-align:right;"><p class="class_name" style="color:#666;"><strong>11</strong></p></td>
+    <td class="att_work_body"><p class="class_name cinfo" onclick="callstaffatt('257','2020-12-19','working')"><strong>11</strong></p></td>
+    <td class="att_in_body"><p class="class_name cinfo" onclick="callstaffatt('257','2020-12-19','Forenoon Not Showing')"><strong>1</strong></p></td>
+    <td class="att_in_body trans"><p class="class_name cinfo" onclick="callstaffatt('257','2020-12-19','Forenoon Leave')">1</p></td>
+    <td class="att_in_body trans"><p class="class_name cinfo" onclick="callstaffatt('257','2020-12-19','Forenoon Leave Approval')">1</p></td>
+    <td class="att_out_body"><p class="class_name cinfo" onclick="callstaffatt('257','2020-12-19','Afternoon Not Showing')"><strong>11</strong></p></td>
+    <td class="att_out_body trans"><p class="class_name cinfo" onclick="callstaffatt('257','2020-12-19','Afternoon Leave')">1</p></td>
+    <td class="att_out_body trans"><p class="class_name cinfo" onclick="callstaffatt('257','2020-12-19','Afternoon Leave Approval')">1</p></td>
+    </tr><tr class="td_bottom_border">
+    <td nowrap><p class="class_name" > Non Academic </p></td>
+    <td style="text-align:right;"><p class="class_name" style="color:#666;"><strong>77</strong></p></td>
+    <td class="att_work_body"><p class="class_name cinfo" onclick="callstaffatt('258','2020-12-19','working')"><strong>74</strong></p></td>
+    <td class="att_in_body"><p class="class_name cinfo" onclick="callstaffatt('258','2020-12-19','Forenoon Not Showing')"><strong>8</strong></p></td>
+    <td class="att_in_body trans"><p class="class_name cinfo" onclick="callstaffatt('258','2020-12-19','Forenoon Leave')">5</p></td>
+    <td class="att_in_body trans"><p class="class_name cinfo" onclick="callstaffatt('258','2020-12-19','Forenoon Leave Approval')">5</p></td>
+    <td class="att_out_body"><p class="class_name cinfo" onclick="callstaffatt('258','2020-12-19','Afternoon Not Showing')"><strong>74</strong></p></td>
+    <td class="att_out_body trans"><p class="class_name cinfo" onclick="callstaffatt('258','2020-12-19','Afternoon Leave')">5</p></td>
+    <td class="att_out_body trans"><p class="class_name cinfo" onclick="callstaffatt('258','2020-12-19','Afternoon Leave Approval')">5</p></td>
+    </tr><tr class="td_bottom_border">
+    <td nowrap><p class="class_name" > Hostel </p></td>
+    <td style="text-align:right;"><p class="class_name" style="color:#666;"><strong>57</strong></p></td>
+    <td class="att_work_body"><p class="class_name cinfo" onclick="callstaffatt('323','2020-12-19','working')"><strong></strong></p></td>
+    <td class="att_in_body"><p class="class_name cinfo" onclick="callstaffatt('323','2020-12-19','Forenoon Not Showing')"><strong>0</strong></p></td>
+    <td class="att_in_body trans"><p class="class_name cinfo" onclick="callstaffatt('323','2020-12-19','Forenoon Leave')">0</p></td>
+    <td class="att_in_body trans"><p class="class_name cinfo" onclick="callstaffatt('323','2020-12-19','Forenoon Leave Approval')">0</p></td>
+    <td class="att_out_body"><p class="class_name cinfo" onclick="callstaffatt('323','2020-12-19','Afternoon Not Showing')"><strong>0</strong></p></td>
+    <td class="att_out_body trans"><p class="class_name cinfo" onclick="callstaffatt('323','2020-12-19','Afternoon Leave')">0</p></td>
+    <td class="att_out_body trans"><p class="class_name cinfo" onclick="callstaffatt('323','2020-12-19','Afternoon Leave Approval')">0</p></td>
+    </tr><tr class="td_bottom_border" bgcolor="#F4F4F4">
+  <td ><p class="class_name"> Total </p></td>
+  <td style="text-align:right;"><p class="class_name" style="color:#666;"><strong>202</strong></p></td>
+  <td class="att_work_header"><p class="class_name cinfo" onclick="callstaffatt('','2020-12-19','working')"><strong>128</strong></p></td>
+  <td class="att_in_header ar"><p class="class_name cinfo" onclick="callstaffatt('','2020-12-19','Forenoon Not Showing')"><strong>21</strong></p></td>
+  <td class="att_in_header ar"><p class="class_name cinfo" onclick="callstaffatt('','2020-12-19','Forenoon Leave')"><strong>11</strong></p></td>
+  <td class="att_in_header ar"><p class="class_name cinfo" onclick="callstaffatt('','2020-12-19','Forenoon Leave Approval')"><strong>11</strong></p></td>
+  <td class="att_out_header ar"><p class="class_name cinfo" onclick="callstaffatt('','2020-12-19','Afternoon Not Showing')"><strong>128</strong></p></td>
+  <td class="att_out_header ar"><p class="class_name cinfo" onclick="callstaffatt('','2020-12-19','Afternoon Leave')"><strong>11</strong></p></td>
+  <td class="att_out_header ar"><p class="class_name cinfo" onclick="callstaffatt('','2020-12-19','Afternoon Leave Approval')"><strong>11</strong></p></td>
+  </tr> </table>
+    <footer class="weather-category">
+        <ul>
+            <li> 
+                <small style="font-size:11px; color:#333; line-height:30px;"> <br> Last sync: 01-01-1970 05:30 am</small>
+                <form method="post" class="text-center" /> <input type="hidden" name="r_refresh" value="1"><button type="submit" name="btn_refresh" class="btn btn-sm btn-info" value="refresh" > <i class="icon-refresh"></i> Refresh</button>
+            </li>
+        </ul>
+    </footer>
+    </div></section> </div>

@@ -1,0 +1,12 @@
+<div class="col-sm-12 dashboard-container"> 
+<div class="panel">   
+<p class="widget_title">Activity</p>
+<p class="widget_title_1">Details</p>
+<p class="widget_lastsync">07 August 2018</p>
+<div class="widget_clockio_con">
+<div class="widget_clockio"><p class="clock_io">Login </p> <p class="clock_io_attend">14</p></div> 
+<div class="widget_clockio"><p class="clock_io">Active </p> <p class="clock_io_attend">0</p></div> 
+<p class="widget_schedule">Total User 45</p> 
+</div> 
+</div>
+</div>

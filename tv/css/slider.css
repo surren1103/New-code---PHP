@@ -1,0 +1,193 @@
+
+            .tv_con_13 { background:transparent; height:900px; }
+            .tv_con_13 .tv_title1 { color:#AB00F4; font-size:70px; line-height:72px; }
+            .tv_con_13 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_13 .tv_text1 { color:#FFFFFF; font-size:75px; line-height:77px; }
+            .tv_con_13 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_11 { background:transparent; height:900px; }
+            .tv_con_11 .tv_title1 { color:#F4F4F4; font-size:55px; line-height:57px; }
+            .tv_con_11 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_11 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_11 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_33 { background:transparent; height:900px; }
+            .tv_con_33 .tv_title1 { color:#F4F4F4; font-size:65px; line-height:67px; }
+            .tv_con_33 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_33 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_33 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_15 { background:#FFFFFF;  height:900px; }
+            .tv_con_15 .tv_title1 { color:#F40000; font-size:33px; line-height:35px; }
+            .tv_con_15 .tv_title2 { color:#010108; font-size:20px; line-height:22px; }
+            .tv_con_15 .tv_text1 { color:#0808FF; font-size:25px; line-height:27px; }
+            .tv_con_15 .tv_text2 { color:#010212; font-size:14px; line-height:16px; }
+            
+            .tv_con_12 { background:#FF3100;  height:900px; }
+            .tv_con_12 .tv_title1 { color:#F4F4F4; font-size:65px; line-height:67px; }
+            .tv_con_12 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_12 .tv_text1 { color:#FFFFFF; font-size:30px; line-height:32px; }
+            .tv_con_12 .tv_text2 { color:#FFFFFF; font-size:25px; line-height:27px; }
+            
+            .tv_con_32 { background:transparent; height:900px; }
+            .tv_con_32 .tv_title1 { color:#F4F4F4; font-size:65px; line-height:67px; }
+            .tv_con_32 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_32 .tv_text1 { color:#FFFFFF; font-size:30px; line-height:32px; }
+            .tv_con_32 .tv_text2 { color:#FFFFFF; font-size:25px; line-height:27px; }
+            
+            .tv_con_7 { background:transparent; height:900px; }
+            .tv_con_7 .tv_title1 { color:#FFF2F2; font-size:30px; line-height:32px; }
+            .tv_con_7 .tv_title2 { color:#FFFFFF; font-size:20px; line-height:22px; }
+            .tv_con_7 .tv_text1 { color:#FFFFFF; font-size:20px; line-height:22px; }
+            .tv_con_7 .tv_text2 { color:#FFDE5C; font-size:50px; line-height:52px; }
+            
+            .tv_con_26 { background:transparent; height:900px; }
+            .tv_con_26 .tv_title1 { color:#F4F4F4; font-size:65px; line-height:67px; }
+            .tv_con_26 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_26 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_26 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_16 { background:transparent; height:900px; }
+            .tv_con_16 .tv_title1 { color:#F4F4F4; font-size:85px; line-height:87px; }
+            .tv_con_16 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_16 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_16 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_35 { background:transparent; height:900px; }
+            .tv_con_35 .tv_title1 { color:#000000; font-size:30px; line-height:32px; }
+            .tv_con_35 .tv_title2 { color:#000000; font-size:20px; line-height:22px; }
+            .tv_con_35 .tv_text1 { color:#000000; font-size:20px; line-height:22px; }
+            .tv_con_35 .tv_text2 { color:#000000; font-size:45px; line-height:47px; }
+            
+            .tv_con_24 { background:#A60DFF;  height:900px; }
+            .tv_con_24 .tv_title1 { color:#F4D351; font-size:55px; line-height:57px; }
+            .tv_con_24 .tv_title2 { color:#EE860E; font-size:20px; line-height:22px; }
+            .tv_con_24 .tv_text1 { color:#53FF40; font-size:18px; line-height:20px; }
+            .tv_con_24 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_34 { background:#FFFFFF;  height:900px; }
+            .tv_con_34 .tv_title1 { color:#333333; font-size:30px; line-height:32px; }
+            .tv_con_34 .tv_title2 { color:#8A8A8A; font-size:20px; line-height:22px; }
+            .tv_con_34 .tv_text1 { color:#A8A29E; font-size:20px; line-height:22px; }
+            .tv_con_34 .tv_text2 { color:#FF2929; font-size:50px; line-height:52px; }
+            
+            .tv_con_1 { background:transparent; height:900px; }
+            .tv_con_1 .tv_title1 { color:#333333; font-size:30px; line-height:32px; }
+            .tv_con_1 .tv_title2 { color:#8A8A8A; font-size:20px; line-height:22px; }
+            .tv_con_1 .tv_text1 { color:#A8A29E; font-size:20px; line-height:22px; }
+            .tv_con_1 .tv_text2 { color:#FF2929; font-size:50px; line-height:52px; }
+            
+            .tv_con_9 { background:transparent; height:900px; }
+            .tv_con_9 .tv_title1 { color:#F40505; font-size:55px; line-height:57px; }
+            .tv_con_9 .tv_title2 { color:#EE5A5A; font-size:20px; line-height:22px; }
+            .tv_con_9 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_9 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_19 { background:transparent; height:900px; }
+            .tv_con_19 .tv_title1 { color:#F4F4F4; font-size:85px; line-height:87px; }
+            .tv_con_19 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_19 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_19 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_2 { background:#FFFFFF;  height:900px; }
+            .tv_con_2 .tv_title1 { color:#F4F4F4; font-size:85px; line-height:87px; }
+            .tv_con_2 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_2 .tv_text1 { color:#FFFFFF; font-size:250px; line-height:252px; }
+            .tv_con_2 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_17 { background:transparent; height:900px; }
+            .tv_con_17 .tv_title1 { color:#F4F4F4; font-size:85px; line-height:87px; }
+            .tv_con_17 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_17 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_17 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_18 { background:transparent; height:900px; }
+            .tv_con_18 .tv_title1 { color:#F4F4F4; font-size:85px; line-height:87px; }
+            .tv_con_18 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_18 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_18 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_4 { background:transparent; height:900px; }
+            .tv_con_4 .tv_title1 { color:#000000; font-size:40px; line-height:42px; }
+            .tv_con_4 .tv_title2 { color:#000000; font-size:20px; line-height:22px; }
+            .tv_con_4 .tv_text1 { color:#000000; font-size:16px; line-height:18px; }
+            .tv_con_4 .tv_text2 { color:#000000; font-size:40px; line-height:42px; }
+            
+            .tv_con_10 { background:transparent; height:900px; }
+            .tv_con_10 .tv_title1 { color:#F4F4F4; font-size:55px; line-height:57px; }
+            .tv_con_10 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_10 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_10 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_23 { background:transparent; height:900px; }
+            .tv_con_23 .tv_title1 { color:#F4F4F4; font-size:85px; line-height:87px; }
+            .tv_con_23 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_23 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_23 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_22 { background:transparent; height:900px; }
+            .tv_con_22 .tv_title1 { color:#F4F4F4; font-size:85px; line-height:87px; }
+            .tv_con_22 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_22 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_22 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_6 { background:transparent; height:900px; }
+            .tv_con_6 .tv_title1 { color:#F4F4F4; font-size:85px; line-height:87px; }
+            .tv_con_6 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_6 .tv_text1 { color:#FFFFFF; font-size:250px; line-height:252px; }
+            .tv_con_6 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_20 { background:transparent; height:900px; }
+            .tv_con_20 .tv_title1 { color:#F4F4F4; font-size:85px; line-height:87px; }
+            .tv_con_20 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_20 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_20 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_21 { background:transparent; height:900px; }
+            .tv_con_21 .tv_title1 { color:#F4F4F4; font-size:85px; line-height:87px; }
+            .tv_con_21 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_21 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_21 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_31 { background:#FF8A30;  height:900px; }
+            .tv_con_31 .tv_title1 { color:#F4D351; font-size:55px; line-height:57px; }
+            .tv_con_31 .tv_title2 { color:#EE860E; font-size:20px; line-height:22px; }
+            .tv_con_31 .tv_text1 { color:#53FF40; font-size:18px; line-height:20px; }
+            .tv_con_31 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_14 { background:#FF3100;  height:900px; }
+            .tv_con_14 .tv_title1 { color:#F4F4F4; font-size:30px; line-height:32px; }
+            .tv_con_14 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_14 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_14 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_25 { background:transparent; height:900px; }
+            .tv_con_25 .tv_title1 { color:#F4F4F4; font-size:30px; line-height:32px; }
+            .tv_con_25 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_25 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_25 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_27 { background:#FFFFFF;  height:900px; }
+            .tv_con_27 .tv_title1 { color:#F4F4F4; font-size:30px; line-height:32px; }
+            .tv_con_27 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_27 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_27 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_28 { background:#FFF6BD;  height:900px; }
+            .tv_con_28 .tv_title1 { color:#F4F4F4; font-size:30px; line-height:32px; }
+            .tv_con_28 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_28 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_28 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_29 { background:#ABFFD5;  height:900px; }
+            .tv_con_29 .tv_title1 { color:#F4F4F4; font-size:30px; line-height:32px; }
+            .tv_con_29 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_29 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_29 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            
+            .tv_con_30 { background:#E8C9FF;  height:900px; }
+            .tv_con_30 .tv_title1 { color:#F4F4F4; font-size:30px; line-height:32px; }
+            .tv_con_30 .tv_title2 { color:#EEEEEE; font-size:20px; line-height:22px; }
+            .tv_con_30 .tv_text1 { color:#FFFFFF; font-size:16px; line-height:18px; }
+            .tv_con_30 .tv_text2 { color:#FFFFFF; font-size:14px; line-height:16px; }
+            

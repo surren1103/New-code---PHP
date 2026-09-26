@@ -1,0 +1,8 @@
+#home_slider_widget{ margin:auto; min-height:100%; overflow:hidden;  float: none; padding:0px;  position: fixed; top:0; width:100%; height:100%; display:none; z-index:9999;}
+.web-slider-content{ z-index: 2;position: absolute;right: 0;padding: 10px 50px;width: auto; overflow: hidden;top: 84%;left: 0px;}
+#home_slider_widget h1{font-size: 1.5em;padding: 15px 10px; font-family: oswald,sans-serif;}
+.web-slider-content1{ padding: 50px; width:100%; height:100%; overflow:hidden;}
+.web-slider-content1 h3 { font-size:15px;color:#f00;}
+.web-slider{ transition: all 0.5s ease 0s;margin: 0px; padding:0px;}
+.web-slider li { overflow: hidden; height:100%; }  
+li.igap {width:0px;}

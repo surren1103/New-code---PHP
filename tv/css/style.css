@@ -1,0 +1,30 @@
+.tp-parallax-wrap { left:0px!important; width: 100% !important;background: none;  } 
+.tp-mask-wrap , .tp-loop-wrap{ width:100%!important; position: relative !important;}
+.slider{ margin:0px; }
+body{ background:transparent;}
+
+.widget_container, .widget_container .dashboard-container{ margin:0px; padding:3% 5%; background:transparent; }
+.tv_title1, .tv_title2, .tv_text1, .tv_text2 { padding:10px;  white-space: normal; } 
+#app-logo{
+    position: fixed; 
+    left: 0px; 
+    bottom: 0px; 
+    margin: 0px 0px 20px 2%; 
+    width:100%;
+    height: 100px;  
+    z-index: 10000; 
+    color: rgb(255, 255, 255); 
+    perspective: 300px;
+    text-align:center;
+    overflow:hidden;
+}
+
+#ainlogo{ background: #FE5A0E; width: 25%; float: left; padding: 5px 8px; margin: 39px 0px 0px; font-size: 30px; line-height: 50px; font-weight: bold; overflow: hidden;}
+#app-announcement{ float:left;  background: rgba(245, 107, 20, 0.5); width: 85%; font-size:30px; font-weight:normal; margin-top:52px;  overflow:hidden;  }
+#ainlogo .ropt_1{ font-size:30px;}
+.asignimg img{ width: 450px !important; height: auto!important; }
+.asignimg p { font-size:30px!important; margin-top: -35px; text-transform:uppercase; }
+foreignObject p { line-height:25px; }
+   
+
+         

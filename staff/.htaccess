@@ -1,0 +1,13 @@
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteRule (.*) http://%{HTTP_HOST}%{REQUEST_URI} [R,L]
+
+RewriteBase /cis/staff/
+
+# If a matching .php file exists on disk, serve it
+RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}.php -f
+RewriteRule ^(.*)$ $1.php [L,QSA]
+
+# Otherwise fall back to default.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^.*$ default.php [L,QSA]

@@ -1,0 +1,11 @@
+<div class="col-sm-12 dashboard-container"> 
+<div class="panel">   
+<p class="widget_title">Kiosk Activity</p>
+<p class="widget_title_1">Login</p>
+<p class="widget_lastsync">07 August 2018</p>
+<div class="widget_clockio_con">
+<div class="widget_clockio"><p class="clock_io">Staff </p> <p class="clock_io_attend">33</p></div> 
+<div class="widget_clockio"><p class="clock_io">Student </p> <p class="clock_io_attend">7</p></div> 
+</div> 
+</div>
+</div>

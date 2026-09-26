@@ -1,0 +1,69 @@
+.ui-dropdownchecklist {
+        min-width:150px;
+        max-width:250px;
+	height: 27px;
+	border: 1px solid #999999;
+	background: #fff url(../img/dropdown.png) no-repeat center right; 
+        border-radius:4px;
+	
+}
+td .ui-dropdownchecklist { min-width:100px; }
+.ui-dropdownchecklist:hover, .ui-dropdownchecklist-active {
+	background-image: url(../img/dropdown_hover.png);
+	border-color: #999999;
+	border-radius:4px;
+}
+.ui-dropdownchecklist-selector,
+.ui-dropdownchecklist-text { min-width: 200px!important;}
+
+
+.ui-dropdownchecklist-text {
+  
+	font-size: 12px;
+	line-height: 15px;
+	margin: 0px;  /* background dropdown.png image */
+}
+
+.ui-dropdownchecklist-dropcontainer {
+	background-color: #fff;
+	border: 1px solid #999999;
+margin-bottom:5px;
+ min-height: 20px;
+ max-height: 200px;
+}
+.ui-dropdownchecklist-dropcontainer.ui-widget-content{
+border-radius: 0px !important;
+background-color:#FFFFFF !important;
+
+}
+
+.ui-dropdownchecklist-item-hover {
+	background-color: #39f;
+}
+
+.ui-dropdownchecklist-item-disabled label {
+	color: #ccc;
+}
+
+.ui-dropdownchecklist-item-hover .ui-dropdownchecklist-text {
+	color: #fff;
+}
+
+.ui-dropdownchecklist-group {
+	font-weight: bold;
+	font-style: italic;
+}
+
+.ui-dropdownchecklist-indent {
+	padding-left: 20px;
+}
+.ui-dropdownchecklist-item.uiState-default{padding-left:5px; }
+.ui-dropdownchecklist-text
+{
+font-weight:100;
+padding-left:5px;
+}
+span.ui-dropdownchecklist-text
+{
+font-weight:bold;
+}

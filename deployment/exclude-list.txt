@@ -1,0 +1,41 @@
+# CIS deployment exclusion list - read by deploy-to-ubuntu.bat
+# One WinSCP file mask per line. Lines starting with # are comments.
+# A mask without a path matches that file name in EVERY directory.
+# A mask ending in / matches a directory (and everything inside it).
+# These files are NEVER uploaded to production.
+#
+# NOTE: do not use broad globs such as *_test.php - live modules
+# (create_test.php, staff/subject_test.php, whatsapp_api_for_test.php)
+# match that pattern. List test files by exact name instead.
+
+# --- pre-existing rules (unchanged) ---
+*.txt
+*.md
+config.php
+.env
+.env.*
+vendor/
+
+# --- secrets / credentials ---
+legacy_defaults.php
+service-account.json
+
+# --- backups, archives, dumps, logs ---
+*.bak
+*.backup_*
+*.zip
+*.sql
+*.log
+error_log*
+__MACOSX/
+
+# --- tooling ---
+composer.phar
+deployment/
+deploy-to-ubuntu.bat
+
+# --- dangerous test endpoints (send real SMS / push notifications) ---
+sms.php
+simple_sms.php
+browser_test.php
+firebase_test.php

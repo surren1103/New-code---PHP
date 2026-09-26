@@ -1,0 +1,63 @@
+body {
+	font-family: Arial, Helvetica, sans-serif;
+	margin: 0px;
+	padding: 0px;
+}
+
+.header_table {
+	margin:20px 0px 10px 60px;
+	width:90%;
+	height: 100px;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color: #CCC;
+}
+
+.promote_card {
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 18px;
+	background-color: #DBDBDB;
+	color: #000000;
+	padding:25px;
+	text-align: center;
+	font-weight: bold;
+	text-transform: uppercase;
+}
+.form{
+	margin:0px 80px;
+}
+
+.course_title {
+	font-size: 16px;
+	font-weight: bold;
+	margin: 0px;
+	padding: 10px 0px;
+}
+
+.ver_text{
+	-webkit-transform-origin: 100% 100%;
+	-webkit-transform: rotate(270deg);
+	-moz-transform: rotate(270deg);
+	-o-transform: rotate(270deg);
+	height: 50px;
+	font-size:16px;
+}
+
+
+table {border-collapse: collapse; border-spacing: 0;}
+.table-bordered > thead > tr > th, .table-bordered > tbody > tr > th, .table-bordered > tfoot > tr > th, .table-bordered > thead > tr > td, .table-bordered > tbody > tr > td, .table-bordered > tfoot > tr > td {
+    border: 1px solid #999;  vertical-align:top;
+}
+.border_top { border-top:solid 1px #999999; }
+.border_right { border-right:solid 1px #999999; }
+.border_bottom { border-bottom:solid 1px #999999; }
+.border_left { border-left:solid 1px #999999; }
+.tt_time{ background:#DDD; font-size:12px; font-weight:bold;  padding:8px;}
+.tt_subject{ font-size:13px;  line-height:13px; padding: 5px ; margin:0px; }
+.tt_subject span{ font-size:12px; padding:0px; margin:0px; color:#333; }
+.tt_subject small{ font-size:11px; padding:0px; margin:0px; color:#999;}
+
+.subject_name{ font-size:12px; font-weight:bold; line-height:13px; padding: 3px; }
+.staff_name{ font-size:12px; line-height:12px; padding: 3px; }
+.subject_name.border_left{ padding-left:20px;}
+.hod_sign{ font-size:10px; line-height:12px; padding: 3px; border-top:solid 1px #999999; text-align:center;}

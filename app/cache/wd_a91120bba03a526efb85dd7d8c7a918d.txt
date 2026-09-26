@@ -1,0 +1,38 @@
+<div class="col-sm-4 dashboard-container">
+  <section class="panel">
+  <div class="revenue-head">
+      <span>
+          <i class="icon-bar-chart"></i>
+      </span>
+      <h3>Internship Attendance</h3>
+  </div>
+  <div class="dashboard-panel no-padding">
+  <div class="weather-bg">
+      <div class="panel-body">
+          <div class="row">
+              <div class="col-xs-6">
+                Clock IN
+                <div class="degree cinfo" onclick="call_internatt('','1591986600','in')">
+                      0
+                </div>
+              </div>
+              <div class="col-xs-6 border-left">
+                Clock Out
+                <div class="degree cinfo" onclick="call_internatt('','1591986600','out')">
+                      0
+                </div>
+              </div>
+          </div>
+      </div>
+  </div>
+  <footer class="weather-category">
+      <ul>
+          <li>
+              of 96
+              <small style="font-size:11px; color:#333; line-height:30px;"> <br> Last sync: 13-06-2020 02:30 pm</small>
+          </li>
+      </ul>
+  </footer>
+   </div>
+  </section>
+</div>

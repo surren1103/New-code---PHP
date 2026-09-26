@@ -1,0 +1,40 @@
+# CIS HRMS - Phase 3B PHP 8.4 COMPATIBILITY TEST ONLY
+#
+# Separate, throwaway test image (cis-hrms:php84-test). Does not replace,
+# modify, or get referenced by Dockerfile (cis-hrms:phase3, PHP 8.1) or
+# Dockerfile.php82-test (cis-hrms:php82-test, PHP 8.2) - both remain
+# untouched (image IDs verified before and after this build in
+# PHASE-3B-PHP84-COMPATIBILITY.md).
+#
+# Line-for-line identical in intent to Dockerfile.php82-test: only the FROM
+# line and the docker/php84 + docker/apache/cis84.conf paths differ, so the
+# PHP 8.2-vs-8.4 comparison is not confounded by unrelated Dockerfile changes.
+FROM php:8.4-apache
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libpng-dev \
+        libjpeg62-turbo-dev \
+        libfreetype6-dev \
+        libzip-dev \
+        libxml2-dev \
+        libonig-dev \
+        libcurl4-openssl-dev \
+        default-mysql-client \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN docker-php-ext-configure gd --with-jpeg --with-freetype \
+    && docker-php-ext-install -j"$(nproc)" gd mysqli zip exif bcmath opcache
+
+RUN a2enmod rewrite headers remoteip
+
+COPY docker/php84/php.ini /usr/local/etc/php/conf.d/zz-cis.ini
+
+COPY docker/apache/cis84.conf /etc/apache2/sites-available/000-default.conf
+
+WORKDIR /var/www/html
+
+# Same .dockerignore, same source tree, same exclusions as the PHP 8.1 and
+# PHP 8.2 test images - no unrelated architectural changes.
+COPY --chown=www-data:www-data . /var/www/html
+
+EXPOSE 80

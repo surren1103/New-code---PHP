@@ -1,0 +1,52 @@
+# CIS HRMS - Docker build-context exclusions (Phase 2B)
+#
+# Docker matches patterns from the context root: "*.bak" would only match
+# root-level files, so "**/" is used to cover every directory.
+#
+# Active application code and runtime directories (files/, img/, attendance/,
+# student/, staff/, hostel/, tv/, bs/) are intentionally NOT excluded until the
+# runtime-storage migration plan is implemented.
+#
+# "*_test.php" is intentionally NOT used: it would drop live modules
+# (create_test.php, staff/subject_test.php, whatsapp_api_for_test.php).
+# Test files are listed by exact name instead.
+
+# --- VCS ---
+.git/
+**/.gitignore
+
+# --- environment / secrets ---
+.env
+.env.*
+**/.env
+config/legacy_defaults.php
+**/service-account.json
+
+# --- backups, archives, dumps, logs ---
+**/*.bak
+**/*.backup_*
+**/*.zip
+**/*.sql
+**/*.log
+**/error_log*
+**/__MACOSX
+
+# --- tooling (not needed at runtime) ---
+composer.phar
+deploy-to-ubuntu.bat
+deployment/
+regression/
+
+# --- CI/CD and Docker meta files (not needed inside the image) ---
+Jenkinsfile
+docker-compose*.yml
+*.backup-before-*
+PHASE-*.md
+phase*.csv
+phase*.txt
+
+# --- dangerous test endpoints (send real SMS / push notifications) ---
+**/sms.php
+**/simple_sms.php
+browser_test.php
+firebase_test.php
