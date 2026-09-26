@@ -5,10 +5,9 @@
 // SonarQube and the Node-specific frontend-build stages from the reference
 // are NOT carried over - CIS has no equivalent tooling configured yet.
 //
-// TODO before this pipeline can run for real: GH_NAMESPACE, GH_OWNER, and
-// GIT_CRED_ID below are placeholders and MUST be set to real values by
-// whoever owns the GHCR repository and the Jenkins credential. This file
-// intentionally does not guess them.
+// TODO before this pipeline can run for real: GIT_CRED_ID below is a
+// placeholder and MUST be set to the real Jenkins credential ID by whoever
+// owns that credential. This file intentionally does not guess it.
 //
 // Pipeline stops after a successful GHCR push. GitOps/Argo CD/K3s
 // deployment is out of scope for this phase and is not present here.
@@ -18,9 +17,8 @@ pipeline {
 
   environment {
     REGISTRY_URL   = 'https://ghcr.io'
-    // TODO: set to the real GitHub org/user that owns the GHCR repository (lowercase).
-    GH_NAMESPACE   = 'TODO-set-github-namespace'
-    GH_OWNER       = 'TODO-set-github-owner'
+    GH_NAMESPACE   = 'ssmani5491'
+    GH_OWNER       = 'ssmani5491'
     // TODO: Jenkins -> Credentials: kind "Username with password" (GitHub username + PAT
     // with write:packages scope). ID must match this value.
     GIT_CRED_ID    = 'TODO-set-jenkins-credential-id'
