@@ -33,7 +33,10 @@ pipeline {
     TRIVY_SEVERITY_REPORT = 'CRITICAL,HIGH'
   }
 
-  options { timestamps() }
+  options {
+    timestamps()
+    buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '10'))
+  }
 
   triggers {
     githubPush()
@@ -352,22 +355,26 @@ pipeline {
       }
     }
 
-    /* ---------- 8) Cleanup ---------- */
-    stage('Cleanup') {
-      steps {
-        script {
-          for (t in env.TAGS.split(',')) {
-            sh "docker rmi ${env.IMAGE}:${t.trim()} || true"
-          }
-          sh 'docker image prune -f || true'
-        }
-      }
-    }
   }
 
   post {
     always {
-      sh 'docker logout ghcr.io || true'
+      script {
+        // Runs even when an earlier stage (build/scan/regression) fails, since
+        // a failed run still leaves behind the images/layers it built and is
+        // the scenario most likely to fill the disk unnoticed.
+        if (env.TAGS) {
+          for (t in env.TAGS.split(',')) {
+            def tag = t.trim()
+            if (tag && env.IMAGE) {
+              sh "docker rmi ${env.IMAGE}:${tag} || true"
+            }
+          }
+        }
+        sh 'docker image prune -f || true'
+        sh 'docker builder prune -f || true'
+        sh 'docker logout ghcr.io || true'
+      }
     }
   }
 
