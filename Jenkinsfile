@@ -35,6 +35,10 @@ pipeline {
 
   options { timestamps() }
 
+  triggers {
+    githubPush()
+  }
+
   stages {
     stage('Checkout') {
       steps {
