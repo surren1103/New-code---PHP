@@ -174,9 +174,12 @@ pipeline {
           def shortSha = (env.GIT_COMMIT ?: 'unknown').take(7)
           env.SHORT_SHA = shortSha
           env.PRIMARY_TAG = "${env.BUILD_NUMBER}"
-          // Tags support BUILD_NUMBER and commit SHA per Phase 7A's requirement.
-          // "latest" is NOT pushed automatically - it is not part of this list.
-          env.TAGS = "${env.BUILD_NUMBER},${shortSha}"
+          // Version comes from the repo's own VERSION file (bumped manually
+          // on the branch when a new release is meant), not from git tags -
+          // this repo has none. Falls back to "0.0.0" if the file is missing.
+          env.APP_VERSION = fileExists('VERSION') ? readFile('VERSION').trim() : '0.0.0'
+          // Tags: BUILD_NUMBER, commit SHA, VERSION file contents, and latest.
+          env.TAGS = "${env.BUILD_NUMBER},${shortSha},${env.APP_VERSION},latest"
 
           echo "Building ${env.IMAGE}:${env.PRIMARY_TAG} (branch: ${env.BRANCH_NAME})"
 
@@ -193,6 +196,7 @@ pipeline {
               --label ci.sha=${env.GIT_COMMIT ?: 'unknown'} \\
               --label ci.build=${env.BUILD_NUMBER} \\
               --label ci.repo=${env.RAW_REPO} \\
+              --label ci.version=${env.APP_VERSION} \\
               .
           """
 
