@@ -5,9 +5,8 @@
 // SonarQube and the Node-specific frontend-build stages from the reference
 // are NOT carried over - CIS has no equivalent tooling configured yet.
 //
-// TODO before this pipeline can run for real: GIT_CRED_ID below is a
-// placeholder and MUST be set to the real Jenkins credential ID by whoever
-// owns that credential. This file intentionally does not guess it.
+// Pushes to GHCR using the existing Jenkins credential "github-pat-mani"
+// (GitHub username ssmani5491 + PAT with write:packages scope).
 //
 // Pipeline stops after a successful GHCR push. GitOps/Argo CD/K3s
 // deployment is out of scope for this phase and is not present here.
@@ -19,9 +18,9 @@ pipeline {
     REGISTRY_URL   = 'https://ghcr.io'
     GH_NAMESPACE   = 'ssmani5491'
     GH_OWNER       = 'ssmani5491'
-    // TODO: Jenkins -> Credentials: kind "Username with password" (GitHub username + PAT
-    // with write:packages scope). ID must match this value.
-    GIT_CRED_ID    = 'TODO-set-jenkins-credential-id'
+    // Jenkins -> Credentials: existing "Username with password" credential
+    // (GitHub username ssmani5491 + PAT with write:packages scope), ID "github-pat-mani".
+    GIT_CRED_ID    = 'github-pat-mani'
     DOCKER_BUILDKIT = '1'
 
     // Trivy policy: fail the build only on CRITICAL findings; HIGH is reported,
