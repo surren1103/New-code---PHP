@@ -4,12 +4,31 @@
 # root-level files, so "**/" is used to cover every directory.
 #
 # Active application code and runtime directories (files/, img/, attendance/,
-# student/, staff/, hostel/, tv/, bs/) are intentionally NOT excluded until the
-# runtime-storage migration plan is implemented.
+# student/, staff/, hostel/, tv/, bs/) are intentionally NOT excluded, EXCEPT
+# for the two subdirectories below that the runtime-storage migration plan
+# (docker/entrypoint/storage-setup.sh) now owns - files/certificate/ and
+# files/qr/ remain baked into the image as before.
 #
 # "*_test.php" is intentionally NOT used: it would drop live modules
 # (create_test.php, staff/subject_test.php, whatsapp_api_for_test.php).
 # Test files are listed by exact name instead.
+
+# --- runtime-storage-managed directories (Phase: persistent storage) -------
+# storage-setup.sh replaces these with symlinks into /var/www/html/storage on
+# every container start. Baking the real files/staff_idcard/*.png committed
+# in git into the image made every fresh container (no named volume/bind
+# mount attached, e.g. Jenkins' throwaway regression container) present a
+# non-empty real directory at that path - storage-setup.sh correctly refused
+# to touch it (by design: it must never delete real data), and exited 1,
+# which took the whole container down before Apache ever started. Excluding
+# these from the build context is the fix: a fresh image has no files here
+# at all, so the symlink-creation branch runs cleanly. The real employee
+# photos this repo had committed remain safe and available only via the
+# migration already performed into storage/employee_photos (see
+# C:\cis-storage\employee_photos locally / /data/cis-storage/employee_photos
+# in production) - nothing in this change deletes or migrates that data.
+files/staff_idcard/
+files/staff_documents/
 
 # --- VCS ---
 .git/

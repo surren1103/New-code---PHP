@@ -246,6 +246,24 @@ pipeline {
             docker run -d --name "$CONTAINER_NAME" -p 0:80 "${IMAGE}:${PRIMARY_TAG}"
             HOST_PORT=$(docker port "$CONTAINER_NAME" 80/tcp | cut -d: -f2)
             sleep 3
+
+            # Diagnostic capture BEFORE removal: if the container is not
+            # running at this point (e.g. the entrypoint exited non-zero),
+            # the regression script below would otherwise just report a
+            # generic "container ... is not running" with no way to see why.
+            # This does not suppress or soften the actual regression failure
+            # that follows - it only ensures the evidence is captured before
+            # `docker rm -f` destroys it.
+            if [ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER_NAME" 2>/dev/null || echo false)" != "true" ]; then
+              echo "=== DIAGNOSTIC: $CONTAINER_NAME is not running - capturing state before removal ==="
+              docker ps -a --filter "name=$CONTAINER_NAME" || true
+              echo "--- docker inspect ---"
+              docker inspect "$CONTAINER_NAME" || true
+              echo "--- docker logs ---"
+              docker logs "$CONTAINER_NAME" || true
+              echo "=== END DIAGNOSTIC ==="
+            fi
+
             if [ -f regression/phase4c-regression.sh ]; then
               CONTAINER="$CONTAINER_NAME" BASE_URL="http://localhost:${HOST_PORT}" \
                 sh regression/phase4c-regression.sh > reports/regression-output.txt 2>&1 || true

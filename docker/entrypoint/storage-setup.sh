@@ -13,6 +13,16 @@ FILES_ROOT="/var/www/html/files"
 
 mkdir -p "$STORAGE_ROOT/employee_photos" "$STORAGE_ROOT/statements" "$STORAGE_ROOT/staff_documents"
 
+# This script runs as root (before Apache/PHP drop to www-data), so a plain
+# mkdir -p leaves these root-owned. On a real bind mount that is normally
+# masked by host-side permissions, but a fresh container with no mount at
+# all (e.g. Jenkins' regression container) gets root:root 0755 directories
+# that www-data cannot write to - this is exactly what the regression
+# suite's upload test (5-uploads) caught. chown is safe to re-run every
+# start: it is a metadata change, never touches file contents, and is a
+# no-op if ownership is already correct.
+chown -R www-data:www-data "$STORAGE_ROOT"
+
 # Ensures $1 (an absolute path under files/) is a symlink to $2 (an absolute
 # path under storage/), without ever deleting a non-empty real directory or
 # silently repointing an unexpected existing symlink. $3 is a short label
