@@ -1,0 +1,67 @@
+#!/bin/sh
+# CIS HRMS - idempotent persistent storage setup, run on every container
+# start before Apache/PHP. Creates the storage/ subdirectories and the
+# files/staff_documents and files/staff_idcard symlinks, without ever
+# deleting or overwriting existing data. Safe to run on every start (fresh
+# container, restart, or recreation) and safe whether or not the cis-files
+# volume already has content from a previous run.
+
+set -eu
+
+STORAGE_ROOT="/var/www/html/storage"
+FILES_ROOT="/var/www/html/files"
+
+mkdir -p "$STORAGE_ROOT/employee_photos" "$STORAGE_ROOT/statements" "$STORAGE_ROOT/staff_documents"
+
+# Ensures $1 (an absolute path under files/) is a symlink to $2 (an absolute
+# path under storage/), without ever deleting a non-empty real directory or
+# silently repointing an unexpected existing symlink. $3 is a short label
+# used only in log messages.
+#
+# Note: this only ever inspects the exact path given in $1. A renamed backup
+# directory sitting alongside it (e.g. staff_idcard.pre-migration) has a
+# different name and is never matched or touched by this check.
+ensure_storage_symlink() {
+    target="$1"
+    link_dest="$2"
+    label="$3"
+
+    if [ -L "$target" ]; then
+        current=$(readlink -f "$target" 2>/dev/null || true)
+        expected=$(readlink -f "$link_dest" 2>/dev/null || true)
+        if [ "$current" = "$expected" ]; then
+            echo "[storage-setup] OK: $target already symlinked to $link_dest"
+        else
+            echo "[storage-setup] ERROR ($label): $target is a symlink but points to '$current', expected '$expected'. Refusing to change it automatically." >&2
+            exit 1
+        fi
+    elif [ -d "$target" ]; then
+        if [ -z "$(ls -A "$target" 2>/dev/null)" ]; then
+            rmdir "$target"
+            ln -s "$link_dest" "$target"
+            echo "[storage-setup] Created symlink: $target -> $link_dest (old directory was empty, safely removed)"
+        else
+            echo "[storage-setup] ERROR ($label): $target exists as a non-empty real directory. Refusing to delete it automatically. Manual migration required." >&2
+            exit 1
+        fi
+    elif [ -e "$target" ]; then
+        echo "[storage-setup] ERROR ($label): $target exists and is neither a directory nor a symlink. Refusing to proceed automatically." >&2
+        exit 1
+    else
+        ln -s "$link_dest" "$target"
+        echo "[storage-setup] Created symlink: $target -> $link_dest"
+    fi
+}
+
+# --- files/staff_documents -> storage/staff_documents -----------------------
+ensure_storage_symlink "$FILES_ROOT/staff_documents" "$STORAGE_ROOT/staff_documents" "staff_documents"
+
+# --- files/staff_idcard -> storage/employee_photos ---------------------------
+# Migrated: the original 8 photos were copied into storage/employee_photos
+# (checksum-verified) and the original directory was renamed to
+# staff_idcard.pre-migration (kept as a rollback copy, not deleted). This
+# check only ever looks at the literal "staff_idcard" path, so the renamed
+# backup directory is invisible to it and is never matched or modified here.
+ensure_storage_symlink "$FILES_ROOT/staff_idcard" "$STORAGE_ROOT/employee_photos" "staff_idcard"
+
+echo "[storage-setup] Done."

@@ -81,4 +81,15 @@ COPY --chown=www-data:www-data . /var/www/html
 # config/.htaccess denies HTTP access to config/ (Phase 2B); PHP include/require
 # still works because that is filesystem access, not an HTTP request.
 
+# --- Persistent storage symlink setup (idempotent, runs on every container
+# start before Apache/PHP) - see docker/entrypoint/storage-setup.sh for the
+# full safety rules (never deletes non-empty directories, never overwrites
+# an unexpected existing symlink target). ---
+COPY docker/entrypoint/entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY docker/entrypoint/storage-setup.sh /usr/local/bin/storage-setup.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/storage-setup.sh
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["apache2-foreground"]
+
 EXPOSE 80

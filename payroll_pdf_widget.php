@@ -239,9 +239,11 @@ $mpdf = new \Mpdf\Mpdf([
 ]);
 
 $mpdf->displayDefaultOrientation = true;
-if($output_format=='email')
-$stylesheet = file_get_contents('/home/rit/public_html/cis/css/salary_pdf.css');
-else
+// Both branches previously diverged (a hardcoded legacy cPanel absolute path
+// for 'email' vs. a relative path otherwise). css/salary_pdf.css already
+// works correctly for the normal/download path inside this container, so
+// the same relative read is used for 'email' too - there is nothing
+// environment-specific about reading a stylesheet shipped with the app.
 $stylesheet = file_get_contents('css/salary_pdf.css');
 $mpdf->WriteHTML($stylesheet,1);
 $final_footer_content='';
@@ -278,15 +280,10 @@ while(($row_c_academic=mysqli_fetch_array($result_c_academic))!=false)
      $page_img[$b_id]=$banner_image;
 }
 
-if($output_format=='email')
-{
-  $front_image_url="/home/rit/public_html/cis/img/global_images/".$page_img[1];
-  $back_image_url="/home/rit/public_html/cis/img/global_images/".$page_img[2];
-}
-else {
-  $front_image_url="img/global_images/".$page_img[1];
-  $back_image_url="img/global_images/".$page_img[2];
-}
+// Same rationale as the stylesheet read above - the relative path already
+// works for both output modes inside this container.
+$front_image_url="img/global_images/".$page_img[1];
+$back_image_url="img/global_images/".$page_img[2];
 
 
 $mpdf->WriteHTML('
@@ -536,8 +533,13 @@ $pdf_pass=strtolower(date('MY',strtotime($payroll_month_ref)));
 $mpdf -> SetProtection(array('print'),$pdf_pass,$pdf_pass,128);
 if($output_format=='email')
 {
-  $filename='files/payroll_reports/'.$g_payroll_file;
-  $mpdf -> Output('/home/rit/public_html/cis/'.$filename, 'F');
+  // Was a hardcoded legacy cPanel path ('/home/rit/public_html/cis/files/payroll_reports/')
+  // that does not exist in this (or any) Docker environment - this mode has
+  // never actually been reachable (nothing in the codebase sets
+  // $output_format='email'). Now saves under the persistent storage bind
+  // mount instead.
+  $filename='/var/www/html/storage/statements/'.$g_payroll_file;
+  $mpdf -> Output($filename, 'F');
 
   return $filename;
 }

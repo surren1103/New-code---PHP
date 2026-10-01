@@ -47,6 +47,11 @@ services:
       - cis-attendance-generated:/var/www/html/attendance/js
       - cis-tv-css:/var/www/html/tv/css
       - cis-css:/var/www/html/css
+      # Local Docker Desktop persistent storage bind mount (employee photos,
+      # statements, staff documents) - requested explicitly as a host bind
+      # mount to C:\cis-storage, not a named volume. Local-only; not used by
+      # the production deployment path.
+      - C:/cis-storage:/var/www/html/storage
     healthcheck:
       # HTTP-only check against the app's own login page - does not touch
       # the database, per Phase 7A's "no database writes in healthcheck" rule.
