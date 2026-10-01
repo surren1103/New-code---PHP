@@ -1,8 +1,11 @@
-# If your app is in the root of your web folder, then leave it commented out
-# RewriteEngine On
-# RewriteCond %{HTTPS} off
-# RewriteRule (.*) https://%{HTTP_HOST}%{REQUEST_URI} [R,L]
+# Application is served from the web root in Docker.
+# Keep compatibility with old XAMPP /cis/ URLs.
 
-RewriteBase /cis/
+RewriteEngine On
+
+# Old /cis/... URLs -> current root-based URLs
+RewriteRule ^cis(?:/(.*))?$ /$1 [R=302,L,NE]
+
+# Existing application routing
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^.*$ index.php [L,QSA]
