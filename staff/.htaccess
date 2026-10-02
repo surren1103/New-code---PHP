@@ -1,6 +1,4 @@
 RewriteEngine On
-RewriteCond %{HTTPS} off
-RewriteRule (.*) http://%{HTTP_HOST}%{REQUEST_URI} [R,L]
 
 RewriteBase /cis/staff/
 
@@ -8,6 +6,10 @@ RewriteBase /cis/staff/
 RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}.php -f
 RewriteRule ^(.*)$ $1.php [L,QSA]
 
-# Otherwise fall back to default.php
+# Otherwise fall back to default.php - but only when the request is neither
+# an existing file NOR an existing directory. Without !-d, a request for
+# /staff/ itself (a directory, not a file) was wrongly intercepted by this
+# rule and sent to default.php instead of letting /staff/index.php serve.
 RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^.*$ default.php [L,QSA]
