@@ -1,7 +1,8 @@
-<?PHP 
+<?PHP
 session_start();
-if(!$_SESSION['empusername_login']){
+if(empty($_SESSION['empusername_login'])){
 header("location:logout");
+exit;
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
@@ -315,7 +316,15 @@ $row_per_page=27;
 $join_date_check = date('Y-m-d', strtotime('+1 month', strtotime($payroll_month_ref)));
 // echo $join_date_check;
 
-if($payroll_complete==1)
+// Previously gated on payroll_complete==1 (the separate payroll_close.php
+// "finalize" step), which meant generated payroll was invisible here until
+// someone manually closed it. Changed to check whether generate_payroll.php
+// has actually written rows into staff_payroll_tb for this month/category -
+// that is the real, meaningful condition ("has payroll been generated"),
+// independent of whether it has also been administratively closed.
+$generated_payroll_exists=mysqli_num_rows(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT B.id FROM staff_profile_tb AS A INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND B.del=1 $search_category_ref AND B.payroll_month='$payroll_month_ref' LIMIT 1"));
+
+if($generated_payroll_exists>0)
 {
 
      $g_date_time=date('d-m-Y h:i:s a',strtotime($payroll_generated_on));
@@ -1397,7 +1406,12 @@ callPrintHeader($att_header,$print_setup); ?>
     <script>
     $(document).ready(function() {
          $('#search_category').multipleSelect({ });
+     });
 
+    // Declared at global scope (not inside $(document).ready) because the
+    // inline onchange="callClear()" attribute on #search_category calls it
+    // from the global scope - it was previously local to the ready() closure
+    // and unreachable, throwing "callClear is not defined" on every change.
     function callClear()
     {
          $("#f_content").html('');
@@ -1405,7 +1419,6 @@ callPrintHeader($att_header,$print_setup); ?>
          $("#f_content").css('display','none');
          $("#f_status").css('display','none');
     }
-     });
     </script>
 
   </body>

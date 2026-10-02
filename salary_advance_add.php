@@ -108,7 +108,12 @@ if($_SERVER['REQUEST_METHOD']=='POST')
   $detection_to=date('Y-m-d',strtotime($detection_from." +".(($no_of_month+$hold_month_count)-1)." month"));
 
 
-  $sql_query="INSERT INTO salary_advance(receipt_id, staff_id, a_issue_month, a_type, a_amount, a_deduct_amount, a_open_month, a_deduct_month, hold_month, surity, attachment, open_approve_by, a_close_month, close_amount , created_dt, created_ip, created_by) SELECT (receipt_id+1), '$staff_id', '$issued_month', '$advance_type', '$advance_amount', '$a_deduct_amount', '$detection_from', '$no_of_month', '$hold_month', '$surity_list', '$attachment',  '$approved_by',  '$detection_to', '$f_close_amount',  '$a_user_dt', '$a_user_ip', '$a_username' FROM salary_advance WHERE del=1  ORDER BY receipt_id+0 DESC LIMIT 0,1";
+  // close_approve_by, status, from_salary, salary_month, salary_amount,
+  // from_bank, dep_date, dep_amount, bank_name, updated_ip, updated_by are all
+  // NOT NULL with no default. Existing rows already have these blank/zero at
+  // creation time (they are populated later when the advance is actually
+  // closed/repaid) - '' / 0 is supplied here to match that existing pattern.
+  $sql_query="INSERT INTO salary_advance(receipt_id, staff_id, a_issue_month, a_type, a_amount, a_deduct_amount, a_open_month, a_deduct_month, hold_month, surity, attachment, open_approve_by, a_close_month, close_amount, close_approve_by, status, from_salary, salary_month, salary_amount, from_bank, dep_date, dep_amount, bank_name, created_dt, created_ip, created_by, updated_ip, updated_by) SELECT (receipt_id+1), '$staff_id', '$issued_month', '$advance_type', '$advance_amount', '$a_deduct_amount', '$detection_from', '$no_of_month', '$hold_month', '$surity_list', '$attachment',  '$approved_by',  '$detection_to', '$f_close_amount', '', 0, 0, '', '', 0, '', '', '', '$a_user_dt', '$a_user_ip', '$a_username', '', '' FROM salary_advance WHERE del=1  ORDER BY receipt_id+0 DESC LIMIT 0,1";
 
 
   $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_query);
