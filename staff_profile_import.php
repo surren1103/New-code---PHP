@@ -2,6 +2,7 @@
 session_start();
 if(!$_SESSION['empusername_login']){
 header("location:logout");
+exit;
 }
 ini_set('max_execution_time', 5 );
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);

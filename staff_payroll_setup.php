@@ -2,6 +2,7 @@
 session_start();
 if(!$_SESSION['empusername_login']){
 header("location:logout");
+exit;
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
