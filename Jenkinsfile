@@ -37,8 +37,13 @@ pipeline {
     buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '10'))
   }
 
+  // githubPush() requires GitHub to deliver a webhook to this Jenkins
+  // instance, but 172.16.6.186 is a private LAN address unreachable from
+  // GitHub's servers - that trigger never actually fired. Poll SCM instead:
+  // Jenkins checks GitHub itself on a schedule and only builds when there
+  // are new commits, needing no inbound network path at all.
   triggers {
-    githubPush()
+    pollSCM('H/2 * * * *')
   }
 
   stages {
