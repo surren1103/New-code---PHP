@@ -53,7 +53,9 @@ if($_SERVER['REQUEST_METHOD']=='POST')
     {
     $f_h_from_date=date('Y-m-d',strtotime($f_h_from_date));
     $f_h_to_date=date('Y-m-d',strtotime($f_h_to_date));
-    $sql=mysqli_query($GLOBALS["__CIS_MYSQLI"], "INSERT INTO staff_hroster_config(  from_date, to_date, created_dt, created_ip, created_by) VALUES ('$f_h_from_date','$f_h_to_date', '$a_user_dt', '$a_user_ip', '$a_username')");
+    // updated_ip/updated_by are NOT NULL with no default; new rows have not
+    // been updated yet, so '' is supplied to satisfy the constraint.
+    $sql=mysqli_query($GLOBALS["__CIS_MYSQLI"], "INSERT INTO staff_hroster_config(  from_date, to_date, created_dt, created_ip, created_by, updated_ip, updated_by) VALUES ('$f_h_from_date','$f_h_to_date', '$a_user_dt', '$a_user_ip', '$a_username', '', '')");
     if($sql)
     {
       $sql_row=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT id FROM staff_hroster_config  WHERE del=1 AND from_date='$f_h_from_date' AND to_date='$f_h_to_date' ORDER BY id DESC"));
@@ -134,7 +136,9 @@ if($_SERVER['REQUEST_METHOD']=='POST')
         $total_working=daycount(strtolower($att_days), strtotime($from_date_ref), strtotime($to_date_ref));
         if($g_id_list[$a]=='' && $att_staff)
         {
-          $sql="INSERT INTO staff_hroster(ref_id, category, staff_id, att_group, from_date, to_date, days, from_time, to_time, total_working, off_cal, created_dt, created_ip, created_by) VALUES ('$academic_date_ref','$staff_category_ref','$att_staff','$att_group','$from_date_ref','$to_date_ref', '$att_days', '$from_time_ref','$to_time_ref', '$total_working', '$off_cal', '$a_user_dt', '$a_user_ip', '$a_username')";
+          // updated_ip/updated_by are NOT NULL with no default; new rows have
+          // not been updated yet, so '' is supplied to satisfy the constraint.
+          $sql="INSERT INTO staff_hroster(ref_id, category, staff_id, att_group, from_date, to_date, days, from_time, to_time, total_working, off_cal, created_dt, created_ip, created_by, updated_ip, updated_by) VALUES ('$academic_date_ref','$staff_category_ref','$att_staff','$att_group','$from_date_ref','$to_date_ref', '$att_days', '$from_time_ref','$to_time_ref', '$total_working', '$off_cal', '$a_user_dt', '$a_user_ip', '$a_username', '', '')";
         $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
         }
         else if(is_numeric($g_id_list[$a]))

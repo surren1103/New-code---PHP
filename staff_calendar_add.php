@@ -15,6 +15,7 @@ if($_SERVER['REQUEST_METHOD']=='POST')
   $_SESSION['check_form_submit']=$form_reset;
   if($_POST['Submit']=='Update')
   {
+    $eid=$_POST['eid'];
     $from_date=$_POST['from_date'];
     $to_date=$_POST['to_date'];
     $a_event=$_POST['a_event'];
@@ -43,8 +44,46 @@ if($_SERVER['REQUEST_METHOD']=='POST')
     $from_time=$from_time.':00';
     $to_time=$to_time.':00';
 
-    $sql="INSERT INTO staff_calendar_tb(from_academic_date, to_academic_date, authority, academic_events, comments, p_time, from_time, to_time, staff_category, staff_id, created_dt, created_by, created_ip) VALUES ( '$from_date', '$to_date', '$authority',  '$a_event', '$comments', '$permission_time', '$from_time', '$to_time', '$staff_category_list', '$staff_id', '$a_user_dt', '$a_username', '$a_user_ip')";
+    // eid identifies an existing staff_calendar_tb row being edited (see the
+    // hidden #eid field staff_calendar_more.php renders on flag=2). Previously
+    // this branch always ran INSERT regardless of eid, duplicating the row on
+    // every edit instead of updating it.
+    if($eid!='')
+    {
+    $sql="UPDATE staff_calendar_tb SET
+      academic_date='$from_date',
+      from_academic_date='$from_date',
+      to_academic_date='$to_date',
+      authority='$authority',
+      academic_events='$a_event',
+      comments='$comments',
+      p_time='$permission_time',
+      from_time='$from_time',
+      to_time='$to_time',
+      staff_category='$staff_category_list',
+      staff_id='$staff_id',
+      updated_dt='$a_user_dt',
+      updated_by='$a_username',
+      updated_ip='$a_user_ip'
+      WHERE id='$eid' AND del=1";
     $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
+    }
+    else
+    {
+    $sql="INSERT INTO staff_calendar_tb(academic_date, from_academic_date, to_academic_date, authority, academic_events, comments, p_time, from_time, to_time, staff_category, staff_id, created_dt, created_by, created_ip) VALUES ('$from_date', '$from_date', '$to_date', '$authority',  '$a_event', '$comments', '$permission_time', '$from_time', '$to_time', '$staff_category_list', '$staff_id', '$a_user_dt', '$a_username', '$a_user_ip')";
+    $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
+    }
+  }
+  else if($_POST['Submit']=='Delete')
+  {
+    // Existing application soft-delete convention: del=1 active, del=0 removed
+    // (matches staff_compensation.php's staff_att_comp delete branch).
+    $eid=$_POST['eid'];
+    if($eid!='')
+    {
+    $sql="UPDATE staff_calendar_tb SET del=0, updated_dt='$a_user_dt', updated_by='$a_username', updated_ip='$a_user_ip' WHERE id='$eid'";
+    $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
+    }
   }
 
 

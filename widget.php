@@ -46,12 +46,12 @@ if (!function_exists('safe_string')) {
 
 // Smart INSERT - automatically passes NULL for empty values (safe for strict MySQL)
 if (!function_exists('safe_insert')) {
-    function safe_insert($table, $data) {
+    function safe_insert($table, $data, $preserve_empty = false) {
         $columns = array();
         $values = array();
         foreach ($data as $column => $value) {
             $columns[] = $column;
-            if (is_null($value) || $value === '') {
+            if (is_null($value) || ($value === '' && !$preserve_empty)) {
                 $values[] = 'NULL';
             } else {
                 $values[] = "'" . addslashes($value) . "'";

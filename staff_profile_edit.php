@@ -17,10 +17,16 @@ if (!file_exists($widget_path)) {
 }
 include($widget_path);
 
-// Helper function: Convert empty date to NULL for SQL
+// Helper function: represent an empty/unset date the way this table's
+// existing 450+ rows already store one. joined_date, staff_dob,
+// quarters_date, releaving_date, appoi_order_date and reg_validity are all
+// NOT NULL with no default, so returning SQL NULL here fails outright.
+// '' is accepted by the DB (and stored as 0000-00-00, matching existing
+// data) even under a NO_ZERO_DATE sql_mode that rejects the literal
+// '0000-00-00' string directly - verified against this schema.
 function handle_date($date_value) {
     if (empty($date_value) || $date_value == '' || $date_value == '0000-00-00') {
-        return 'NULL';
+        return "''";
     }
     return "'" . $date_value . "'";
 }

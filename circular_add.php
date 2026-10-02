@@ -126,7 +126,10 @@ $insert_count="1";
 }
 
     
-$sql_query=mysqli_query($GLOBALS["__CIS_MYSQLI"], "INSERT INTO circular_tb(title, s_title, c_date, a_for, c_format, dear_include, address_type, description, to_date, c_from,c_attach, c_venue, to_dept, to_board, c_signature, c_status, created_dt, created_ip, created_by ) VALUES ('$u_c_title', '$u_cs_title',  '$u_from_date', '$u_c_for', '$u_c_format', '$u_c_inc_dear', '$u_c_address', '$u_c_desc', '$u_to_date', '$u_circular_from','$attach_file_1', '$u_cs_venue', '$u_copyto_dept', '$u_copyto_board', '$u_cs_signature', '$c_status', '$a_user_dt', '$a_user_ip', '$a_username' )"); 
+// st_course_id and to_staff are NOT NULL with no default; this form never
+// collects either and all 140 existing rows already store '' for both, so
+// they are supplied explicitly to match existing data under strict mode.
+$sql_query=mysqli_query($GLOBALS["__CIS_MYSQLI"], "INSERT INTO circular_tb(title, s_title, c_date, a_for, c_format, dear_include, address_type, description, to_date, c_from,c_attach, c_venue, to_dept, to_staff, to_board, st_course_id, c_signature, c_status, created_dt, created_ip, created_by ) VALUES ('$u_c_title', '$u_cs_title',  '$u_from_date', '$u_c_for', '$u_c_format', '$u_c_inc_dear', '$u_c_address', '$u_c_desc', '$u_to_date', '$u_circular_from','$attach_file_1', '$u_cs_venue', '$u_copyto_dept', '', '$u_copyto_board', '', '$u_cs_signature', '$c_status', '$a_user_dt', '$a_user_ip', '$a_username' )");
 if($sql_query)
 {
   ////////////Update Log///////////////
@@ -324,7 +327,12 @@ insert_log($log_object);
                       <label for="c_attach" class="control-label col-sm-2">Circular Attachments</label>
                       <div class="col-sm-4">
                             <input type="file" name="c_attach" id="c_attach" multiple class="form-control" />
-                            <span>Support: jpg, jpeg, png, gif, pdf, doc, docx, xls, xlsx ppt, pptx, zip </span>
+                            <!-- Corrected to match the actual upload validation whitelist below
+                                 (pdf,jpeg,gif,jpg,png) - no existing circular has ever stored an
+                                 attachment of any type, so there was no evidence the wider list
+                                 was genuinely required; validation was not widened to avoid
+                                 weakening upload security without a demonstrated need. -->
+                            <span>Support: jpg, jpeg, png, gif, pdf </span>
                       </div> 
                       <div class="col-sm-3"><span id="progress_c_attach" ></span><span id="error_c_attach" ></span></div>
                     </div>
@@ -417,7 +425,13 @@ insert_log($log_object);
                             Circular No: '.$c_id.'</br>
                             <strong><p style="font-size:18px;">'.$c_title.'</p></strong>
                             Dt: '.$c_date.' 
-                            <button class="btn btn-primary"   title="Edit" name="update['.$counter.']"    value="'.$c_id.'" ><a href="https://www.cis.RIT.org/circular_edit.php?page=&search='.$c_title.' "><i class="icon-pencil"></i></a></button>
+                            <!-- circular_edit.php does not exist; circular_edit_staff.php is the
+                                 real, working edit implementation (correct session check, genuine
+                                 UPDATE circular_tb, uses circular_edit_more.php consistently for
+                                 both its staff-dropdown and WhatsApp-send AJAX calls). It has its
+                                 own internal search UI rather than a GET search= deep link, so the
+                                 ?page=&search= query string is dropped here since it would be inert. -->
+                            <button class="btn btn-primary"   title="Edit" name="update['.$counter.']"    value="'.$c_id.'" ><a href="https://www.cis.RIT.org/circular_edit_staff.php"><i class="icon-pencil"></i></a></button>
                             <button class="btn btn-warning"  title="Preview"><a href="https://www.cis.RIT.org/circular_print_preview.php?cid='.$c_id.'" target="_blank"><i class="icon-eye"></i></a></button> '.$c_status.' </td></tr>';
                             
                             

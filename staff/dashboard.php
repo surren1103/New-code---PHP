@@ -687,7 +687,7 @@ $od_request_status='';
                     $result_chapter = mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_chapter);
                     if (mysqli_num_rows($result_chapter) > 0) {
                     ?>
-                            <!--<section class="card">
+                            <section class="card">
                          <div class="card-body progress-panel">
                              <div class="task-progress">
                                  <h1>Circular</h1>
@@ -721,7 +721,7 @@ $od_request_status='';
                                         }
                                         ?> </tbody>
                          </table>
-                     </section>-->
+                     </section>
 
                         <?PHP
                     }

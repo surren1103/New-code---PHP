@@ -105,7 +105,11 @@ if($_SERVER['REQUEST_METHOD']=='POST')
 		}
 		else if($t_slocation && $t_bus_no)
 		{ 
-            $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], "INSERT INTO staff_transport_setup_tb (staff_id,enable_disable, bus_no, trip_no, stoping_name, journey_up, journey_down,journey_discontinue,disc_date, created_dt, created_ip, created_by ) VALUES ('$st_id','$t_enable_disable', '$t_bus_no', '$t_trip_count', '$t_slocation', '$t_journey_up', '$t_journey_down',  '$t_journey_discontinue','$t_disc_date', '$a_user_dt', '$a_user_ip', '$a_username')");
+            // join_reason and discontinue_reason are NOT NULL with no default in
+            // staff_transport_setup_tb; this form never collects either and all 56
+            // existing rows already store '' for both, so they are supplied
+            // explicitly to match existing data under strict mode.
+            $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], "INSERT INTO staff_transport_setup_tb (staff_id,enable_disable, join_reason, bus_no, trip_no, stoping_name, journey_up, journey_down,journey_discontinue,disc_date, discontinue_reason, created_dt, created_ip, created_by ) VALUES ('$st_id','$t_enable_disable', '', '$t_bus_no', '$t_trip_count', '$t_slocation', '$t_journey_up', '$t_journey_down',  '$t_journey_discontinue','$t_disc_date', '', '$a_user_dt', '$a_user_ip', '$a_username')");
         }  
     }
      

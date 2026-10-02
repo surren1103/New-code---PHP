@@ -55,22 +55,24 @@ $doj='';
 if($from_date[0]!='')
 $doj=date('Y-m-d',strtotime($from_date[0]));
 
-// Use smart_insert - automatically handles NULL values for strict MySQL
+// safe_insert() with $preserve_empty=true: reset_password/photo/acc_gender
+// are NOT NULL columns with no default (verified against web_account_setup
+// schema) - they must be stored as '' here, not converted to SQL NULL.
 $insert_data = array(
     'member_id' => $username,
     'member_name' => $member_name,
     'address_mobile' => $address_mobile,
     'address_email' => $address_email,
     'password' => $password,
-    'reset_password' => null,
-    'photo' => null,
-    'acc_gender' => null,
+    'reset_password' => '',
+    'photo' => '',
+    'acc_gender' => '',
     'access_type' => 'Limit',
     'created_dt' => $a_user_dt,
     'created_ip' => $a_user_ip,
     'created_by' => $a_username
 );
-$result = safe_insert('web_account_setup', $insert_data);
+$result = safe_insert('web_account_setup', $insert_data, true);
 if($result)
 {
   $sql='SELECT id  FROM web_account_setup WHERE del=1 AND member_id="'.$username.'" AND created_dt="'.$a_user_dt.'" AND created_ip="'.$a_user_ip.'" AND created_by="'.$a_username.'"  ORDER BY id DESC';

@@ -82,7 +82,10 @@ $academic_year_array['P.G']=$row_c_academic['pg_academic_year'];
  <div class="col-sm-12" > <select name="search_category[]" multiple="multiple" id="search_category" class="form-control multiple_check" >
 
    <?PHP
-     $search_category_ref=$_POST['search_category'];
+     // search_category[] is only present in $_POST once the form has been
+     // submitted with a selection; on first load in_array() below would
+     // otherwise receive null, which is a fatal TypeError under PHP 8.
+     $search_category_ref=$_POST['search_category'] ?? array();
    $sql_cat=mysqli_query($GLOBALS["__CIS_MYSQLI"], 'SELECT id, category_name FROM  edu_setup_tb WHERE category="Category" ORDER BY category_order ASC');
    $job_category_search='';
    while(($row_cat=mysqli_fetch_array($sql_cat))!=false)

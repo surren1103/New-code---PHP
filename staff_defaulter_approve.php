@@ -236,7 +236,17 @@ if($att_status>0)
              $template_id='leave001';
               $sms_message=array($sms_leave_type,$status_flag['id'].$sms_reqid, $status_flag[$sms_status].$leave_info_string);
                $obj->sendWhatsappFile($sms_mobile_no,$sms_message,$template_id,'');
-             $sql="INSERT INTO sms_message_tb (register_no, mobile_no, message_type, sample_message, created_dt,created_ip, created_by) VALUES ('$sms_staff_id', '$sms_mobile_no', 'Defaulter', '$sms_message', '$a_user_dt', '$a_user_ip', '$a_username')";
+             // course_type and send_date are NOT NULL with no default; no caller
+             // anywhere in the codebase ever supplies either (existing rows are
+             // uniformly '' / '0000-00-00'), so they are defaulted the same way
+             // here. template_id is already computed above ($template_id, used
+             // for the sendWhatsappFile() call on the previous line) and is now
+             // included instead of being silently dropped. sms_report matches
+             // staff_leave_approve.php's own sms_message_tb insert, where it is
+             // likewise always empty (its $sms_report assignment is commented out
+             // there too) - '' reflects actual current application behavior, not
+             // a guessed value.
+             $sql="INSERT INTO sms_message_tb (course_type, register_no, send_date, mobile_no, message_type, sample_message, template_id, sms_report, created_dt,created_ip, created_by) VALUES ('', '$sms_staff_id', '', '$sms_mobile_no', 'Defaulter', '$sms_message', '$template_id', '', '$a_user_dt', '$a_user_ip', '$a_username')";
              $result = mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
          }
     }
