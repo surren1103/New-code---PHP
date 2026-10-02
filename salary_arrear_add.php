@@ -114,7 +114,10 @@ if($upload_flag==1)
 
 
 
-  $sql_query="INSERT INTO salary_arrear(receipt_id, staff_id, a_type, a_amount, a_deduct_from,   a_reason, a_status, r_amount, r_form_month, r_to_month, r_m_total, r_close_amount, r_approved, r_attach,  created_dt, created_ip, created_by) SELECT (receipt_id+1), '$staff_id', '$arrear_type', '$arrear_amount', '$arrear_from', '$arrear_reason', '$f_a_close', '$release_amount', '$release_from', '$release_to', '$r_m_total', '$r_close_amount', '$release_approved', '$attachment', '$a_user_dt', '$a_user_ip', '$a_username' FROM salary_arrear WHERE del=1  ORDER BY receipt_id+0 DESC LIMIT 0,1";
+  // r_m_amount, updated_ip, updated_by are NOT NULL with no default; not
+  // collected by this form, so '' is supplied to satisfy the constraint,
+  // matching the sibling salary_advance table's convention for unused fields.
+  $sql_query="INSERT INTO salary_arrear(receipt_id, staff_id, a_type, a_amount, a_deduct_from,   a_reason, a_status, r_amount, r_form_month, r_to_month, r_m_total, r_m_amount, r_close_amount, r_approved, r_attach,  created_dt, created_ip, created_by, updated_ip, updated_by) SELECT (receipt_id+1), '$staff_id', '$arrear_type', '$arrear_amount', '$arrear_from', '$arrear_reason', '$f_a_close', '$release_amount', '$release_from', '$release_to', '$r_m_total', '', '$r_close_amount', '$release_approved', '$attachment', '$a_user_dt', '$a_user_ip', '$a_username', '', '' FROM salary_arrear WHERE del=1  ORDER BY receipt_id+0 DESC LIMIT 0,1";
 
 
   $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_query);
