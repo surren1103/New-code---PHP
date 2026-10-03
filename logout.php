@@ -21,6 +21,12 @@ $status=$_REQUEST['status'];
 $query_update = mysqli_query($GLOBALS["__CIS_MYSQLI"], "UPDATE chat_register_tb SET  end_time='$a_user_dt' where user_id = '".$_SESSION['empuserid_login']."' ");
 $log_object=array('logout','logout','Successful',$status,$a_user_dt,$a_user_ip,$a_user_os,$a_username);
 insert_log($log_object);
-$_SESSION['empusername_login'] = ''; 
+// Terminate the whole PHP session (data, cookie, server-side file).
+$_SESSION = array();
+if (ini_get('session.use_cookies')) {
+    $__p = session_get_cookie_params();
+    setcookie(session_name(), '', time() - 42000, $__p['path'], $__p['domain'], $__p['secure'], $__p['httponly']);
+}
+session_destroy();
 header("location:index.php");
 ?> 

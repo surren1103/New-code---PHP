@@ -41,46 +41,22 @@ $allowed_links=array(); // links the logged-in staff may open (filled by the men
 ?>
 
 
-  <header id="page-topbar">
+  <a class="portal-skip" href="#portal-main">Skip to main content</a>
+  <header id="page-topbar" class="portal-topbar">
             <div class="navbar-header">
-                <div class="d-flex">
-                    <!-- LOGO -->
-                    
-                      <button type="button" class="btn btn-sm px-3 font-size-16 d-lg-none header-item" data-bs-toggle="collapse" id="horimenu-btn" data-bs-target="#topnav-menu-content">
-                        <i class="fa fa-fw fa-bars"></i>
+                <div class="portal-topbar__group">
+                    <button type="button" class="portal-iconbtn" id="portal-nav-btn" aria-label="Open navigation menu" aria-controls="portal-nav" aria-expanded="false">
+                        <svg class="portal-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
                     </button>
-                    
-                    <div class="navbar-brand-box">
-                        <a href="index.php" class="logo logo-dark">
-                            <span class="logo-sm">
-                                <img src="assets/images/mapims_logo.png" alt="" height="26"><span class="logo-txt"><?PHP  //echo ADMIN_TITLE
-                                echo "RIT"; ?></span>
-                            </span>
-                            <span class="logo-lg">
-                                <img src="assets/images/mapims_logo.png" alt="" height="50"> <span class="logo-txt"><?PHP  //echo ADMIN_TITLE
-                                echo "RIT";?></span>
-                            </span>
-                        </a>
+                    <a href="dashboard.php" class="portal-brand">
+                        <span class="portal-brand__logo"><img src="assets/images/logo.png?v2" alt="<?PHP echo htmlspecialchars(defined('ADMIN_TITLE') ? ADMIN_TITLE : '', ENT_QUOTES); ?> logo"></span>
+                        <span class="portal-brand__title">Staff Portal</span>
+                    </a>
 
-                        <a href="index.php" class="logo logo-light">
-                            <span class="logo-sm">
-                                <img src="assets/images/mapims_logo.png" alt="" height="26"><span class="logo-txt"><?PHP  //echo ADMIN_TITLE
-                                echo "RIT"; ?></span>
-                            </span>
-                            <span class="logo-lg">
-                                <img src="assets/images/mapims_logo.png" alt="" height="50"> <span class="logo-txt"><?PHP  //echo ADMIN_TITLE
-                                echo "RIT"; ?></span>
-                            </span>
-                        </a>
-                    </div>
-
-                  
-
-                    <div class="topnav">
-                        <nav class="navbar navbar-light navbar-expand-lg topnav-menu">
-        
-                            <div class="collapse navbar-collapse" id="topnav-menu-content">
-                                <ul class="navbar-nav">
+                    <div class="portal-navwrap">
+                        <nav class="portal-nav" id="portal-nav" aria-label="Staff Portal navigation">
+                            <div class="portal-nav__scroll" id="topnav-menu-content">
+                                <ul class="navbar-nav portal-menu">
                                     
                                     <?PHP 
                                    
@@ -233,7 +209,7 @@ $bs_sidebar_details='<div class="fc-header-toolbar fc-toolbar fc-toolbar-rtl  ro
 
 if($access_details_temp1!='' && $del==1)
 {
-$access_details.='<a href="'.$access_details_temp1.'" class="dropdown-item" data-key="t-'.$b_main_menu_name.'">'.$b_main_menu_name.'</a>';
+$access_details.='<a href="'.$access_details_temp1.'" class="dropdown-item portal-link'.($highligh_level_2==' active'?' active':'').'"'.($highligh_level_2==' active'?' aria-current="page"':'').' data-key="t-'.$b_main_menu_name.'"><span class="portal-link__label">'.$b_main_menu_name.'</span></a>';
 
 $n_access_details.='<li class="nav-item '.$highligh_level_2.'"><a href="'.$access_details_temp1.'" class=""> <i class="'.$menu_icon.'"></i> <span class="pl8">'.$b_main_menu_name.'</span></a> </li>';
 
@@ -246,9 +222,9 @@ $access_limit++;
 if($access_limit<=1 && $m_access_details!='' && $del==1)
 {
 
-echo '<li class="nav-item '.$highligh_level_1.'"> <a class="nav-link dropdown-toggle arrow-none" href="'.$m_access_details.'" id="topnav-dashboard" role="button"  data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-     <i class="'.$menu_icon.'"></i>
-     <span data-key="t-'.$category.'">'.$category.'</span></a></li>';
+echo '<li class="nav-item portal-single'.$highligh_level_1.'"><a class="nav-link portal-link'.($highligh_level_1==' active'?' active':'').'" href="'.$m_access_details.'"'.($highligh_level_1==' active'?' aria-current="page"':'').'>
+     <i class="'.$bs_menu_icon.' portal-cat-icon" aria-hidden="true"></i>
+     <span class="portal-link__label" data-key="t-'.$category.'">'.$category.'</span></a></li>';
      
 $dash_active='';
 if($m_access_details=='edashboard.php' && $url=='dashboard.php')
@@ -262,10 +238,8 @@ else if($access_limit>1 && $del==1)
 {
 //////////////////DropDown Menu/////////////////////
 
-echo '<li class="nav-item dropdown '.$highligh_level_1.'"><a class="nav-link dropdown-toggle arrow-none" href="#" id="topnav-pages" role="button">
-    <i class="'.$menu_icon.' icon"></i>
-      <span data-key="t-'.$category.'">'.$category.' <div class="arrow-down"></div> </a>
-      <div class="dropdown-menu" aria-labelledby="topnav-pages">
+echo '<li class="nav-item dropdown portal-group'.$highligh_level_1.'"><span class="portal-group__title" id="portal-grp-'.$category_id.'"><i class="'.$bs_menu_icon.' portal-cat-icon" aria-hidden="true"></i><span class="portal-group__label" data-key="t-'.$category.'">'.$category.'</span></span>
+      <div class="portal-group__items" role="group" aria-labelledby="portal-grp-'.$category_id.'">
       '.$access_details.'
       </div>
       </li>';
@@ -323,10 +297,10 @@ $breadcrumb_details='<ul class="breadcrumb">'.$breadcrumb_details.'</ul>';
 
                 </div>
 
-                <div class="d-flex">
+                <div class="portal-topbar__right">
 
 
-                    <div class="dropdown d-inline-block" >
+                    <div class="dropdown d-inline-block portal-legacy-hidden" hidden>
                         <button type="button" class="btn header-item noti-icon right-bar-toggle" id="right-bar-toggle" onclick="<?PHP  echo $_SERVER['PHP_SELF']; ?>">              <i class="bx bx-cog icon-sm"></i>
 					
                         </button>
@@ -340,16 +314,17 @@ $file_name1="../files/staff_idcard/".strtoupper(strtolower($a_username)).".png";
     else
     $staff_photo_link="img/profile-avatar.jpg";
     ?>
-                    <div class="dropdown d-inline-block">
-                        <button type="button" class="btn header-item user text-start d-flex align-items-center" id="page-header-user-dropdown"
-                            data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                           
-                            <img class="rounded-circle header-profile-user" src="<?PHP echo  $staff_photo_link ?>" height="21" width="20" >
-                            <span class="ms-2 d-none d-xl-inline-block user-item-desc">
-                                <span class="user-name"><?PHP     echo $bs_client_name ?><i class="mdi mdi-chevron-down"></i></span>
+                    <div class="dropdown d-inline-block portal-user">
+                        <button type="button" class="portal-userbtn" id="page-header-user-dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Account menu for <?PHP echo htmlspecialchars((string)$bs_client_name, ENT_QUOTES); ?>">
+                            <?PHP $portal_avatar_fallback = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 36 36%27%3E%3Crect width=%2736%27 height=%2736%27 fill=%27%23e7eff7%27/%3E%3Ccircle cx=%2718%27 cy=%2714%27 r=%276%27 fill=%27%23123b5e%27 fill-opacity=%27.55%27/%3E%3Cpath d=%27M6 33c1.5-6 6.5-9 12-9s10.5 3 12 9z%27 fill=%27%23123b5e%27 fill-opacity=%27.55%27/%3E%3C/svg%3E"; ?>
+                            <img class="portal-avatar" src="<?PHP echo htmlspecialchars((string)$staff_photo_link, ENT_QUOTES); ?>" alt="" width="36" height="36" onerror="this.onerror=null;this.src='<?PHP echo $portal_avatar_fallback; ?>'">
+                            <span class="portal-userbtn__text">
+                                <span class="portal-userbtn__name"><?PHP echo htmlspecialchars((string)$bs_client_name, ENT_QUOTES); ?></span>
+                                <span class="portal-userbtn__id">Staff ID <?PHP echo htmlspecialchars((string)$a_username, ENT_QUOTES); ?></span>
                             </span>
+                            <svg class="portal-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                         </button>
-                        <div class="dropdown-menu dropdown-menu-end pt-0">
+                        <div class="dropdown-menu dropdown-menu-end pt-0 portal-usermenu" aria-labelledby="page-header-user-dropdown">
                             <h6 class="dropdown-header" style="display:none;">Welcome <?PHP     echo $bs_client_name ?>!</h6>
 <?PHP if($allowed_links['profile_update.php']){ ?>                            <a class="dropdown-item" href="profile_update.php"><i class="mdi mdi-account-circle-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Profile</span></a><?PHP } ?>
                             <a class="dropdown-item" href="dashboard.php"><i class="mdi mdi-home-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Dashboard</span></a>
@@ -417,6 +392,8 @@ echo 'Last Logged in '.date('d M y, h:i a',strtotime($log_timestamp));
           <!-- end dash troggle-icon -->
 
         </header>
+        <div class="portal-backdrop" id="portal-backdrop" hidden></div>
+        <script src="assets/js/staff-shell.js" defer></script>
         <?PHP
 
 

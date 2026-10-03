@@ -84,7 +84,8 @@ $basic_style_details_array['basic']='
       .form-check-input{
       border: 1px solid #766acf;
       }
-      </style>';
+      </style>
+<link href="assets/css/staff-theme.css?v='.@filemtime(dirname(__FILE__).'/assets/css/staff-theme.css').'" rel="stylesheet" type="text/css" />';
 $basic_style_details_array['color_picker']='
 <link rel="stylesheet" type="text/css" href="assets/bootstrap-colorpicker/css/colorpicker.css" />';
 $basic_style_details_array['date_picker']='

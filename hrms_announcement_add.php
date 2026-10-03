@@ -6,192 +6,94 @@ exit;
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/page_gate.php');
+cis_admin_page_gate(basename(__FILE__)); // deny before any POST handling below runs
+require_once(dirname(__FILE__) . '/announcement_lib.php');
+cis_ann_require_access(basename(__FILE__)); // fail closed: also deny a page that has no menu row
 
 /*
- * CIS HRMS - general Announcement module (Phase 8B).
- * Independent of the old staff_announcement/TV-widget feature and of
- * circular_tb - uses its own table announcement_tb, created in Phase 8B.
- * Upload validation here is hard-blocking: if the attachment fails any
- * check, the DB insert does NOT happen (unlike circular_add.php's
- * upload block, which logs a warning but inserts anyway).
+ * CIS HRMS - scheduled Staff notifications: create (Save Draft / Publish).
+ * Uses announcement_tb. Times are Asia/Kolkata wall-clock times; a published row is
+ * shown on the Staff Dashboard while start_dt <= now <= expiry_dt (see staff/dashboard.php).
+ * All writes: session CSRF token, prepared statements, audit through insert_log().
  */
-
-define('CIS_ANNOUNCEMENT_UPLOAD_DIR', __DIR__ . '/files/announcement/');
-define('CIS_ANNOUNCEMENT_MAX_BYTES', 2 * 1024 * 1024); // 2MB
-
-function cis_announcement_allowed_types() {
-    return array(
-        'jpg'  => array('type' => 'image', 'mime' => array('image/jpeg')),
-        'jpeg' => array('type' => 'image', 'mime' => array('image/jpeg')),
-        'png'  => array('type' => 'image', 'mime' => array('image/png')),
-        'gif'  => array('type' => 'image', 'mime' => array('image/gif')),
-        'pdf'  => array('type' => 'pdf',   'mime' => array('application/pdf')),
-    );
-}
-
-/*
- * Validates $_FILES['attachment'] and, on success, moves it into
- * files/announcement/ under a cryptographically random filename.
- * Returns array('ok'=>bool, 'error'=>string, 'attachment_path'=>..,
- * 'attachment_type'=>.., 'attachment_name'=>..) - 'ok'=false means the
- * caller MUST NOT insert the DB row.
- */
-function cis_announcement_handle_upload($file) {
-    if (!$file || !isset($file['error']) || $file['error'] === UPLOAD_ERR_NO_FILE) {
-        return array('ok' => true, 'attachment_path' => null, 'attachment_type' => null, 'attachment_name' => null);
-    }
-    if ($file['error'] !== UPLOAD_ERR_OK) {
-        return array('ok' => false, 'error' => 'Upload failed (error code ' . $file['error'] . ').');
-    }
-    if (!is_uploaded_file($file['tmp_name'])) {
-        return array('ok' => false, 'error' => 'Invalid upload.');
-    }
-
-    $original_name = basename($file['name']);
-    if ($original_name === '' || $original_name === '.' || $original_name === '..') {
-        return array('ok' => false, 'error' => 'Invalid file name.');
-    }
-
-    if ($file['size'] <= 0 || $file['size'] > CIS_ANNOUNCEMENT_MAX_BYTES) {
-        return array('ok' => false, 'error' => 'File must be a non-empty file no larger than 2 MB.');
-    }
-
-    // Extension check - reject anything with more than one extension
-    // segment we don't recognise (blocks "test.php.jpg" style tricks by
-    // requiring the FINAL extension to be in the whitelist AND rejecting
-    // filenames that contain a disallowed extension anywhere in the name).
-    $lower_name = strtolower($original_name);
-    $dangerous_ext = array('php','phtml','php3','php4','php5','php7','phar','pht','htaccess','htm','html','js','shtml','cgi','exe','sh');
-    foreach ($dangerous_ext as $bad) {
-        if (preg_match('/\.' . preg_quote($bad, '/') . '(\.|$)/', $lower_name)) {
-            return array('ok' => false, 'error' => 'File type not allowed.');
-        }
-    }
-
-    $ext = strtolower(pathinfo($original_name, PATHINFO_EXTENSION));
-    $allowed = cis_announcement_allowed_types();
-    if (!isset($allowed[$ext])) {
-        return array('ok' => false, 'error' => 'Allowed file types: jpg, jpeg, png, gif, pdf.');
-    }
-
-    // MIME check via finfo - must agree with the extension's expected type.
-    $finfo = finfo_open(FILEINFO_MIME_TYPE);
-    $detected_mime = $finfo ? finfo_file($finfo, $file['tmp_name']) : false;
-    if ($finfo) finfo_close($finfo);
-    if (!$detected_mime || !in_array($detected_mime, $allowed[$ext]['mime'], true)) {
-        return array('ok' => false, 'error' => 'File content does not match its extension.');
-    }
-
-    if (!is_dir(CIS_ANNOUNCEMENT_UPLOAD_DIR)) {
-        if (!mkdir(CIS_ANNOUNCEMENT_UPLOAD_DIR, 0755, true) && !is_dir(CIS_ANNOUNCEMENT_UPLOAD_DIR)) {
-            return array('ok' => false, 'error' => 'Could not create upload directory.');
-        }
-    }
-
-    $stored_name = bin2hex(random_bytes(16)) . '.' . $ext;
-    $dest_path = CIS_ANNOUNCEMENT_UPLOAD_DIR . $stored_name;
-
-    // Defense in depth: confirm the resolved destination is still inside
-    // the intended directory (guards against any unexpected basename()
-    // edge case producing a path-traversal sequence).
-    $real_dir = realpath(CIS_ANNOUNCEMENT_UPLOAD_DIR);
-    if ($real_dir === false || strpos($stored_name, '/') !== false || strpos($stored_name, '\\') !== false) {
-        return array('ok' => false, 'error' => 'Invalid destination path.');
-    }
-
-    if (!move_uploaded_file($file['tmp_name'], $dest_path)) {
-        return array('ok' => false, 'error' => 'Could not save uploaded file.');
-    }
-
-    return array(
-        'ok' => true,
-        'attachment_path' => $stored_name,
-        'attachment_type' => $allowed[$ext]['type'],
-        'attachment_name' => $original_name,
-    );
-}
 
 $report = '';
+$form = array('title' => '', 'message' => '', 'priority' => '0', 'start_dt' => '', 'expiry_dt' => '', 'link_url' => '', 'link_label' => '', 'target_audience' => 'staff');
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $form_reset = $_POST['form_reset'] ?? '';
-    if (($_SESSION['check_form_submit'] ?? null) != $form_reset) {
-        $_SESSION['check_form_submit'] = $form_reset;
+    if (!cis_ann_csrf_ok()) {
+        // Rejected before anything is read or written.
+        cis_ann_audit('Create', 'Unsuccessful', 'csrf_rejected');
+        $report = cis_ann_alert('err', 'Your session form token is missing or has expired. Nothing was saved - please reload the page and try again.');
+    } else {
+        $form_reset = $_POST['form_reset'] ?? '';
+        if (($_SESSION['check_form_submit'] ?? null) != $form_reset) {
+            $_SESSION['check_form_submit'] = $form_reset;
 
-        if (($_POST['Submit'] ?? '') == 'Submit') {
-            $u_title = trim($_POST['title'] ?? '');
-            $u_message = trim($_POST['message'] ?? '');
-            $u_target_audience = $_POST['target_audience'] ?? '';
-            $u_start_dt = $_POST['start_dt'] ?? '';
-            $u_expiry_dt = $_POST['expiry_dt'] ?? '';
-            $u_is_active = isset($_POST['is_active']) ? 1 : 0;
+            $action = $_POST['action'] ?? '';
+            if ($action === 'draft' || $action === 'publish') {
+                $publish = ($action === 'publish');
+                $now = cis_ann_now();
+                $v = cis_ann_validate_form($_POST, $publish, $now, array('staff'));
+                $errors = $v['errors'];
+                $d = $v['data'];
 
-            $errors = array();
-            if ($u_title === '') $errors[] = 'Title is required.';
-            if ($u_message === '') $errors[] = 'Message is required.';
-            if (!in_array($u_target_audience, array('staff', 'student', 'both'), true)) $errors[] = 'Target audience is required.';
+                $upload_result = cis_announcement_handle_upload($_FILES['attachment'] ?? null);
+                if (!$upload_result['ok']) $errors[] = $upload_result['error'];
 
-            $start_ts = strtotime($u_start_dt);
-            $expiry_ts = strtotime($u_expiry_dt);
-            if (!$u_start_dt || $start_ts === false) $errors[] = 'A valid start date/time is required.';
-            if (!$u_expiry_dt || $expiry_ts === false) $errors[] = 'A valid expiry date/time is required.';
-            if ($start_ts !== false && $expiry_ts !== false && $expiry_ts <= $start_ts) $errors[] = 'Expiry date/time must be after the start date/time.';
-
-            $upload_result = cis_announcement_handle_upload($_FILES['attachment'] ?? null);
-            if (!$upload_result['ok']) $errors[] = $upload_result['error'];
-
-            if (count($errors) === 0) {
-                $db = $GLOBALS['__CIS_MYSQLI'];
-                $u_title_esc = mysqli_real_escape_string($db, $u_title);
-                $u_message_esc = mysqli_real_escape_string($db, $u_message);
-                $u_target_audience_esc = mysqli_real_escape_string($db, $u_target_audience);
-                $u_start_dt_sql = date('Y-m-d H:i:s', $start_ts);
-                $u_expiry_dt_sql = date('Y-m-d H:i:s', $expiry_ts);
-                $attachment_path_sql = $upload_result['attachment_path'] !== null ? "'" . mysqli_real_escape_string($db, $upload_result['attachment_path']) . "'" : 'NULL';
-                $attachment_type_sql = $upload_result['attachment_type'] !== null ? "'" . mysqli_real_escape_string($db, $upload_result['attachment_type']) . "'" : 'NULL';
-                $attachment_name_sql = $upload_result['attachment_name'] !== null ? "'" . mysqli_real_escape_string($db, $upload_result['attachment_name']) . "'" : 'NULL';
-                $a_username_esc = mysqli_real_escape_string($db, $a_username);
-                $a_user_ip_esc = mysqli_real_escape_string($db, $a_user_ip);
-
-                $sql_query = "INSERT INTO announcement_tb
-                    (title, message, attachment_path, attachment_type, attachment_name, target_audience, start_dt, expiry_dt, is_active, del, created_by, created_dt, created_ip)
-                    VALUES
-                    ('$u_title_esc', '$u_message_esc', $attachment_path_sql, $attachment_type_sql, $attachment_name_sql, '$u_target_audience_esc', '$u_start_dt_sql', '$u_expiry_dt_sql', '$u_is_active', 1, '$a_username_esc', '$a_user_dt', '$a_user_ip_esc')";
-
-                $sql_result = mysqli_query($db, $sql_query);
-                if ($sql_result) {
-                    $log_object = array($url_ref, 'Update', 'Successful', 1, $a_user_dt, $a_user_ip, $a_user_os, $a_username);
-                    insert_log($log_object);
-                    $report = '<div class="alert alert-success fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button><strong>Success!</strong> Announcement added.</div>';
+                if (count($errors) === 0) {
+                    $status = $publish ? 1 : 0;
+                    $n = cis_ann_exec(
+                        'INSERT INTO announcement_tb (title, message, attachment_path, attachment_type, attachment_name, target_audience, start_dt, expiry_dt, is_active, status, priority, link_url, link_label, del, created_by, created_dt, created_ip)
+                         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?)',
+                        'ssssssssiiisssss',
+                        array($d['title'], $d['message'], $upload_result['attachment_path'], $upload_result['attachment_type'], $upload_result['attachment_name'],
+                              $d['target'], $d['start'], $d['expiry'], $status, $status, $d['priority'], $d['link_url'], $d['link_label'],
+                              (string)$a_username, $now, (string)$a_user_ip)
+                    );
+                    if ($n !== false && $n > 0) {
+                        $new_id = (int)mysqli_insert_id($GLOBALS['__CIS_MYSQLI']);
+                        cis_ann_audit($publish ? 'Publish' : 'Create', 'Successful', 'id:' . $new_id . ' status:' . ($publish ? 'published' : 'draft'));
+                        $report = cis_ann_alert('ok', $publish ? 'Notification published.' : 'Draft saved.');
+                    } else {
+                        if ($upload_result['attachment_path']) {
+                            @unlink(CIS_ANNOUNCEMENT_UPLOAD_DIR . $upload_result['attachment_path']);
+                        }
+                        cis_ann_audit('Create', 'Unsuccessful', 'insert_failed');
+                        $report = cis_ann_alert('err', 'The notification could not be saved. Please try again.');
+                        $form = array('title' => $d['title'], 'message' => $d['message'], 'priority' => (string)$d['priority'], 'start_dt' => (string)($_POST['start_dt'] ?? ''), 'expiry_dt' => (string)($_POST['expiry_dt'] ?? ''), 'link_url' => (string)($_POST['link_url'] ?? ''), 'link_label' => (string)($_POST['link_label'] ?? ''), 'target_audience' => 'staff');
+                    }
                 } else {
-                    // Insert failed after a successful upload - remove the
-                    // orphaned file so files/announcement/ doesn't accumulate
-                    // attachments with no matching DB row.
-                    if ($upload_result['attachment_path']) {
+                    if ($upload_result['ok'] && $upload_result['attachment_path']) {
                         @unlink(CIS_ANNOUNCEMENT_UPLOAD_DIR . $upload_result['attachment_path']);
                     }
-                    $report = '<div class="alert alert-block alert-danger fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button><strong>Wrong!</strong> Please try again...</div>';
+                    cis_ann_audit('Create', 'Unsuccessful', 'validation_failed');
+                    $report = cis_ann_alert('err', implode(' ', $errors));
+                    // keep what the admin typed (escaped when rendered)
+                    $form = array('title' => (string)($_POST['title'] ?? ''), 'message' => (string)($_POST['message'] ?? ''), 'priority' => (string)($_POST['priority'] ?? '0'), 'start_dt' => (string)($_POST['start_dt'] ?? ''), 'expiry_dt' => (string)($_POST['expiry_dt'] ?? ''), 'link_url' => (string)($_POST['link_url'] ?? ''), 'link_label' => (string)($_POST['link_label'] ?? ''), 'target_audience' => 'staff');
                 }
-            } else {
-                if ($upload_result['ok'] && $upload_result['attachment_path']) {
-                    @unlink(CIS_ANNOUNCEMENT_UPLOAD_DIR . $upload_result['attachment_path']);
-                }
-                $report = '<div class="alert alert-block alert-danger fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button><strong>Error:</strong> ' . htmlspecialchars(implode(' ', $errors), ENT_QUOTES) . '</div>';
             }
         }
     }
 } else {
-    $bs_post_data = print_r($_REQUEST, true);
-    $bs_post_data = addslashes($bs_post_data);
-    $log_object = array($url_ref, 'View', 'Successful', $bs_post_data, $a_user_dt, $a_user_ip, $a_user_os, $a_username);
-    insert_log($log_object);
+    cis_ann_audit('View', 'Successful', '');
 }
+$h = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); };
 ?>
 <!DOCTYPE html>
 <html lang="en">
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<?PHP echo $basic_style_details_array['basic'].$basic_style_details_array['date_picker']; ?>
+	<style>
+	.ann-preview{border:1px solid #dcdcdc;border-left-width:5px;border-radius:4px;padding:12px 14px;background:#fff;max-width:520px}
+	.ann-preview.p0{border-left-color:#1b5282}.ann-preview.p1{border-left-color:#d68a00}.ann-preview.p2{border-left-color:#c0392b}
+	.ann-preview h5{margin:0 0 6px;font-weight:600}
+	.ann-preview .ann-pv-msg{white-space:pre-wrap;margin:0 0 6px;overflow-wrap:anywhere}
+	.ann-preview .ann-pv-meta{color:#777;font-size:12px}
+	.ann-count{color:#777;font-size:12px}
+	</style>
   </head>
 
   <body>
@@ -207,15 +109,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
       <!--main content start-->
       <section id="main-content">
           <section class=" wrapper">
-		  <?PHP echo $breadcrumb_details ?>
+			  <?PHP echo $breadcrumb_details ?>
               <div class="row">
-				<?PHP
-			  if($bs_sidebar_details !='')
-			  echo $bs_sidebar_details.$pageloader.'<aside class="profile-info col-lg-9 page_container">';
-			  else
-			  echo $pageloader.'<aside class="profile-info col-lg-12 page_container">';
-			   ?>
-			   <!-- Popup message-->
+					<?PHP
+				  if($bs_sidebar_details !='')
+				  echo $bs_sidebar_details.$pageloader.'<aside class="profile-info col-lg-9 page_container">';
+				  else
+				  echo $pageloader.'<aside class="profile-info col-lg-12 page_container">';
+				   ?>
+				   <!-- Popup message-->
          <div id="top_notification"><div class="top_notification_message"><?PHP echo $report; ?></div></div>
 
                   <div class="col-lg-12"><section class="panel">
@@ -223,16 +125,18 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
 						  <div class="form">
                      <form class="cmxform form-horizontal tasi-form" enctype="multipart/form-data" id="signupForm" method="post" >
+                    <?PHP echo cis_ann_csrf_field(); ?>
 
                     <div class="form-group ">
-                   		 <label for="title" class="control-label col-sm-2">Title  <span class="text-danger">*</span></label>
-                   		 <div class="col-sm-5"> <input name="title" type="text" class="form-control" maxlength="255" required/>
-                   		 </div>
+		 <label for="title" class="control-label col-sm-2">Title  <span class="text-danger">*</span></label>
+		 <div class="col-sm-5"> <input name="title" id="title" type="text" class="form-control" maxlength="255" required value="<?PHP echo $h($form['title']); ?>"/>
+		 </div>
                     </div>
 
                     <div class="form-group ">
                     <label for="message" class="control-label col-sm-2">Message <span class="text-danger">*</span></label>
-                    <div class="col-sm-7"><textarea name="message" class="form-control" rows="5" required></textarea>
+                    <div class="col-sm-7"><textarea name="message" id="message" class="form-control" rows="5" maxlength="5000" required><?PHP echo $h($form['message']); ?></textarea>
+                    <small class="ann-count">Plain text only (HTML is not rendered). <span id="msg_count">0</span>/5000</small>
                     </div>
                     </div>
 
@@ -244,45 +148,74 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     </div>
 
                 <div class="form-group ">
-				 <label for="target_audience" class="control-label col-sm-2">Target Audience <span class="text-danger">*</span></label>
-				 <div class="col-sm-5">
-				 <label>  <input name="target_audience" type="radio" value="staff" required /> Staff </label>
-				 <label>  <input name="target_audience" type="radio" value="student" /> Student </label>
-				 <label>  <input name="target_audience" type="radio" value="both" /> Both </label>
+				 <label for="priority" class="control-label col-sm-2">Priority</label>
+				 <div class="col-sm-3">
+				 <select name="priority" id="priority" class="form-control">
+				 <?PHP foreach (cis_ann_priority_labels() as $pv => $pl) { echo '<option value="'.$pv.'"'.((string)$pv === (string)$form['priority'] ? ' selected' : '').'>'.$h($pl).'</option>'; } ?>
+				 </select>
+				 <small class="text-muted">Urgent notices also open as a pop-up on the Staff Dashboard.</small>
 				 </div>
-					  </div>
+				 <label for="target_audience" class="control-label col-sm-2">Target</label>
+				 <div class="col-sm-3">
+				 <select name="target_audience" id="target_audience" class="form-control">
+				 <option value="staff" selected>All Staff</option>
+				 </select>
+				 </div>
+				</div>
 
                      <div class="form-group ">
-                     		<label for="start_dt" class="control-label col-sm-2">Start Date/Time <span class="text-danger" >*</span></label>
-                     		<div class="col-sm-3">
-                     		 <input name="start_dt" type="text"  class="form-control" id="start_dt" required placeholder="YYYY-MM-DD HH:MM:SS" />
-                       		</div>
-							 <label for="expiry_dt" class="control-label col-sm-2">Expiry Date/Time<span class="text-danger" >*</span></label>
+		<label for="start_dt" class="control-label col-sm-2">Start Date/Time <span class="text-danger" >*</span></label>
+		<div class="col-sm-3">
+		 <input name="start_dt" type="text"  class="form-control" id="start_dt" required autocomplete="off" placeholder="YYYY-MM-DD HH:MM" value="<?PHP echo $h($form['start_dt']); ?>" />
+		</div>
+							 <label for="expiry_dt" class="control-label col-sm-2">End Date/Time<span class="text-danger" >*</span></label>
                              <div class="col-sm-3">
-							 <input name="expiry_dt" type="text"  class="form-control" id="expiry_dt" required placeholder="YYYY-MM-DD HH:MM:SS" />
+							 <input name="expiry_dt" type="text"  class="form-control" id="expiry_dt" required autocomplete="off" placeholder="YYYY-MM-DD HH:MM" value="<?PHP echo $h($form['expiry_dt']); ?>" />
                                          </div>
                        </div>
+                     <div class="form-group ">
+                       <div class="col-sm-offset-2 col-sm-8"><small class="text-muted"><strong>Times are Asia/Kolkata.</strong> A date without a time starts at 00:00 and ends at 23:59:59. An end date/time is required.</small></div>
+                     </div>
 
-					  <div class="form-group ">
-				 <label for="is_active" class="control-label col-sm-2">Active </label>
-				 <div class="col-sm-3">
-				 <label>  <input name="is_active" type="checkbox" value="1" checked /> Active </label>
-				 </div>
-					  </div>
+                     <div class="form-group ">
+		<label for="link_label" class="control-label col-sm-2">Link Label</label>
+		<div class="col-sm-3">
+		 <input name="link_label" id="link_label" type="text" class="form-control" maxlength="60" placeholder="e.g. Apply now" value="<?PHP echo $h($form['link_label']); ?>" />
+		</div>
+							 <label for="link_url" class="control-label col-sm-2">Link URL</label>
+                             <div class="col-sm-3">
+							 <input name="link_url" id="link_url" type="text" class="form-control" maxlength="500" placeholder="https://... or circular.php" value="<?PHP echo $h($form['link_url']); ?>" />
+                             </div>
+                       </div>
+                     <div class="form-group ">
+                       <div class="col-sm-offset-2 col-sm-8"><small class="text-muted">Optional. Only https:// addresses or the name of a staff page (for example <code>circular.php</code>) are accepted.</small></div>
+                     </div>
 
-                   		   <div class="form-group"  id="f_status">
+                     <div class="form-group ">
+                       <label class="control-label col-sm-2">Preview</label>
+                       <div class="col-sm-8">
+                         <div class="ann-preview p0" id="ann_preview" aria-live="polite">
+                           <h5 id="pv_title">Title</h5>
+                           <p class="ann-pv-msg" id="pv_msg">Message</p>
+                           <div class="ann-pv-meta" id="pv_meta"></div>
+                         </div>
+                       </div>
+                     </div>
+
+		   <div class="form-group"  id="f_status">
                                           <div class="col-sm-offset-2 col-sm-10">
 
-                                              <button class="btn btn-danger" name="Submit" type="submit" value="Submit">Save</button>
-                                              <button class="btn btn-default" type="reset">Reset</button>
-											  <input type="hidden" name="form_reset" value="<?PHP echo date('His').rand(0000,1111);?>" />
+                                              <button class="btn btn-default" name="action" type="submit" value="draft">Save Draft</button>
+                                              <button class="btn btn-danger" name="action" type="submit" value="publish">Publish</button>
+                                              <a class="btn btn-link" href="hrms_announcement_edit.php">Manage notifications</a>
+												  <input type="hidden" name="form_reset" value="<?PHP echo date('His').rand(0000,1111);?>" />
                                           </div>
                                       </div>
 
                                   </form>
                               </div>
-						  <?PHP echo $report ?>
-						   </div>
+							  <?PHP echo $report ?>
+							   </div>
                       </section></div>    </aside>
 			 </div>
 		 </section>
@@ -295,9 +228,28 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 <script>
 $(document).ready(function() {
   if ($.fn.datetimepicker) {
-    $('#start_dt').datetimepicker({format: 'Y-m-d H:i:s'});
-    $('#expiry_dt').datetimepicker({format: 'Y-m-d H:i:s'});
+    $('#start_dt').datetimepicker({format: 'Y-m-d H:i'});
+    $('#expiry_dt').datetimepicker({format: 'Y-m-d H:i'});
   }
+  // Live preview: built with textContent only, so nothing typed here is ever interpreted as HTML.
+  var names = ['Normal', 'Important', 'Urgent'];
+  function val(id) { return document.getElementById(id).value; }
+  function refresh() {
+    var p = val('priority');
+    document.getElementById('ann_preview').className = 'ann-preview p' + (['0','1','2'].indexOf(p) > -1 ? p : '0');
+    document.getElementById('pv_title').textContent = val('title') || 'Title';
+    document.getElementById('pv_msg').textContent = val('message') || 'Message';
+    var meta = names[+p] + ' · ' + (val('start_dt') || '...') + ' → ' + (val('expiry_dt') || '...') + ' (Asia/Kolkata)';
+    if (val('link_url')) { meta += ' · Link: ' + (val('link_label') || 'Open'); }
+    document.getElementById('pv_meta').textContent = meta;
+    document.getElementById('msg_count').textContent = val('message').length;
+  }
+  ['title','message','priority','start_dt','expiry_dt','link_url','link_label'].forEach(function (id) {
+    var el = document.getElementById(id);
+    el.addEventListener('input', refresh); el.addEventListener('change', refresh);
+  });
+  setInterval(refresh, 1000); // picks up values set by the date picker
+  refresh();
 });
 </script>
   </body>

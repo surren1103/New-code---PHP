@@ -27,34 +27,63 @@ insert_log($log_object);
 }
 
 /*
- * Phase 8C - staff announcement popup. Read-only query against
- * announcement_tb (Phase 8B). Never fatal: on any DB error the dashboard
- * still renders exactly as before, the error is logged server-side only,
- * and no announcement is shown. No per-user read-tracking (no V1
- * announcement_read_tb) - an active announcement can reappear on a later
- * login while it remains within its active window, by design.
+ * Staff dashboard notices (announcement_tb). Read-only. Only PUBLISHED rows that are active
+ * right now are loaded, at most 3, most important first. "Now" is the Asia/Kolkata time
+ * (application time zone) bound as a parameter - never the database server's NOW().
+ * Never fatal: on any error the dashboard renders as before and nothing is shown.
+ * No per-user read tracking: an active notice stays visible until it expires.
  */
+if (!function_exists('cis_dash_ann_link')) {
+    /* Same rules as the admin form: https://host/... or a relative staff page. Returns array(href, external) or null. */
+    function cis_dash_ann_link($url)
+    {
+        $url = trim((string)$url);
+        if ($url === '' || strlen($url) > 500 || preg_match('/[\x00-\x20\x7f<>"\'`\\\\]/', $url)) {
+            return null;
+        }
+        if (preg_match('/^https:\/\//i', $url)) {
+            $p = parse_url($url);
+            if ($p === false || empty($p['host']) || isset($p['user']) || isset($p['pass']) || !preg_match('/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i', $p['host'])) {
+                return null;
+            }
+            return array($url, true);
+        }
+        if (preg_match('/^[a-z0-9_]+\.php(\?[A-Za-z0-9_=&%.\-]*)?$/', $url)) {
+            return array($url, false);
+        }
+        return null;
+    }
+}
 $cis_staff_announcements = array();
 try {
-    $cis_ann_sql = "SELECT id, title, message, attachment_path, attachment_type, attachment_name, target_audience, start_dt, expiry_dt
-        FROM announcement_tb
-        WHERE del = 1
-          AND is_active = 1
-          AND start_dt <= NOW()
-          AND expiry_dt >= NOW()
-          AND target_audience IN ('staff', 'both')
-        ORDER BY start_dt DESC, id DESC";
-    $cis_ann_result = mysqli_query($GLOBALS['__CIS_MYSQLI'], $cis_ann_sql);
-    if ($cis_ann_result) {
-        while (($cis_ann_row = mysqli_fetch_assoc($cis_ann_result)) !== null) {
-            $cis_staff_announcements[] = $cis_ann_row;
-        }
-    } else {
-        error_log('[CIS announcement popup] query failed: ' . mysqli_error($GLOBALS['__CIS_MYSQLI']));
+    $cis_ann_tzname = (defined('ADMIN_TIME_ZONE') && ADMIN_TIME_ZONE) ? ADMIN_TIME_ZONE : 'Asia/Kolkata';
+    try { $cis_ann_tz = new DateTimeZone($cis_ann_tzname); } catch (Exception $cis_ann_tze) { $cis_ann_tz = new DateTimeZone('Asia/Kolkata'); }
+    $cis_ann_now = (new DateTime('now', $cis_ann_tz))->format('Y-m-d H:i:s');
+    $cis_ann_stmt = mysqli_prepare($GLOBALS['__CIS_MYSQLI'],
+        "SELECT id, title, message, priority, link_url, link_label, attachment_path, attachment_type, attachment_name, target_audience, start_dt, expiry_dt
+           FROM announcement_tb
+          WHERE del = 1
+            AND status = 1
+            AND target_audience IN ('staff', 'both')
+            AND start_dt <= ?
+            AND expiry_dt >= ?
+          ORDER BY priority DESC, start_dt DESC, id DESC
+          LIMIT 3");
+    mysqli_stmt_bind_param($cis_ann_stmt, 'ss', $cis_ann_now, $cis_ann_now);
+    mysqli_stmt_execute($cis_ann_stmt);
+    $cis_ann_result = mysqli_stmt_get_result($cis_ann_stmt);
+    while ($cis_ann_result && ($cis_ann_row = mysqli_fetch_assoc($cis_ann_result)) !== null) {
+        $cis_staff_announcements[] = $cis_ann_row;
     }
+    mysqli_stmt_close($cis_ann_stmt);
 } catch (Throwable $cis_ann_e) {
-    error_log('[CIS announcement popup] exception: ' . $cis_ann_e->getMessage());
+    error_log('[CIS staff notices] ' . $cis_ann_e->getMessage());
     $cis_staff_announcements = array();
+}
+/* Only URGENT notices open as a pop-up; everything else is just in the Notices card. */
+$cis_urgent_announcements = array();
+foreach ($cis_staff_announcements as $cis_ann_pick) {
+    if ((int)$cis_ann_pick['priority'] === 2) { $cis_urgent_announcements[] = $cis_ann_pick; }
 }
 ?>
 <!DOCTYPE html>
@@ -101,39 +130,105 @@ try {
      <aside class="profile-info  col-lg-12 page_container">
      <div class="row">
 <?PHP echo   $pageloader ?>
+<?PHP
+$__fallback = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 36 36%27%3E%3Crect width=%2736%27 height=%2736%27 fill=%27%23e7eff7%27/%3E%3Ccircle cx=%2718%27 cy=%2714%27 r=%276%27 fill=%27%23123b5e%27 fill-opacity=%27.55%27/%3E%3Cpath d=%27M6 33c1.5-6 6.5-9 12-9s10.5 3 12 9z%27 fill=%27%23123b5e%27 fill-opacity=%27.55%27/%3E%3C/svg%3E";
+$__hour = (int)date('G');
+$__greet = ($__hour < 12) ? 'Good morning' : (($__hour < 17) ? 'Good afternoon' : 'Good evening');
+?>
+<div class="col-12">
+  <section class="portal-welcome" aria-labelledby="portal-welcome-title">
+    <div class="portal-welcome__who">
+      <img class="portal-avatar" src="<?PHP echo htmlspecialchars((string)$staff_photo_link, ENT_QUOTES); ?>" alt="" width="56" height="56" onerror="this.onerror=null;this.src='<?PHP echo $__fallback; ?>'">
+      <div>
+        <span class="portal-eyebrow">Staff Portal</span>
+        <h2 id="portal-welcome-title"><?PHP echo $__greet; ?>, <?PHP echo htmlspecialchars((string)$bs_client_name, ENT_QUOTES); ?></h2>
+        <p class="portal-welcome__meta">Staff ID <?PHP echo htmlspecialchars((string)$a_username, ENT_QUOTES); ?> &middot; <?PHP echo date('l, d F Y'); ?></p>
+      </div>
+    </div>
+  </section>
+</div>
+<?PHP if (!empty($cis_staff_announcements)) {
+$cis_prio_meta = array(0 => array('Normal', 'normal'), 1 => array('Important', 'important'), 2 => array('Urgent', 'urgent'));
+$cis_fmt = function ($ts) { $x = strtotime((string)$ts); return $x ? date('d M Y, h:i A', $x) : ''; };
+?>
+<div class="col-12">
+  <section class="portal-notices" aria-labelledby="portal-notices-title">
+    <div class="portal-notices__head">
+      <h3 id="portal-notices-title" class="portal-notices__title">Notices</h3>
+      <span class="portal-notices__count"><?PHP echo count($cis_staff_announcements); ?></span>
+    </div>
+    <ul class="portal-notices__list">
+<?PHP foreach ($cis_staff_announcements as $cis_n) {
+    $cis_np = isset($cis_prio_meta[(int)$cis_n['priority']]) ? $cis_prio_meta[(int)$cis_n['priority']] : $cis_prio_meta[0];
+    $cis_nmsg = trim((string)$cis_n['message']);
+    $cis_nprev = mb_strimwidth($cis_nmsg, 0, 220, '...', 'UTF-8');
+    $cis_nlink = cis_dash_ann_link($cis_n['link_url']);
+    $cis_nlabel = trim((string)$cis_n['link_label']) !== '' ? (string)$cis_n['link_label'] : 'Open';
+    $cis_napath = (string)$cis_n['attachment_path'];
+    $cis_nattach = ($cis_napath !== '' && strpos($cis_napath, '/') === false && strpos($cis_napath, '\\') === false && strpos($cis_napath, '..') === false)
+        ? '../files/announcement/' . rawurlencode($cis_napath) : '';
+?>
+      <li class="portal-notice portal-notice--<?PHP echo $cis_np[1]; ?>">
+        <div class="portal-notice__main">
+          <div class="portal-notice__top">
+            <span class="portal-pill portal-pill--<?PHP echo $cis_np[1]; ?>"><?PHP echo $cis_np[0]; ?></span>
+            <h4 class="portal-notice__name"><?PHP echo htmlspecialchars((string)$cis_n['title'], ENT_QUOTES, 'UTF-8'); ?></h4>
+          </div>
+          <p class="portal-notice__msg"><?PHP echo nl2br(htmlspecialchars($cis_nprev, ENT_QUOTES, 'UTF-8')); ?></p>
+<?PHP if ($cis_nprev !== $cis_nmsg) { ?>
+          <details class="portal-notice__more"><summary>Read full notice</summary><p><?PHP echo nl2br(htmlspecialchars($cis_nmsg, ENT_QUOTES, 'UTF-8')); ?></p></details>
+<?PHP } ?>
+          <p class="portal-notice__meta">Posted <?PHP echo htmlspecialchars($cis_fmt($cis_n['start_dt']), ENT_QUOTES, 'UTF-8'); ?> &middot; Until <?PHP echo htmlspecialchars($cis_fmt($cis_n['expiry_dt']), ENT_QUOTES, 'UTF-8'); ?></p>
+        </div>
+<?PHP if ($cis_nlink || $cis_nattach !== '') { ?>
+        <div class="portal-notice__actions">
+<?PHP if ($cis_nlink) { ?>
+          <a class="portal-notice__btn" href="<?PHP echo htmlspecialchars($cis_nlink[0], ENT_QUOTES, 'UTF-8'); ?>"<?PHP echo $cis_nlink[1] ? ' target="_blank" rel="noopener noreferrer"' : ''; ?>><span><?PHP echo htmlspecialchars($cis_nlabel, ENT_QUOTES, 'UTF-8'); ?></span><svg class="portal-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg></a>
+<?PHP } ?>
+<?PHP if ($cis_nattach !== '') { ?>
+          <a class="portal-notice__btn portal-notice__btn--ghost" href="<?PHP echo htmlspecialchars($cis_nattach, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer"><span>Attachment</span></a>
+<?PHP } ?>
+        </div>
+<?PHP } ?>
+      </li>
+<?PHP } ?>
+    </ul>
+  </section>
+</div>
+<?PHP } ?>
+
 	
 		  		  	   <!-- Popup message-->
-<div class="col-12">   
-   <div class="row">
+<div class="col-12">   <div class="row">
                                 <div class="card" style="background-color:transparent !important;box-shadow:none!important;border:none!important;--bs-card-spacer-y: -0.75rem;"><!--card-->
                                    
                                     <div class="card-body" style="background-color:transparent !important;box-shadow:none!important;"><!--card-body-->
                                         <div class="d-flex flex-wrap gap-1">
-                                            <a  href="leave_request.php" class="btn btn-primary-subtle col-sm-1 dashboard-width "><button type="button" class="btn"><i class="uil uil-file-edit-alt dashboard-icon" ></i><br>
-                                           <span class="dashboard-text">  Pre-Leave</span></button></a>
-                                          <a   href="defaulter_request.php" class="btn btn-lg btn-success-subtle  col-sm-1 dashboard-width">  <button type="button" class="btn"><i class="uil uil-file-exclamation-alt dashboard-icon" ></i>
+                                            <?PHP if(!empty($allowed_links['leave_request.php'])){ ?><a  href="leave_request.php" class="btn btn-primary-subtle col-sm-1 dashboard-width "><button type="button" class="btn"><i class="uil uil-file-edit-alt dashboard-icon" ></i><br>
+                                           <span class="dashboard-text">  Pre-Leave</span></button></a><?PHP } ?>
+                                          <?PHP if(!empty($allowed_links['defaulter_request.php'])){ ?><a   href="defaulter_request.php" class="btn btn-lg btn-success-subtle  col-sm-1 dashboard-width">  <button type="button" class="btn"><i class="uil uil-file-exclamation-alt dashboard-icon" ></i>
                                             <br>
                                           <span class="dashboard-text"> Post-Leave
-                                          </span>  </button></a>
+                                          </span>  </button></a><?PHP } ?>
                                             
-                                            <a   href="cancel_request.php" class="btn btn-warning-subtle col-sm-1 dashboard-width"><button type="button" class="btn"><i class="uil uil-file-lanscape-slash dashboard-icon" ></i><br>
+                                            <?PHP if(!empty($allowed_links['cancel_request.php'])){ ?><a   href="cancel_request.php" class="btn btn-warning-subtle col-sm-1 dashboard-width"><button type="button" class="btn"><i class="uil uil-file-lanscape-slash dashboard-icon" ></i><br>
                                            <span class="dashboard-text"> Cancel Leave</span>
-                                           </button></a>
-                                           <a   href="att_report.php" class="btn btn-info-subtle col-sm-1 dashboard-width"><button type="button" class="btn"><i class="uil uil-bag-alt dashboard-icon" ></i><br>
-                                            <span class="dashboard-text"> Att. Summary</span></button></a>
-                                             <a   href="att_schedule.php" class="btn btn-info-subtle col-sm-1 dashboard-width"><button type="button" class="btn"><i class="uil uil-whatsapp dashboard-icon" ></i><br>
-                                            <span class="dashboard-text"> Schedule</span></button></a>
-                                            <a   href="payslip.php" class="btn btn-purple-subtle col-sm-1 dashboard-width"><button type="button" class="btn"><i class="uil uil-file-check-alt  dashboard-icon" ></i><br>
+                                           </button></a><?PHP } ?>
+                                           <?PHP if(!empty($allowed_links['att_report.php'])){ ?><a   href="att_report.php" class="btn btn-info-subtle col-sm-1 dashboard-width"><button type="button" class="btn"><i class="uil uil-bag-alt dashboard-icon" ></i><br>
+                                            <span class="dashboard-text"> Att. Summary</span></button></a><?PHP } ?>
+                                             <?PHP if(!empty($allowed_links['att_schedule.php'])){ ?><a   href="att_schedule.php" class="btn btn-info-subtle col-sm-1 dashboard-width"><button type="button" class="btn"><i class="uil uil-whatsapp dashboard-icon" ></i><br>
+                                            <span class="dashboard-text"> Schedule</span></button></a><?PHP } ?>
+                                            <?PHP if(!empty($allowed_links['payslip.php'])){ ?><a   href="payslip.php" class="btn btn-purple-subtle col-sm-1 dashboard-width"><button type="button" class="btn"><i class="uil uil-file-check-alt  dashboard-icon" ></i><br>
                                             <span class="dashboard-text"> Payslip
-                                            </span></button></a>
+                                            </span></button></a><?PHP } ?>
                                             <a  style="width:100px;display:none;" href="att_report.php" class="btn btn-danger-subtle col-sm-1 dashboard-width"><button type="button" class="btn" ><i class="uil uil-calender dashboard-icon" ></i><br>
                                             <span class="dashboard-text"> Calendar</span></button></a>
-                                            <a   href="circular.php" class="btn btn-secondary-subtle col-sm-1 dashboard-width"><button type="button" class="btn"><i class="uil uil-newspaper dashboard-icon" ></i><br>
-                                            <span class="dashboard-text"> Circular</span></button></a>
-                                             <a   href="profile_update.php" class="btn btn-warning-subtle col-sm-1 dashboard-width"><button type="button" class="btn"><i class="uil uil-user dashboard-icon" ></i><br>
-                                            <span class="dashboard-text"> Profile</span></button></a>
-                                             <a   href="account_edit.php" class="btn btn-primary-subtle col-sm-1 dashboard-width"><button type="button" class="btn"><i class="uil uil-padlock dashboard-icon" ></i><br>
-                                            <span class="dashboard-text"> Password</span></button></a>
+                                            <?PHP if(!empty($allowed_links['circular.php'])){ ?><a   href="circular.php" class="btn btn-secondary-subtle col-sm-1 dashboard-width"><button type="button" class="btn"><i class="uil uil-newspaper dashboard-icon" ></i><br>
+                                            <span class="dashboard-text"> Circular</span></button></a><?PHP } ?>
+                                             <?PHP if(!empty($allowed_links['profile_update.php'])){ ?><a   href="profile_update.php" class="btn btn-warning-subtle col-sm-1 dashboard-width"><button type="button" class="btn"><i class="uil uil-user dashboard-icon" ></i><br>
+                                            <span class="dashboard-text"> Profile</span></button></a><?PHP } ?>
+                                             <?PHP if(!empty($allowed_links['account_edit.php'])){ ?><a   href="account_edit.php" class="btn btn-primary-subtle col-sm-1 dashboard-width"><button type="button" class="btn"><i class="uil uil-padlock dashboard-icon" ></i><br>
+                                            <span class="dashboard-text"> Password</span></button></a><?PHP } ?>
                                              <a  style="width:100px;display:none;" href="help.php" class="btn btn-purple-subtle col-sm-1 dashboard-width"><button type="button" class="btn"><i class="uil uil-html3-alt  dashboard-icon" ></i><br>
                                             <span class="dashboard-text"> Policies</span></button></a>
                                             
@@ -825,20 +920,20 @@ $od_request_status='';
 
    <?PHP    echo $basic_js_details_array['basic'];?>
 
-<?PHP if (!empty($cis_staff_announcements)) { ?>
-<!-- Phase 8C: staff announcement popup (announcement_tb, Bootstrap 5 modal - no new JS dependency) -->
+<?PHP if (!empty($cis_urgent_announcements)) { ?>
+<!-- Urgent-only popup (announcement_tb, Bootstrap 5 modal - no new JS dependency) -->
 <div class="modal fade" id="cisAnnouncementModal" tabindex="-1" aria-labelledby="cisAnnouncementModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="cisAnnouncementModalLabel">Announcement</h5>
+        <h5 class="modal-title" id="cisAnnouncementModalLabel">Urgent notice</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
 <?PHP
-$cis_ann_count = count($cis_staff_announcements);
+$cis_ann_count = count($cis_urgent_announcements);
 for ($cis_ann_i = 0; $cis_ann_i < $cis_ann_count; $cis_ann_i++) {
-    $cis_ann = $cis_staff_announcements[$cis_ann_i];
+    $cis_ann = $cis_urgent_announcements[$cis_ann_i];
     $cis_ann_title = htmlspecialchars($cis_ann['title'], ENT_QUOTES, 'UTF-8');
     $cis_ann_message = nl2br(htmlspecialchars($cis_ann['message'], ENT_QUOTES, 'UTF-8'));
     $cis_ann_display = ($cis_ann_i === 0) ? '' : ' style="display:none;"';
@@ -846,6 +941,13 @@ for ($cis_ann_i = 0; $cis_ann_i < $cis_ann_count; $cis_ann_i++) {
         <div class="cis-announcement-item"<?PHP echo $cis_ann_display; ?> data-cis-ann-index="<?PHP echo $cis_ann_i; ?>">
           <h6><?PHP echo $cis_ann_title; ?></h6>
           <p><?PHP echo $cis_ann_message; ?></p>
+<?PHP
+    $cis_ann_link = cis_dash_ann_link($cis_ann['link_url']);
+    if ($cis_ann_link) {
+        $cis_ann_link_label = trim((string)$cis_ann['link_label']) !== '' ? (string)$cis_ann['link_label'] : 'Open';
+?>
+          <p><a class="btn btn-sm btn-primary" href="<?PHP echo htmlspecialchars($cis_ann_link[0], ENT_QUOTES, 'UTF-8'); ?>"<?PHP echo $cis_ann_link[1] ? ' target="_blank" rel="noopener noreferrer"' : ''; ?>><?PHP echo htmlspecialchars($cis_ann_link_label, ENT_QUOTES, 'UTF-8'); ?></a></p>
+<?PHP } ?>
 <?PHP
     // attachment_path is only ever the randomized filename Phase 8B's
     // upload handler generated (no path separators, no user input) -
@@ -917,6 +1019,15 @@ document.addEventListener('DOMContentLoaded', function () {
             showItem(current);
         });
     }
+    var seenKey = 'cisUrgentSeen:<?PHP
+$cis_seen_ids = array();
+foreach ($cis_urgent_announcements as $cis_u) { $cis_seen_ids[] = (int)$cis_u['id'] . '@' . preg_replace('/[^0-9]/', '', (string)$cis_u['expiry_dt']) . 'p' . (int)$cis_u['priority']; }
+echo implode(',', $cis_seen_ids);
+?>';
+    try {
+        if (window.sessionStorage.getItem(seenKey)) { return; } /* already shown in this browser session */
+        window.sessionStorage.setItem(seenKey, '1');
+    } catch (e) { /* storage blocked: show it */ }
     var cisAnnouncementModalInstance = new bootstrap.Modal(modalEl);
     cisAnnouncementModalInstance.show();
 });

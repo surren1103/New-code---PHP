@@ -1,5 +1,5 @@
 <?PHP 
-session_start();
+if (session_status() !== PHP_SESSION_ACTIVE) { session_start(); } // pages call session_start() first; a second call only raises a notice
 if($_SESSION['empusername_login']){
 $a_username=$_SESSION['empusername_login'];
 }

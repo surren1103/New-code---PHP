@@ -119,6 +119,8 @@ if(strtolower($a_username)==strtolower($from_webpage))
 $results=access_check($user_id,$a_username,$auth_type,$a_username,$a_user_dt,$a_user_ip,$a_user_os);
 if($results[0]==1)
 {
+// One identity per PHP session: drop any staff-portal login before the admin identity is established.
+foreach (array('stclgusername_login', 'stclguserid_login', 'stclgusername_session_id') as $__k) { unset($_SESSION[$__k]); }
 $_SESSION['empusername_login'] = $a_username;
 $_SESSION['empuserid_login'] = trim($user_id);
 $_SESSION['empuserauth_login'] = $auth_type;
@@ -180,6 +182,8 @@ if($a_password==$mypassword_login && (strtolower($a_username)==strtolower($myuse
 $results=access_check($user_id,$a_username,$auth_type,$a_username,$a_user_dt,$a_user_ip,$a_user_os);
 if($results[0]==1)
 {
+// One identity per PHP session: drop any staff-portal login before the admin identity is established.
+foreach (array('stclgusername_login', 'stclguserid_login', 'stclgusername_session_id') as $__k) { unset($_SESSION[$__k]); }
 $_SESSION['empusername_login'] = $a_username;
 $_SESSION['empuserid_login'] = trim($user_id);
 $_SESSION['empuserauth_login'] = $auth_type;
