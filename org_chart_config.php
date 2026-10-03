@@ -48,11 +48,10 @@ if($_SERVER['REQUEST_METHOD']=='POST')
   if($level_id_ref)
   {
 
-    //$query = mysqli_query($GLOBALS["__CIS_MYSQLI"], 'UPDATE web_positions_level SET
-    $query = mysqli_query($GLOBALS["__CIS_MYSQLI"], "UPDATE web_positions_level SET
-    ...
-   WHERE level_id='$something'");
+    // Soft-delete this level's existing designation rows; the loop below re-activates (del=1) those still posted.
+    $query = mysqli_query($GLOBALS["__CIS_MYSQLI"], 'UPDATE web_positions_dlevel SET
     del="0",
+    updated_dt= "'.$a_user_dt.'",
     updated_ip= "'.$a_user_ip.'",
     updated_by= "'.$a_username.'"
     where level_id = "'.$level_id_ref.'" AND del=1');

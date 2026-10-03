@@ -189,7 +189,12 @@ $position_name=addslashes($designation_depart_array[$d_level_desc_temp[0]][$d_le
 
 					 if( $json_string)
 					  $json_string='['. $json_string.' ]';
-				$width_scale=1;
+				if($json_string=='')
+	{
+	echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Organizational Structure</title></head><body style="font-family:Arial,sans-serif;padding:30px;"><h3>Organizational Structure</h3><p>No organization structure has been configured yet. Add levels and reporting lines under Org. Chart Config.</p></body></html>';
+	exit;
+	}
+	$width_scale=1;
 	$height_scale=1;
 	/*if($width_counter>1024)
 	$width_scale=number_format((1024/$width_counter),2);
