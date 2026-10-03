@@ -112,7 +112,6 @@ $rows = mysqli_fetch_array($result);
 $a_username = $rows['member_id'];
 $a_address_email = $rows['address_email'];
 $a_password = $rows['password'];
-echo $a_password;
 $re_password = $rows['reset_password'];
 $user_id=$rows['id'];
 $auth_type=$rows['access_type'];

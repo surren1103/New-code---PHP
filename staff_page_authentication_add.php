@@ -6,6 +6,8 @@ exit;
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once('page_gate.php');
+cis_admin_page_gate(basename(__FILE__)); // deny before the save handler below runs
 
 if($_SERVER['REQUEST_METHOD']=='POST')
 {
@@ -22,14 +24,14 @@ for($i=0;$i<sizeof($menu_id);$i++)
 {
 if($user_row_id[$i]=='')
 {
-$sql_query="INSERT INTO  admin_staff_authentication_tb (staff_id,  menu_id, authentication,  created_dt, created_ip, created_by) VALUES ('$staff_id', '$menu_id[$i]', '$a_auth[$i]', '$a_user_dt', '$a_user_ip', '$a_username') ";
+$sql_query="INSERT INTO  admin_staff_authentication_tb (staff_id,  menu_id, authentication,  created_dt, created_ip, created_by) VALUES ('$staff_id', '$menu_id[$i]', '".($a_auth[$i]==1?1:0)."', '$a_user_dt', '$a_user_ip', '$a_username') ";
 }
 else
 {
 $sql_query='UPDATE  admin_staff_authentication_tb SET
 staff_id= "'.$staff_id.'",
 menu_id= "'.$menu_id[$i].'",
-authentication= "'.$a_auth[$i].'",
+authentication= "'.($a_auth[$i]==1?1:0).'",
 updated_by= "'.$a_username.'",
 updated_ip= "'.$a_user_ip.'",
 updated_dt = "'.$a_user_dt.'"
@@ -124,7 +126,7 @@ insert_log($log_object);
 											   
 ///	$sql_section='SELECT * FROM  staff_profile_tb WHERE del=1 AND (releaving_date ="0000-00-00" OR releaving_date>DATE(NOW())) ORDER BY staff_id ASC';											   
 											   
-	$sql_section='SELECT * FROM  staff_profile_tb WHERE del=1 AND atten_auth!=1 ORDER BY staff_id ASC';
+	$sql_section='SELECT * FROM  staff_profile_tb WHERE del=1 ORDER BY staff_id ASC';
 	$result_section=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_section);
 	 while(($row_section=mysqli_fetch_array($result_section))!=false)
 	 {
@@ -183,11 +185,14 @@ $class_details=' <table class="table table-hover" id="sample_1"  >
                             <tbody>';
 $order_by_search="";
 $category_order_array=array();
-$query2="SELECT id FROM admin_staff_menu_category_tb Where del = 1 ORDER BY category_order ASC" ;
+$category_names=array();
+$last_category_id='';
+$query2="SELECT id, category_name FROM admin_staff_menu_category_tb Where del = 1 ORDER BY category_order ASC" ;
 $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $query2);
 while(($rows = mysqli_fetch_array($result)) != false)
 {
 $category_order_array[] = $rows['id'];
+$category_names[$rows['id']] = $rows['category_name'];
 }
 if(sizeof($category_order_array)>0)
 $order_by_search=" FIELD(category_id,'".implode("','",$category_order_array)."'), ";
@@ -195,11 +200,18 @@ $order_by_search=" FIELD(category_id,'".implode("','",$category_order_array)."')
 $counter=0;
 $check_counter=0;
 
-$sql_main_menu="SELECT DISTINCT(main_menu_name) FROM basic_st_admin_menu_tb WHERE del=1 AND menu_enable=1 AND category_id!=0 AND reg_icon!=0 ORDER BY $order_by_search main_menu_order+0 ASC";
+$sql_main_menu="SELECT DISTINCT(main_menu_name) FROM basic_st_admin_menu_tb WHERE del=1 AND menu_enable=1 AND category_id!=0 ORDER BY $order_by_search main_menu_order+0 ASC";
 $result_main_menu=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_main_menu);
 while(($row_main_menu=mysqli_fetch_array($result_main_menu))!=false)
 {
 $b_main_menu_name=$row_main_menu['main_menu_name'];
+
+$row_category=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT category_id FROM basic_st_admin_menu_tb WHERE main_menu_name='$b_main_menu_name' AND del=1 AND menu_enable=1 AND category_id!=0 LIMIT 1"));
+if($row_category['category_id']!=$last_category_id)
+{
+$last_category_id=$row_category['category_id'];
+$class_details.='<tr><td colspan="5" style="background:#e9eef5; font-weight:bold;">'.htmlspecialchars($category_names[$last_category_id]).'</td></tr>';
+}
 
 $bg_color="";
 if($counter%2==0)

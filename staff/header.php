@@ -21,6 +21,7 @@ $url='dashboard.php';
 
 $title='';
 $authentication_allow=1;
+$allowed_links=array(); // links the logged-in staff may open (filled by the menu loop below)
 // $bs_c_logo_url_path='../img/global_images/'.ADMIN_IMAGE;
 // $c_name=explode(' ',ADMIN_TITLE);
 // $c_name_details='';
@@ -157,6 +158,7 @@ $authentication_allow=0;
 
 if($a_authentication==1)
 {
+$allowed_links[$sub_menu_link]=1;
 
 if($access_details_temp1=='')
 {
@@ -349,16 +351,16 @@ $file_name1="../files/staff_idcard/".strtoupper(strtolower($a_username)).".png";
                         </button>
                         <div class="dropdown-menu dropdown-menu-end pt-0">
                             <h6 class="dropdown-header" style="display:none;">Welcome <?PHP     echo $bs_client_name ?>!</h6>
-                            <a class="dropdown-item" href="profile_update.php"><i class="mdi mdi-account-circle-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Profile</span></a>
+<?PHP if($allowed_links['profile_update.php']){ ?>                            <a class="dropdown-item" href="profile_update.php"><i class="mdi mdi-account-circle-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Profile</span></a><?PHP } ?>
                             <a class="dropdown-item" href="dashboard.php"><i class="mdi mdi-home-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Dashboard</span></a>
-                            <a class="dropdown-item" href="att_report.php"><i class="mdi mdi-newspaper-variant-multiple-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Attendance </span></a>
-                             <a class="dropdown-item" href="att_schedule.php"><i class="mdi mdi-newspaper-variant-multiple-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Schedule </span></a>
-                              <a class="dropdown-item" href="payslip.php"><i class="mdi mdi-newspaper-variant-multiple-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Payslip </span></a>
-                             <a class="dropdown-item" href="circular.php"><i class="mdi mdi-newspaper-variant-multiple-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Circular & MOM </span></a>
+<?PHP if($allowed_links['att_report.php']){ ?>                            <a class="dropdown-item" href="att_report.php"><i class="mdi mdi-newspaper-variant-multiple-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Attendance </span></a><?PHP } ?>
+<?PHP if($allowed_links['att_schedule.php']){ ?>                             <a class="dropdown-item" href="att_schedule.php"><i class="mdi mdi-newspaper-variant-multiple-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Schedule </span></a><?PHP } ?>
+<?PHP if($allowed_links['payslip.php']){ ?>                              <a class="dropdown-item" href="payslip.php"><i class="mdi mdi-newspaper-variant-multiple-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Payslip </span></a><?PHP } ?>
+<?PHP if($allowed_links['circular.php']){ ?>                             <a class="dropdown-item" href="circular.php"><i class="mdi mdi-newspaper-variant-multiple-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Circular & MOM </span></a><?PHP } ?>
                              <div class="dropdown-divider"></div>
                              <a class="dropdown-item" href=""><i class="mdi mdi-file-refresh-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Refresh</span></a>
-                            <a class="dropdown-item" href="account_edit.php"><i class="mdi mdi-account-cog-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Settings</span></a>
-                            <a class="dropdown-item" href="help.php"><i class="mdi mdi-calendar-check-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Help</span></a>
+<?PHP if($allowed_links['account_edit.php']){ ?>                            <a class="dropdown-item" href="account_edit.php"><i class="mdi mdi-account-cog-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Settings</span></a><?PHP } ?>
+<?PHP if($allowed_links['help.php']){ ?>                            <a class="dropdown-item" href="help.php"><i class="mdi mdi-calendar-check-outline text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Help</span></a><?PHP } ?>
                             <a class="dropdown-item" href="logout.php"><i class="mdi mdi-logout text-muted font-size-16 align-middle me-1"></i> <span class="align-middle">Logout</span></a>
                            
                            

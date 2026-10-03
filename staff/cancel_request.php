@@ -5,6 +5,8 @@ header("location:logout");
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/page_gate.php');
+cis_staff_page_gate(basename(__FILE__)); // deny before any POST/write below runs
 include_once('../staff_attendance.php'); 
 $sql_search="SELECT  att_category, id, staff_id FROM staff_profile_tb    WHERE del=1 AND  staff_id='$a_username' AND (releaving_date>DATE(NOW()) OR releaving_date='0000-00-00')"; 
 $result_search=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_search);

@@ -173,7 +173,6 @@ $a_username=strtoupper(strtolower($a_username));
 
 $a_password = ($a_password != '') ? decrypt($a_password) : '';
 $a_password = trim((string)$a_password);
-echo "yes: " . $a_password;
 if($a_password!=NULL && $mypassword_login!=NULL && ($a_username!=NULL || $a_address_email!=NULL) && $myusername_login!=NULL)
 {
 if($a_password==$mypassword_login && (strtolower($a_username)==strtolower($myusername_login) || strtolower($a_address_email)==strtolower($myusername_login)) )

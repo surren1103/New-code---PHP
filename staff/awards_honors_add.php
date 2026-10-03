@@ -5,6 +5,8 @@ header("location:logout");
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/page_gate.php');
+cis_staff_page_gate(basename(__FILE__)); // deny before any POST/write below runs
 $sql_search="SELECT * FROM staff_profile_tb WHERE del=1 AND staff_id='$a_username' ";
 $result_search=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_search);
 $row_search=mysqli_fetch_array($result_search);

@@ -6,6 +6,8 @@ exit;
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once('page_gate.php');
+cis_admin_page_gate(basename(__FILE__)); // deny before the save handler below runs
 
 if($_SERVER['REQUEST_METHOD']=='POST')
 {

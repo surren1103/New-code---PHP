@@ -16,6 +16,8 @@ if (!file_exists($widget_path)) {
     die('Error: widget.php not found at ' . $widget_path);
 }
 include($widget_path);
+require_once(dirname(__FILE__) . '/page_gate.php');
+cis_admin_page_gate(basename(__FILE__)); // deny before any POST/write below runs
 
 // Helper function: represent an empty/unset date the way this table's
 // existing 450+ rows already store one. joined_date, staff_dob,

@@ -5,6 +5,8 @@ header("location:logout");
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/page_gate.php');
+cis_admin_page_gate(basename(__FILE__)); // deny before any POST/write below runs
 include('task_config.php');
 $a_username=$_SESSION['empusername_login'];
 $email_postion_search_str=getMemberCurrent($a_username);

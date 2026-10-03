@@ -6,6 +6,8 @@ exit;
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once('page_gate.php');
+cis_admin_page_gate(basename(__FILE__)); // deny before the save handler below runs
 
 if($_SERVER['REQUEST_METHOD']=='POST')
 {
@@ -22,14 +24,14 @@ for($i=0;$i<sizeof($menu_id);$i++)
 {
 if($user_row_id[$i]=='')
 {
-$sql_query="INSERT INTO  admin_staff_authentication_tb (staff_id,  menu_id, authentication,  created_dt, created_ip, created_by) VALUES ('$staff_id', '$menu_id[$i]', '$a_auth[$i]', '$a_user_dt', '$a_user_ip', '$a_username') ";
+$sql_query="INSERT INTO  admin_staff_authentication_tb (staff_id,  menu_id, authentication,  created_dt, created_ip, created_by) VALUES ('$staff_id', '$menu_id[$i]', '".($a_auth[$i]==1?1:0)."', '$a_user_dt', '$a_user_ip', '$a_username') ";
 }
 else
 {
 $sql_query='UPDATE  admin_staff_authentication_tb SET
 staff_id= "'.$staff_id.'",
 menu_id= "'.$menu_id[$i].'",
-authentication= "'.$a_auth[$i].'",
+authentication= "'.($a_auth[$i]==1?1:0).'",
 updated_by= "'.$a_username.'",
 updated_ip= "'.$a_user_ip.'",
 updated_dt = "'.$a_user_dt.'"

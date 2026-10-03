@@ -6,6 +6,8 @@ if(empty($_SESSION['empusername_login'])){
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/page_gate.php');
+cis_admin_page_gate(basename(__FILE__)); // deny before any POST/write below runs
 
 $report='';
 

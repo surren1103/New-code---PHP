@@ -69,3 +69,14 @@ phase*.txt
 **/simple_sms.php
 browser_test.php
 firebase_test.php
+
+# --- security cleanup (final build) -----------------------------------------
+# phpinfo() pages print the process environment (DB_PASSWORD, APP_ENCRYPTION_KEY)
+# without authentication. Jenkins stage output (reports/) is generated into the
+# workspace and must not be baked into the image. "*.bak*" / "*.backup*" also
+# catch variants such as .bak.2 and .bak2 that "*.bak" and "*.backup_*" miss.
+phpinfo*.php
+**/phpinfo*.php
+reports/
+**/*.bak*
+**/*.backup*

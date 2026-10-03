@@ -8,6 +8,8 @@ if(!isset($_SESSION['empusername_login']) || !$_SESSION['empusername_login']){
 header("location:logout");
 exit;
 }
+require_once(dirname(__FILE__) . '/page_gate.php');
+cis_admin_page_gate(basename(__FILE__)); // deny before any POST/write below runs
 
 
 
