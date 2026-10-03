@@ -16,6 +16,12 @@ try {
     die("cannot connect to server: " . $e->getMessage());
 }
 mysqli_select_db($GLOBALS["__CIS_MYSQLI"], $db_name)or die("cannot select DB");
+// Legacy pages insert '' into int/date columns and omit NOT NULL columns without
+// defaults (written for XAMPP's lenient sql_mode). Drop strict mode for this
+// connection only; set DB_STRICT_MODE=1 to keep the server's strict mode.
+if (getenv('DB_STRICT_MODE') !== '1') {
+    mysqli_query($GLOBALS["__CIS_MYSQLI"], "SET SESSION sql_mode = REPLACE(REPLACE(@@SESSION.sql_mode, 'STRICT_TRANS_TABLES', ''), 'STRICT_ALL_TABLES', '')");
+}
 
 
 $query_time_zone="SELECT * FROM basic_setup_tb Where del = 1" ;

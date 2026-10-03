@@ -374,6 +374,7 @@ if(!function_exists('callPrintHeader'))
 {
 function callPrintHeader($header_content, $pArr, $htype='large', $type='print')
 {
+if(!is_array($pArr)) $pArr=array(); // callers pass '' - PHP 8 throws TypeError on ''['key']
 $sql_c_academic='SELECT * FROM basic_banner_tb WHERE del=1 AND id=1';
 $result_c_academic=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_c_academic);
 $row_c_academic=mysqli_fetch_array($result_c_academic);
