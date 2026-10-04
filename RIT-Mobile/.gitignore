@@ -1,0 +1,20 @@
+# secrets and local artefacts - never commit
+key.properties
+*.jks
+*.keystore
+**/android/key.properties
+**/android/local.properties
+emu.log
+build/
+.dart_tool/
+.flutter-plugins*
+.packages
+*.iml
+dist/
+local-test/
+.env
+.env.*
+*.pem
+*.key
+*.sql
+*.dump

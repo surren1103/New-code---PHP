@@ -1,0 +1,5 @@
+# Copy to key.properties (git-ignored) and fill in the REAL values. Never commit key.properties or the keystore.
+storeFile=C:/secure/path/rit-staff-upload.jks
+storePassword=<set-at-keystore-creation>
+keyAlias=<alias>
+keyPassword=<set-at-keystore-creation>

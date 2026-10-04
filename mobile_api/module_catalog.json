@@ -1,0 +1,2766 @@
+{
+ "staff": {
+  "dashboard.php": {
+   "native": "home",
+   "cls": "A",
+   "reason": "Replaced by the app Home screen: greeting, leave balance, latest announcements, shortcuts."
+  },
+  "profile_update.php": {
+   "native": "profile",
+   "cls": "A",
+   "reason": "Own profile summary (name, designation, department, email, mobile). No pay/bank/identity data."
+  },
+  "publication_add.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Data entry with file upload; heavy form, not suited to the mobile app."
+  },
+  "publication_edit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Data entry with file upload; heavy form, not suited to the mobile app."
+  },
+  "seminar_workshop_add.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Data-entry/edit form: needs a dedicated mobile write API reusing the web validation; not built."
+  },
+  "seminar_workshop_edit.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Data-entry/edit form (soft-deletes records): needs a dedicated mobile write API reusing the web validation; not built."
+  },
+  "awards_honors_add.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Data-entry/edit form: needs a dedicated mobile write API reusing the web validation; not built."
+  },
+  "awards_honors_edit.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Data-entry/edit form (soft-deletes records): needs a dedicated mobile write API reusing the web validation; not built."
+  },
+  "membership_add.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Data-entry/edit form: needs a dedicated mobile write API reusing the web validation; not built."
+  },
+  "membership_edit.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Data-entry/edit form (soft-deletes records): needs a dedicated mobile write API reusing the web validation; not built."
+  },
+  "biographic.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Data-entry/edit form: needs a dedicated mobile write API reusing the web validation; not built."
+  },
+  "account_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "time_table.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/dashboard (Lecture Class): a mobile read API would be required; not built in this release."
+  },
+  "task_subject.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/dashboard (Lecture Class): a mobile read API would be required; not built in this release."
+  },
+  "att_report.php": {
+   "native": "attendance",
+   "cls": "A",
+   "reason": "Own attendance for a payroll period using the web calendar logic and totals."
+  },
+  "att_schedule.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Data-entry/edit form (soft-deletes records): needs a dedicated mobile write API reusing the web validation; not built."
+  },
+  "payslip.php": {
+   "native": "payslip",
+   "cls": "A",
+   "reason": "List of own completed salary months only; viewing/downloading a payslip stays on the web (no amounts in the API)."
+  },
+  "dashboard_library.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/dashboard (Library): a mobile read API would be required; not built in this release."
+  },
+  "resources_report.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/dashboard (Library): a mobile read API would be required; not built in this release."
+  },
+  "staff_book_history.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/dashboard (Library): a mobile read API would be required; not built in this release."
+  },
+  "circular.php": {
+   "native": "circulars",
+   "cls": "A",
+   "reason": "List of current general circulars with read flag; full text/attachment on the web."
+  },
+  "staff_defaulter_approve.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "attendance_report_ug.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "staff_leave_approve.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "stu_defaulter_approval.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "dashboard_student.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "stu_leave_approval.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "leave_request.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Produces a printed/PDF/Excel document layout; better on a desktop/browser."
+  },
+  "defaulter_request.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Produces a printed/PDF/Excel document layout; better on a desktop/browser."
+  },
+  "permission_request.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Produces a printed/PDF/Excel document layout; better on a desktop/browser."
+  },
+  "cancel_request.php": {
+   "native": "leave",
+   "cls": "A",
+   "reason": "Read-only \"My requests\" (pre-leave, post-leave, permission) + leave balance. Cancel/apply stay on the web."
+  },
+  "minutes_meeting.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/dashboard (Planning): a mobile read API would be required; not built in this release."
+  },
+  "task.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Data-entry/edit form: needs a dedicated mobile write API reusing the web validation; not built."
+  },
+  "task_assigned.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Produces a printed/PDF/Excel document layout; better on a desktop/browser."
+  },
+  "task_activity.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Produces a printed/PDF/Excel document layout; better on a desktop/browser."
+  },
+  "term_exam_schedule_stf.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Data-entry/edit form (soft-deletes records): needs a dedicated mobile write API reusing the web validation; not built."
+  },
+  "term_exam_pev_schedule_stf.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/dashboard (Exam): a mobile read API would be required; not built in this release."
+  },
+  "term_mark_entry.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Data-entry/edit form (soft-deletes records): needs a dedicated mobile write API reusing the web validation; not built."
+  },
+  "term_mark_entry_approval.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "affidavit_DCI.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/dashboard (Affidavit): a mobile read API would be required; not built in this release."
+  },
+  "affidavit_TNMGRMU.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/dashboard (Affidavit): a mobile read API would be required; not built in this release."
+  },
+  "help.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  }
+ },
+ "admin": {
+  "alumni_id_card.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "transport_fee_config.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "transport_stopping_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "product_po_amount.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "product_po_amount_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "product_po_indi_amount_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "product_po_approve.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "product_po_approve_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "product_po_indi_approve_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "staff_attendance_report1.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "subject_batch.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "inventory_receipt.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "staff_lpa_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "inventory_mrequest.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "absent_sms.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "inventory_mreceived.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "ext_attendance_add.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "issue_received_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "ext_attendance_edit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "casual_leave.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "inventory_category.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "inventory_product.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "inventory_transaction_setup.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "inventory_unit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "inventory_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "st_time_sheet.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "inventory_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "staff_atime_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "st_task_allocation_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "inventory_product_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "inventory_remainder.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "inventory_audit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "staff_special_calendar.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "task_reporting_edit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "task_reporting_add.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "staff_llp.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "st_activity_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "st_assign_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "st_monthly_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "st_task_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "st_task_history.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "st_completed_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "dashboard.php": {
+   "native": "overview",
+   "cls": "A",
+   "reason": "Counts: active staff, staff by category, active announcements, pending request counts."
+  },
+  "dashboard_student.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_strength_overall.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_community_strength.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "log_dashboard.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "dashboard_v5.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_profile_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_profile_temp_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_profile_edit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "student_profile_temp_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_profile_temp_affidavit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "student_academic.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "student_attachments.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_attachments_view.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "student_attachments_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "student_id_card.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "student_photo_empty.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "student_photo_upload.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "student_promote.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_profile_export.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_address.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "alumni_registration.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "alumni_profile_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "alumni_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "colage_generate.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "colage_image.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "fee_dashboard_v2.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "resume_temp.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "hostel_attendance_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "fee_report_dashboard_v1.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "student_fee_slip_new.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_fee_add_new.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "staff_affidavit_dci.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_fee_delete.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "staff_affidavit_TNMGRMU.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "staff_attach_print.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_fee_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "fee_delete_request.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "fee_delete_approve.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "fee_delete_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "fee_bank_config.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "fee_type_config.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "fee_label_config.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "fee_name_config.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "fee_fine_config.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "fee_scholarship_received.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "dme_fee_approve.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "acmec_fee_scholarship.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_acmec_config.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "fee_pending_sms.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "fee_pending_sms_v1.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "subject_dashboard.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "subject_setup.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "subject_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "exam_subject_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "subject_unit_setup_v2.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "period_setup.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "machine_room_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "machine_room_edit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "class_time_table.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "class_time_table_v3.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "tt_config.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "tt_config_v3.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "staff_time_table.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "timetable_class_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "subject_schedule.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "subject_schedule_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "internship_schedule.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "batch_color_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "feedback_config.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "feedback_config_pg.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "feedback_dashboard.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "feedback_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "feedback_topic.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "feedback_report_pg.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "subject_timing.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "subject_handle.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "staff_period_completed.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "department_period_completed.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "subject_handle1.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_portfolio_dashboard.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_portfolia_individual_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_bio_att.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "academic_calendar.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "holiday_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "absent_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "stu_leave_approval.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "student_leave_approval.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "stu_permission_approval.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "stu_defaulter_approval.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_lpd_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "stu_leave_approval_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_mattendance.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "attendance_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "attendance_report_quartely_v1.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "resume_telephonic.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "profile_request.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "exam_name_config.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "tv_aevent_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "pg_attendance_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "technical_schedule.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "profile_approve.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "hr_interview.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "pg_holiday_roster_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "pg_holiday_roster_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "pg_mattendance.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "pg_attendance_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "pg_attendance_punch.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "pg_attendance_punch_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "staff_incharge_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "term_report_statement.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "attendance_ug_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "intern_att_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "intern_holiday_roster_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "intern_holiday_roster_add.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "intern_mattendance.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "istudent_att_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "istudent_att_card.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "punch_entry.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "pg_stipend_setup.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "pg_stipend_salary.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "pg_stipend_cheque.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "pg_stipend_generate.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "stipend_generate_payroll.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "stipend_payroll_att_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "stipend_amount_setup.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "stipend_deduction_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "stipend_salary_statement.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "stipend_payroll_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "stipend_payroll_individual_report1.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "stipend_payroll_individual_report3.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "stipend_payroll_close.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "exam_dashboard.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "term_exam_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "term_exam_schedule.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "term_exam_nodue.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "term_exam_sch_print.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "term_exam_Inviliga_sch_print.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "exam_batch.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "term_mark_sheet.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "term_exam_examiners.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "term_exam_att_certificate.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "term_examiner_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "camp_activity_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "camp_activity_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "camp_activity_type.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "term_mark_entry.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "term_attendance_entry.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "term_attendance_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "term_marks_upload.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "term_sheets_upload.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "term_sheets_status.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "term_mark_sheet_status.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "term_mark_sheet_received.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "term_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "term_report_analysis_v1.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "exam_term_report_analysis.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "term_progress_card.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "exam_sms.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "promotion_student.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "promotion_config.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "omr_style_config.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "elearn_dashboard.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "elearn_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "elearn_setup.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "job_dashboard.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "jobs_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "jobs_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "jobs_approve.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "jobs_filter.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "interview_plan.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "interview_plan_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "resume_confirm.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "resume_screening.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "create_test.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "create_question.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "written_evaluation.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "written_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "offer_letter.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "offer_accept.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "staff_dashboard.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "staff_profile_add.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Data-entry/edit form: needs a dedicated mobile write API reusing the web validation; not built."
+  },
+  "staff_profile_edit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Data entry with file upload; heavy form, not suited to the mobile app."
+  },
+  "staff_appoint_order.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "staff_profile_import.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Produces a printed/PDF/Excel document layout; better on a desktop/browser."
+  },
+  "staff_salary_note.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "staff_designation_edit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Data entry with file upload; heavy form, not suited to the mobile app."
+  },
+  "staff_profile_export.php": {
+   "native": "staff_directory",
+   "cls": "A",
+   "reason": "Read-only staff directory (no contact, pay, bank or identity data)."
+  },
+  "staff_id_card.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "staff_photo_empty.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "staff_photo_upload.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "org_chart_config.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "org_structure.php": {
+   "native": "org_chart",
+   "cls": "A",
+   "reason": "Organization chart (lazy tree, search, people)."
+  },
+  "staff_password.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "staff_password_edit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "staff_transport.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Data-entry/edit form: needs a dedicated mobile write API reusing the web validation; not built."
+  },
+  "staff_attachment_category.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "staff_attachment_scategory.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "staff_attachment_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "staff_attachments.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Data-entry/edit form: needs a dedicated mobile write API reusing the web validation; not built."
+  },
+  "staff_rental_hostel.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Data-entry/edit form (soft-deletes records): needs a dedicated mobile write API reusing the web validation; not built."
+  },
+  "staff_photos.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Produces a printed/PDF/Excel document layout; better on a desktop/browser."
+  },
+  "staff_help.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "inspection_config.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "inspection_details.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "staff_attendance_sign_with_photo.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "inspection_attn_certificate.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "inspection_name.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "staff_aicte_report.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "staff_tnmgr_report.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "staff_affidavit_aicte.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "staff_affidavit_annauniv.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "staff_publication_report.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "tnmgrmu_staff_publication_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "staff_transport_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "staff_machine_password.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "staff_mpassword_reset.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "staff_daily_attendance.php": {
+   "native": "daily_attendance",
+   "cls": "A",
+   "reason": "Read-only daily attendance by date/type (punch-based status)."
+  },
+  "biomertic_att.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "staff_calendar_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "staff_calendar_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "staff_leave_acknowledge.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "staff_leave_approve.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "staff_permission_approve.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "staff_defaulter_approve.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "staff_lpd_report.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "staff_holiday_roster.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "staff_compensation.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "staff_attendance_report.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "teaching_staff_att_report.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "staff_yearly_report.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "individual_calendar.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "clear_icache.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "staff_att_chart.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "staff_att_chart_modified.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "staff_att_chart_combine.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "staff_academic_calendar.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "staff_att_time.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "staff_att_time_report.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "staff_cl_el.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "staff_att_transport.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "staff_att_report.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "available_leave.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "payroll_dashboard.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "staff_payroll_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "staff_pfesi_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "staff_salary_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "staff_salary_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "salary_advance_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "salary_advance_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "salary_arrear_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "salary_arrear_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "staff_deduction_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "staff_lop_deduction.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "staff_tds_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "staff_professional_tax.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "staff_cheque_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "security_deposit_deduction_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "security_deposit_deduction_close.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "payroll_modified_lop.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "generate_payroll.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "payroll_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "salary_statement.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "salary_summary.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "payroll_individual_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Produces a printed/PDF/Excel document layout; better on a desktop/browser."
+  },
+  "payroll_group_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "payroll_individual_report3.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Produces a printed/PDF/Excel document layout; better on a desktop/browser."
+  },
+  "payroll_individual_report1.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "payroll_individual_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "staff_tax_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "payroll_monthly_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "payroll_close.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision."
+  },
+  "dashboard_library.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "library_attendance.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "library_att_entry.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "lib_attendance_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "library_entry_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "library_book_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "library_book_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "library_book_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "library_book_cate.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "supplier_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "supplier_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "resources_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "resource_transfer.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "library_transaction1.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "library_transaction.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "transaction_setup.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "transaction_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "resources_barcode.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "block_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "room_setup_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "room_setup_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "room_rental_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "transport_add.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Data entry with file upload; heavy form, not suited to the mobile app."
+  },
+  "transport_edit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Data entry with file upload; heavy form, not suited to the mobile app."
+  },
+  "student_hostel.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_transport.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "hostel_pass_approval.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "hostel_student_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "hostel_att_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "circular_add.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Data entry with file upload; heavy form, not suited to the mobile app."
+  },
+  "circular_edit_staff.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Data entry with file upload; heavy form, not suited to the mobile app."
+  },
+  "circular_approve.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
+  },
+  "circular_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "circular_print_student.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "circular_print_staff.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+  },
+  "circular_print_department.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "student_activities_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_activities_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "staff_activities_add.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "staff_activities_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "courier_add.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "courier_edit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "courier_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "incident_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "incident_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "incident_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "events_group_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "create_crequest.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "certificate_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "certificate_receipt_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "certificate_receipt_edit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "certificate_receipt_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "certificate_generate.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "certificate_approve.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "tc_details.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "tc_approve_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "tc_approve_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "tc_generate.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_internship.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "internship_generate.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "aaadar_implant.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "aaadar_laser.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "a_graduation_screen.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "a_graduation_screen_v1.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_internship_photo.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "committee_dashboard.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "st_task_dashboard.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "tv_academic_event.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "tv_academic_print.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "approve_event.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "st_task_allocation_approved.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "st_task_allocation_approved_v2.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "approve_reschedule_event_v1.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "task_budget_approved.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "task_document.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "approve_event_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "task_manage_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "event_committee_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "event_committee_member.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "event_committee_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "event_committee_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "event_committee_designation.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "committee_event_type.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "t_client_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "t_client_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "task_category_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "task_time_sheet_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "task_miscellaneous_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "task_colour_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "task_type_setup.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "task_wtype_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "task_participator_setup.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "task_budget_expenses.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "task_event_organization.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "task_document_type.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "notification_cron.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "hrms_announcement_add.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Data entry with file upload; heavy form, not suited to the mobile app."
+  },
+  "hrms_announcement_edit.php": {
+   "native": "announcements",
+   "cls": "A",
+   "reason": "Read-only list of active announcements (authoring/publishing stays on the web)."
+  },
+  "staff_attendance_notification.php": {
+   "native": null,
+   "cls": "C",
+   "reason": "Data-entry/edit form: needs a dedicated mobile write API reusing the web validation; not built."
+  },
+  "slider_widget.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "slider_widget_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "att_menu.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "att_menu_access.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "att_instruction.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_machine_password.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "student_mpassword_reset.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "machine_access.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "m_att_statement.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "announcement_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "announcement_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "m_recepit_setup.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "tv_dashboard_access.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "tv_slider_access.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "tv_photo_gallery.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "tv_video_gallery.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "tv_api_gallery.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "tv_youtube_gallery.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "tv_live_video.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "tv_slider_config.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "tv_slider_widget.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "tv_print_style.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "home_slider_widget_edit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "web_aboutus_v1.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "web_academic_v1.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "web_departments_v1.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "web_facilities_v1.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "journal_info.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "web_journal_v1.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "journal_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "web_aaadar_v1.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "web_iqac_v1.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "events_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "events_edit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "festival_event_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "festival_event_edit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "event_category.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "web_research_v1.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "web_research_news_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "web_research_news_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "photos_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "photos_edit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "staff_web_display_order_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "web_out_reach_v1.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "website_doc_upload.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "web_lms_v1.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_sms.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "staff_sms.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "group_sms.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "group_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "group_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "general_sms.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "sms_template_add.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "parent_meeting_sms.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "sms_template_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "student_sms_history.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "dashboard_patient.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "patient_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "symptoms_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  },
+  "account_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "account_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "otp_account_reset.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "change_password.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "access.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "authentication_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "department_authentication.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "department_authentication_edit.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "committee_access.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "log_details.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "Produces a printed/PDF/Excel document layout; better on a desktop/browser."
+  },
+  "department_authentication_v1.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "att_log_details.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "staff_authentication_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "staff_page_authentication_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "staff_special_day_override.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "academic.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "course_add.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "course_edit.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "master_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "staff_dept_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "staff_dept_order.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "staff_profile_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "staff_edu_allied.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "dashboard_access.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "approval_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "subject_master.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "sms_approval_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "hospital_sms_approval.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "task_sms_approval.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "print_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "print_style.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "lession_plan_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "salary_signature.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "payroll_cron_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "sms_cron_setup.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+  },
+  "naac_quan.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "naac_quan_report.php": {
+   "native": null,
+   "cls": "D",
+   "reason": "The menu row points to a page that does not exist in this codebase (nothing to implement)."
+  },
+  "naac_quan_detailed_report.php": {
+   "native": null,
+   "cls": "G",
+   "reason": "Disabled in this deployment (menu not enabled or its category disabled); needs a decision before any mobile work."
+  }
+ }
+}

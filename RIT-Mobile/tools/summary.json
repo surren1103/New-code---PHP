@@ -1,0 +1,25 @@
+{
+ "staff_total": 42,
+ "staff_counts": {
+  "A": 6,
+  "D": 7,
+  "C": 23,
+  "G": 6
+ },
+ "admin_total": 521,
+ "admin_live": 136,
+ "admin_counts": {
+  "G": 318,
+  "D": 170,
+  "A": 5,
+  "C": 28
+ },
+ "admin_live_counts": {
+  "A": 5,
+  "C": 28,
+  "D": 16,
+  "G": 87
+ },
+ "admin_unique_pages": 511,
+ "admin_missing_pages": 158
+}
