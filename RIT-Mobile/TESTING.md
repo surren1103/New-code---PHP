@@ -6,12 +6,14 @@ STATUS: PRE-PRODUCTION. Everything below ran against a local copy of the HRMS (d
 | Check | Result |
 |---|---|
 | `flutter analyze` rit_core / rit_staff / rit_admin | PASS (no issues) |
-| `flutter test` rit_core | PASS, 135 tests (unit + widget, incl. small-screen/keyboard layouts) |
+| `flutter test` rit_core | PASS, 190 tests (unit + widget, incl. small-screen/keyboard layouts; 38 are Pre-Leave) |
 | `flutter test` rit_staff / rit_admin | PASS, 1 smoke test each (production configuration, login screen) |
 | API authorization matrix (13 endpoints x 5 accounts + POST 405 + leak checks) | PASS, 95 checks, 0 failed |
 | Relieved staff / deleted admin session after sign-in (4 and 3 endpoints) | PASS (401 everywhere; data restored) |
 | Malformed input (array params, huge page, bad enums) | PASS (4xx or empty page, never 500) |
 | Release build with `--dart-define=RIT_ORIGIN=...` | PASS (override ignored; production host only) |
+| Pre-Leave phases A-E (shared library, web security/regression, mobile API, real Flutter client, web-vs-mobile equivalence) | PASS (see `STAFF_NATIVE_WRITE_FEATURES.md`; scripts in `local-test/`) |
+| `flutter test` rit_core | PASS, 190 tests (152 + 38 Pre-Leave) |
 | Attendance API vs web `att_report.php` | PASS, 31/31 days, identical totals (staff 10024, 10081, 40065) |
 | Leave API vs web dashboard | PASS (balance 11, on-duty 5, pending request) |
 | Emulator, local TLS on the production hostname: staff `flow` (sign-in, every native module, logout, restart keeps session) | PASS |

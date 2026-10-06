@@ -55,12 +55,17 @@ class ApiClient {
     }
   }
 
-  Future<http.Response> _send(String method, Uri uri, {Map<String, String>? form}) async {
+  Future<http.Response> _send(String method, Uri uri, {Map<String, String>? form, String? jsonBody, Map<String, String>? extraHeaders}) async {
     try {
       final req = http.Request(method, uri)
         ..followRedirects = false
         ..headers.addAll(_headers(form: form != null));
+      if (extraHeaders != null) req.headers.addAll(extraHeaders);
       if (form != null) req.bodyFields = form;
+      if (jsonBody != null) {
+        req.headers['Content-Type'] = 'application/json';
+        req.body = jsonBody;
+      }
       final streamed = await _http.send(req).timeout(timeout);
       final res = await http.Response.fromStream(streamed).timeout(timeout);
       await _captureCookie(res);
@@ -79,20 +84,62 @@ class ApiClient {
   ApiException _statusError(http.Response r) {
     final code = r.statusCode;
     if (code == 401) return ApiException(ApiErrorKind.unauthenticated, 'Unauthenticated', statusCode: code);
-    if (code == 403) return ApiException(ApiErrorKind.forbidden, 'Forbidden', statusCode: code);
+    if (code == 403) return ApiException(ApiErrorKind.forbidden, 'Forbidden', statusCode: code, code: _errorCode(r));
     if (code == 404) return ApiException(ApiErrorKind.notFound, 'Not found', statusCode: code);
-    if (code == 429) return ApiException(ApiErrorKind.rateLimited, 'Rate limited', statusCode: code);
+    String? errCode;
+    String? errMsg;
+    final errFields = <String, String>{};
+    try {
+      final j = jsonDecode(r.body);
+      final e = j is Map ? j['error'] : null;
+      if (e is Map) {
+        if (e['message'] is String) errMsg = e['message'] as String;
+        if (e['code'] is String) errCode = e['code'] as String;
+        final f = e['fields'];
+        if (f is Map) f.forEach((k, v) => errFields['$k'] = '$v');
+      }
+    } catch (_) {}
+    if (code == 429) return ApiException(ApiErrorKind.rateLimited, errMsg ?? 'Rate limited', statusCode: code, code: errCode);
     if (code == 400 || code == 409 || code == 422) {
-      var msg = 'The request was not accepted.';
-      try {
-        final j = jsonDecode(r.body);
-        final e = j is Map ? j['error'] : null;
-        if (e is Map && e['message'] is String) msg = e['message'] as String;
-      } catch (_) {}
-      return ApiException(ApiErrorKind.validation, msg, statusCode: code);
+      return ApiException(ApiErrorKind.validation, errMsg ?? 'The request was not accepted.', statusCode: code, code: errCode, fields: errFields);
     }
     if (code >= 500) return ApiException(ApiErrorKind.server, 'Server error', statusCode: code);
     return ApiException(ApiErrorKind.unknown, 'Unexpected response', statusCode: code);
+  }
+
+  static String? _errorCode(http.Response r) {
+    try {
+      final j = jsonDecode(r.body);
+      final e = j is Map ? j['error'] : null;
+      return e is Map && e['code'] is String ? e['code'] as String : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// POST one JSON body to a write endpoint under /mobile_api/. A fresh session-bound CSRF token is fetched first and sent in
+  /// the X-CSRF-Token header. Never retried automatically (a write must not be repeated by accident); if the server says the
+  /// token is stale the token is refreshed once. The body is not logged anywhere.
+  Future<Object?> postJson(String path, Map<String, Object?> body) async {
+    final uri = Uri.parse('${config.apiBase}$path');
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final tokenJson = await getJson('csrf.php', retries: 0);
+      final token = tokenJson is Map ? tokenJson['csrf_token'] : null;
+      if (token is! String || token.isEmpty) throw ApiException(ApiErrorKind.malformed, 'Invalid security token');
+      final r = await _send('POST', uri, jsonBody: jsonEncode(body), extraHeaders: {'X-CSRF-Token': token});
+      if (r.statusCode == 401) {
+        await _dropSession();
+        onSessionExpired?.call();
+      }
+      if (r.statusCode == 403 && _errorCode(r) == 'csrf_failed' && attempt == 0) continue;
+      if (r.statusCode < 200 || r.statusCode >= 300) throw _statusError(r);
+      try {
+        return jsonDecode(r.body);
+      } on FormatException {
+        throw ApiException(ApiErrorKind.malformed, 'Invalid JSON', statusCode: r.statusCode);
+      }
+    }
+    throw ApiException(ApiErrorKind.forbidden, 'Forbidden', statusCode: 403, code: 'csrf_failed');
   }
 
   /// GET one JSON endpoint under /mobile_api/. [retries] only applies to transient failures.

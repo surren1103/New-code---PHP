@@ -29,6 +29,7 @@ class _RitAppState extends State<RitApp> {
   late final ApiClient api = widget.client ?? ApiClient(config: widget.config, store: widget.store ?? SecureSessionStore(widget.config.role.name));
   late final AuthController auth = AuthController(api);
   final ScopeHolder holder = ScopeHolder();
+  final GlobalKey<NavigatorState> _nav = GlobalKey<NavigatorState>();
   AuthStatus? _last;
 
   @override
@@ -46,6 +47,8 @@ class _RitAppState extends State<RitApp> {
       holder.open(AppScope(config: widget.config, api: api));
     } else if (auth.status == AuthStatus.signedOut) {
       holder.close();
+      // Leave any module screen that is open (e.g. after the session expired) so the sign-in screen is what the user sees.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _nav.currentState?.popUntil((r) => r.isFirst));
     }
   }
 
@@ -69,6 +72,7 @@ class _RitAppState extends State<RitApp> {
         title: widget.config.appName,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
+        navigatorKey: _nav,
         home: const _Gate(),
       ),
     );

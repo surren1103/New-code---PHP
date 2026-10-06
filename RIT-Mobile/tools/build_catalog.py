@@ -23,6 +23,8 @@ STAFF_NATIVE = {
     'att_report.php': ('attendance', 'Own attendance for a payroll period using the web calendar logic and totals.'),
     'cancel_request.php': ('leave', 'Read-only "My requests" (pre-leave, post-leave, permission) + leave balance. Cancel/apply stay on the web.'),
     'payslip.php': ('payslip', 'List of own completed salary months only; viewing/downloading a payslip stays on the web (no amounts in the API).'),
+    'account_edit.php': ('pin_change', 'Native Change PIN: current PIN, new PIN, confirmation. Server rules are shared with the web page (staff_pin_lib.php); the user signs in again afterwards.'),
+    'leave_request.php': ('pre_leave', 'Native Pre-Leave request: six steps (type, when, reason, server review, confirm, result). The leave type of every date is decided by the server (staff_leave_lib.php, shared with the web page).'),
     'circular.php': ('circulars', 'List of current general circulars with read flag; full text/attachment on the web.'),
 }
 ADMIN_NATIVE = {

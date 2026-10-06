@@ -14,6 +14,11 @@ All endpoints live in `mobile_api/` (untracked, NOT deployed to production). All
 | Announcements | Both | HRMS announcements table (scheduled) | `announcements.php` | GET | session | admin: `hrms_announcement_edit.php`; staff: any | Implemented |
 | Organization chart | Both | `org_structure.php` / `orgchart.php` | `orgchart.php` (`?parent=`, `?members=&page=`, `?q=`, `?issues=1`) | GET | session | admin: `org_structure.php`; `?issues=1` admin only; staff never receive `staff_id` | Implemented (staff exposure = business decision G) |
 | Member photo | Both | - | `photo.php` | GET | session | same as org chart | Implemented |
+| CSRF token | Staff, Admin | - | `csrf.php` | GET | session | signed in | Implemented |
+| Change PIN | Staff | `staff/account_edit.php` | `pin_change.php` (shared `staff_pin_lib.php`) | POST | session + CSRF header | `account_edit.php`; 5 wrong attempts / 15 min | Implemented, local tests only |
+| Pre-Leave options | Staff | `staff/leave_request.php` | `pre_leave_options.php` | GET | session | `leave_request.php` | Implemented, local tests only |
+| Pre-Leave review | Staff | `staff/leave_request_more.php` (flag 1) | `pre_leave_preview.php` (shared `staff_leave_lib.php`) | POST (read only) | session + CSRF header | `leave_request.php`; 60 previews/session/hour | Implemented, local tests only |
+| Pre-Leave submit | Staff | `staff/leave_request_more.php` (flag 2) | `pre_leave_submit.php` (shared `staff_leave_lib.php`) | POST | session + CSRF header + single-use preview token | `leave_request.php`; 10 submits/staff/hour | Implemented, local tests only |
 | My profile | Staff | `staff/profile_update.php` | `staff_profile.php` | GET | session | `profile_update.php` | Implemented (no salary, bank, PAN, Aadhaar, PIN, address) |
 | My attendance | Staff | `staff/att_report.php`, lib `staff_attendance.php` | `staff_attendance.php` (`m1`,`m2`, max 62 days) | GET | session | `att_report.php` | Implemented; verified identical to web (staff 10024, 10081, 40065) |
 | Leave | Staff | `staff/cancel_request.php`, `leave_request.php`, `defaulter_request.php`, `permission_request.php` | `staff_leave.php` | GET | session | any of those four rights | Implemented, read-only (balance + last 60 days of requests); applying/cancelling stays on web |
@@ -28,10 +33,10 @@ All endpoints live in `mobile_api/` (untracked, NOT deployed to production). All
 
 | Class | Meaning | Staff (42) | Admin (521; 136 live) |
 |---|---|---|---|
-| A | Implemented natively | 6 | 5 |
+| A | Implemented natively | 8 (Pin Change and Pre-Leave added) | 5 |
 | B | API exists, screen needed | 0 | 0 |
 | C | Needs a new mobile API (not built, listed in `API_REQUIREMENTS.md`) | 23 | 28 (all 521 rows; 28 live) |
-| D | Not suitable for mobile (print/PDF, file page missing, upload-heavy) | 7 (incl. Pre-/Post-Leave Request: forms that print a receipt) | 170 (16 live; 158 point to files that do not exist) |
-| G | Business decision or intentionally excluded (payroll, approvals, masters/config, accounts, disabled) | 6 | 318 (87 live) |
+| D | Not suitable for mobile (print/PDF, file page missing, upload-heavy) | 6 (incl. Post-Leave Request: form that prints a receipt) | 170 (16 live; 158 point to files that do not exist) |
+| G | Business decision or intentionally excluded (payroll, approvals, masters/config, accounts, disabled) | 5 | 318 (87 live) |
 
 Per-row reasons: `STAFF_MENU_AUDIT.md`, `ADMIN_MENU_AUDIT.md`.

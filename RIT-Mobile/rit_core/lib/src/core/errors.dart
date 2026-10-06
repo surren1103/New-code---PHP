@@ -16,10 +16,14 @@ enum ApiErrorKind {
 }
 
 class ApiException implements Exception {
-  ApiException(this.kind, this.message, {this.statusCode});
+  ApiException(this.kind, this.message, {this.statusCode, this.code, this.fields = const {}});
   final ApiErrorKind kind;
   final String message;
   final int? statusCode;
+
+  /// Server error code (e.g. `incorrect_pin`, `validation_error`) and per-field messages from a rejected write.
+  final String? code;
+  final Map<String, String> fields;
 
   bool get isAuthFailure => kind == ApiErrorKind.unauthenticated;
   bool get isRetryable =>
@@ -39,7 +43,7 @@ class ApiException implements Exception {
       case ApiErrorKind.notFound:
         return 'The requested information was not found.';
       case ApiErrorKind.rateLimited:
-        return 'Too many requests. Please wait a moment and try again.';
+        return message == 'Rate limited' ? 'Too many requests. Please wait a moment and try again.' : message;
       case ApiErrorKind.server:
         return 'The server is unavailable right now. Please try again later.';
       case ApiErrorKind.malformed:

@@ -3,12 +3,12 @@
 Map<String, dynamic> mod(String title, String? page, String? native, {String cls = 'A', String? reason}) =>
     {'menu_id': page == null ? null : 1, 'title': title, 'page': page, 'native': native, 'class': cls, 'reason': reason};
 
+const _printReason = 'Produces a printed/PDF/Excel document layout; better on a desktop/browser.';
 const _formReason = 'Data-entry/edit form: needs a dedicated mobile write API reusing the web validation; not built.';
-const _configReason = 'System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact).';
 const _readReason = 'Read-only report/list: a mobile read API would be required; not built in this release.';
 const _payrollReason = 'Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision.';
 
-Map<String, dynamic> staffModulesJson({bool leave = true, bool profile = true, bool attendance = true, bool payslip = true, bool circulars = true, bool announcements = true, bool orgChart = true, bool web = true}) => {
+Map<String, dynamic> staffModulesJson({bool preLeave = true, bool leave = true, bool profile = true, bool attendance = true, bool payslip = true, bool circulars = true, bool announcements = true, bool orgChart = true, bool web = true}) => {
       'ok': true,
       'role': 'staff',
       'is_global': false,
@@ -19,15 +19,15 @@ Map<String, dynamic> staffModulesJson({bool leave = true, bool profile = true, b
         if (profile || web)
           {
             'name': 'Profile',
-            'modules': [if (profile) mod('Profile', 'profile_update.php', 'profile'), if (web) mod('Pin Change', 'account_edit.php', null, cls: 'G', reason: _configReason)]
+            'modules': [if (profile) mod('Profile', 'profile_update.php', 'profile'), if (web) mod('Pin Change', 'account_edit.php', 'pin_change')]
           },
         if (attendance) {'name': 'Attendance', 'modules': [mod('Attendance', 'att_report.php', 'attendance')]},
         if (payslip) {'name': 'Payslip', 'modules': [mod('Payslip', 'payslip.php', 'payslip')]},
         if (circulars) {'name': 'Circular & MOM', 'modules': [mod('Circular', 'circular.php', 'circulars')]},
-        if (leave || web)
+        if (leave || web || preLeave)
           {
             'name': 'Leave Requests',
-            'modules': [if (web) mod('Pre-Leave Request', 'leave_request.php', null, cls: 'C', reason: _formReason), if (leave) mod('Cancel Request', 'cancel_request.php', 'leave')]
+            'modules': [if (preLeave) mod('Pre-Leave Request', 'leave_request.php', 'pre_leave'), if (web) mod('Post-Leave Request', 'defaulter_request.php', null, cls: 'D', reason: _printReason), if (leave) mod('Cancel Request', 'cancel_request.php', 'leave')]
           },
         if (announcements) {'name': 'Announcements', 'modules': [mod('Announcements', null, 'announcements')]},
         if (orgChart) {'name': 'Organization', 'modules': [mod('Organization chart', null, 'org_chart')]},

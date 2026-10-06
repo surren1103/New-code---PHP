@@ -25,6 +25,8 @@ class NativeKey {
   static const leave = 'leave';
   static const payslip = 'payslip';
   static const circulars = 'circulars';
+  static const pinChange = 'pin_change';
+  static const preLeave = 'pre_leave';
   static const announcements = 'announcements';
   static const orgChart = 'org_chart';
   static const overview = 'overview';

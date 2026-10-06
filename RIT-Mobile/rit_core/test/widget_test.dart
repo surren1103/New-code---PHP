@@ -36,6 +36,7 @@ FakeServer baseServer({AppRole role = AppRole.staff, bool signedIn = true, Map<S
     if (q.containsKey('q')) return ok({'ok': true, 'nodes': [], 'members': [{'pid': 5, 'name': 'Ms Ajeesha T L', 'designation': 'Professor', 'department': 'CHEMISTRY', 'has_photo': false}]});
     return ok({'ok': true, 'organization': 'Rajalakshmi Institute of Technology', 'configured': true, 'roots': [node('1___1', 1, 1)]});
   };
+  s.routes['GET pre_leave_options.php'] = (_) => ok({'ok': true, 'today': '2026-11-17', 'kinds': [{'value': 'Personal', 'label': 'Personal leave'}], 'od_types': [], 'modes': [{'value': 'single', 'label': 'One day'}], 'sessions': [{'value': 'fullday', 'label': 'Full day'}], 'window': {'single_first': '2026-11-17', 'single_last': '2027-11-17', 'multi_first': '2026-11-18', 'multi_last_start': '2027-11-16', 'multi_last_end': '2027-11-17'}, 'non_working_dates': [], 'forenoon_not_available_today': false, 'reason_max_length': 500});
   s.routes['GET staff_profile.php'] = (_) => ok(profileJson());
   s.routes['GET staff_attendance.php'] = (r) => ok(attendanceJson(from: r.url.queryParameters['m1'] ?? '2026-09-26', to: r.url.queryParameters['m2'] ?? '2026-09-30'));
   s.routes['GET staff_leave.php'] = (_) => ok(leaveJson());
@@ -92,9 +93,9 @@ void main() {
   group('login', () {
     testWidgets('shows the login screen with branding and version when signed out', (t) async {
       await pumpApp(t, baseServer(signedIn: false), stored: false);
-      expect(find.text('RIT Staff'), findsWidgets);
+      expect(find.text('RIT-Staff'), findsWidgets);
       expect(find.byKey(const Key('login-id')), findsOneWidget);
-      expect(find.text('RIT Staff v1.0.0'), findsOneWidget);
+      expect(find.text('RIT-Staff v1.0.0'), findsOneWidget);
     });
     testWidgets('empty fields show a validation message and send nothing', (t) async {
       final s = baseServer(signedIn: false);
@@ -142,7 +143,7 @@ void main() {
     });
     testWidgets('admin app shows admin wording', (t) async {
       await pumpApp(t, baseServer(role: AppRole.admin, signedIn: false), stored: false);
-      expect(find.text('RIT Admin'), findsWidgets);
+      expect(find.text('RIT-Admin'), findsWidgets);
       expect(find.text('Username'), findsOneWidget);
       expect(find.text('Password'), findsOneWidget);
     });
@@ -251,17 +252,18 @@ void main() {
       expect(find.textContaining('9 of 42 web modules are enabled'), findsOneWidget);
       await reveal(t, find.text('Pin Change'));
       expect(find.text('Pin Change'), findsOneWidget);
+      await reveal(t, find.text('Post-Leave Request'));
       expect(find.text('Web portal'), findsWidgets);
     });
     testWidgets('a web-only module opens an explanation sheet with the exact reason and an open-in-web button', (t) async {
       await pumpApp(t, baseServer());
       await tab(t, 'Modules');
-      final tile = find.byKey(const Key('module-leave_request.php'));
+      final tile = find.byKey(const Key('module-defaulter_request.php'));
       await reveal(t, tile);
       await t.tap(tile);
       await t.pumpAndSettle();
       expect(find.text('Available on the web portal only'), findsOneWidget);
-      expect(find.textContaining('needs a dedicated mobile write API'), findsOneWidget);
+      expect(find.textContaining('printed/PDF/Excel document layout'), findsOneWidget);
       expect(find.text('Open in web portal'), findsOneWidget);
     });
     testWidgets('search finds modules by title and category, hides the rest, and can be cleared', (t) async {
@@ -274,7 +276,7 @@ void main() {
       await t.enterText(find.byKey(const Key('module-search')), 'leave');
       await t.pumpAndSettle();
       expect(find.byKey(const Key('module-leave')), findsOneWidget);
-      expect(find.byKey(const Key('module-leave_request.php')), findsOneWidget);
+      expect(find.byKey(const Key('module-pre_leave')), findsOneWidget);
       expect(find.byKey(const Key('module-attendance')), findsNothing);
       await t.enterText(find.byKey(const Key('module-search')), 'zzzz');
       await t.pumpAndSettle();
@@ -284,12 +286,12 @@ void main() {
       expect(find.byKey(const Key('module-attendance')), findsOneWidget);
     });
     testWidgets('different permissions give different module lists (limited vs richer staff)', (t) async {
-      await pumpApp(t, baseServer(modules: staffModulesJson(leave: false, payslip: false, circulars: false, orgChart: false, web: false)));
+      await pumpApp(t, baseServer(modules: staffModulesJson(leave: false, payslip: false, circulars: false, orgChart: false, web: false, preLeave: false)));
       await tab(t, 'Modules');
       expect(find.byKey(const Key('module-attendance')), findsOneWidget);
       expect(find.byKey(const Key('module-payslip')), findsNothing);
       expect(find.byKey(const Key('module-leave')), findsNothing);
-      expect(find.byKey(const Key('module-leave_request.php')), findsNothing);
+      expect(find.byKey(const Key('module-pre_leave')), findsNothing);
     });
     testWidgets('admin modules: native admin screens plus web-only payroll with its reason', (t) async {
       await pumpApp(t, baseServer(role: AppRole.admin));

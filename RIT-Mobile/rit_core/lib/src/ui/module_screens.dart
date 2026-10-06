@@ -4,6 +4,7 @@ import '../models/modules_models.dart';
 import '../state/controllers.dart';
 import '../state/scope.dart';
 import 'common.dart';
+import 'modules_screen.dart' show openNativeModule;
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -56,7 +57,7 @@ class ProfileModuleScreen extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 12),
-          const Text('To change profile details or your PIN, use the HRMS web portal.', style: TextStyle(color: RitColors.muted, fontSize: 12.5)),
+          const Text('To change profile details, use the HRMS web portal. Change your PIN under Modules.', style: TextStyle(color: RitColors.muted, fontSize: 12.5)),
         ]),
       ),
     );
@@ -197,6 +198,11 @@ class LeaveScreen extends StatelessWidget {
           _section('Post-leave requests', info.postLeave),
           _section('Permission requests', info.permission),
           const SizedBox(height: 14),
+          if (s.modules.value?.has(NativeKey.preLeave) ?? false)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: FilledButton.icon(key: const Key('leave-new-prelave'), onPressed: () => openNativeModule(context, NativeKey.preLeave), icon: const Icon(Icons.add), label: const Text('New Pre-Leave request')),
+            ),
           OutlinedButton.icon(onPressed: () => openWebPage(context, 'leave_request.php'), icon: const Icon(Icons.open_in_new, size: 18), label: const Text('Apply or cancel on the web portal')),
         ]),
       ),

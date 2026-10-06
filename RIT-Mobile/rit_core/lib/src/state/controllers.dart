@@ -366,3 +366,69 @@ class PagedController<T> extends ChangeNotifier with SafeNotifier {
     super.dispose();
   }
 }
+
+enum SubmitStatus { idle, submitting, success, error }
+
+/// Change-PIN form state. The PINs are passed straight through to the server call; they are never kept in this object or logged.
+/// Client-side checks are only for convenience: the server validates and decides.
+class PinChangeController extends ChangeNotifier with SafeNotifier {
+  PinChangeController(this._repo);
+  final StaffRepository _repo;
+
+  SubmitStatus status = SubmitStatus.idle;
+  String? message; // success text, or the server/validation message for a rejected request
+  ApiException? error; // transport / permission / server failures
+  Map<String, String> fieldErrors = {};
+
+  bool get busy => status == SubmitStatus.submitting;
+
+  static final _digits4 = RegExp(r'^[0-9]{4}$');
+
+  /// Field messages for obvious mistakes (empty map = fine to send).
+  static Map<String, String> validate(String oldPin, String newPin, String confirmPin) {
+    final f = <String, String>{};
+    if (!_digits4.hasMatch(oldPin)) f['old_pin'] = 'Enter your current 4-digit PIN.';
+    if (!_digits4.hasMatch(newPin)) f['new_pin'] = 'The new PIN must be exactly 4 digits.';
+    if (!_digits4.hasMatch(confirmPin)) {
+      f['confirm_pin'] = 'Re-enter the new 4-digit PIN.';
+    } else if (newPin != confirmPin) {
+      f['confirm_pin'] = 'New PIN and confirmation do not match.';
+    }
+    return f;
+  }
+
+  /// Returns true when the PIN was changed. A second call while one is running is ignored (no duplicate submission).
+  Future<bool> submit(String oldPin, String newPin, String confirmPin) async {
+    if (busy) return false;
+    final local = validate(oldPin, newPin, confirmPin);
+    if (local.isNotEmpty) {
+      fieldErrors = local;
+      error = null;
+      message = null;
+      status = SubmitStatus.error;
+      notifyListeners();
+      return false;
+    }
+    status = SubmitStatus.submitting;
+    fieldErrors = {};
+    error = null;
+    message = null;
+    notifyListeners();
+    try {
+      message = await _repo.changePin(oldPin: oldPin, newPin: newPin, confirmPin: confirmPin);
+      status = SubmitStatus.success;
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      if (e.kind == ApiErrorKind.validation) {
+        fieldErrors = e.fields;
+        message = e.message;
+      } else {
+        error = e;
+      }
+      status = SubmitStatus.error;
+      notifyListeners();
+      return false;
+    }
+  }
+}

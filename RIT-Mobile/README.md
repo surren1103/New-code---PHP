@@ -26,7 +26,7 @@ Backend: `mobile_api/` at the repository root (read-only JSON, GET only). It mus
 ## Modules
 | App | Implemented in the app | Everything else |
 |---|---|---|
-| Staff | Home (dashboard), Profile, Attendance, Leave (read-only), Payslips (months only, no amounts), Circulars; plus mobile-only Announcements and Organization chart | opens the web portal with the reason |
+| Staff | Home (dashboard), Profile, Attendance, Leave (read-only), Payslips (months only, no amounts), Circulars, Change PIN and Pre-Leave Request (native write features, see `STAFF_NATIVE_WRITE_FEATURES.md`); plus mobile-only Announcements and Organization chart | opens the web portal with the reason |
 | Admin | Overview (dashboard), Announcements, Organization chart, Staff directory, Daily attendance | opens the web portal with the reason |
 
 The module list always comes from the server (`modules.php`), which reads the same permission tables as the web. Unimplemented modules stay listed (grouped by the real web categories) and open the web portal.

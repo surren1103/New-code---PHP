@@ -5,6 +5,8 @@ import 'announcements_screen.dart';
 import 'common.dart';
 import 'module_screens.dart';
 import 'org_chart_screen.dart';
+import 'pin_change_screen.dart';
+import 'pre_leave_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -23,6 +25,10 @@ void openNativeModule(BuildContext context, String key) {
       page = const PayslipsScreen();
     case NativeKey.circulars:
       page = const CircularsScreen();
+    case NativeKey.pinChange:
+      page = const PinChangeScreen();
+    case NativeKey.preLeave:
+      page = const PreLeaveScreen();
     case NativeKey.overview:
       page = const OverviewScreen();
     case NativeKey.staffDirectory:

@@ -18,9 +18,12 @@ void main() {
       expect(catalog.total, 42);
       expect(catalog.permitted, 9);
       final pin = catalog.all.firstWhere((m) => m.page == 'account_edit.php');
-      expect(pin.isNative, isFalse);
-      expect(pin.cls, 'G');
-      expect(pin.reason, contains('intentionally excluded'));
+      expect(pin.isNative, isTrue);
+      expect(pin.native, NativeKey.pinChange);
+      expect(pin.cls, 'A');
+      final web = catalog.all.firstWhere((m) => m.page == 'defaulter_request.php');
+      expect(web.isNative, isFalse);
+      expect(web.reason, isNotEmpty);
       expect(catalog.has(NativeKey.attendance), isTrue);
       expect(catalog.has(NativeKey.staffDirectory), isFalse);
     });
@@ -32,7 +35,7 @@ void main() {
     test('filter is case-insensitive over title, category and page; empty query returns all', () {
       expect(catalog.filter('').categories.length, catalog.categories.length);
       expect(catalog.filter('ATTEND').all.map((m) => m.native), ['attendance']);
-      expect(catalog.filter('leave requests').all.length, 2); // matched by category name
+      expect(catalog.filter('leave requests').all.length, 3); // matched by category name (Pre-Leave, Post-Leave, Cancel)
       expect(catalog.filter('payslip.php').all.single.native, 'payslip');
       expect(catalog.filter('nothing-like-this').categories, isEmpty);
     });
