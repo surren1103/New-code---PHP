@@ -21,7 +21,16 @@ mkdir -p "$STORAGE_ROOT/employee_photos" "$STORAGE_ROOT/statements" "$STORAGE_RO
 # suite's upload test (5-uploads) caught. chown is safe to re-run every
 # start: it is a metadata change, never touches file contents, and is a
 # no-op if ownership is already correct.
-chown -R www-data:www-data "$STORAGE_ROOT"
+# With several replicas starting together (rolling updates, HPA scale-up) a blind chown -R walks
+# and rewrites the whole shared volume on every pod start. Only recurse into a subdirectory whose
+# top directory is not yet www-data:www-data (fresh volume, restored data); set CIS_STORAGE_FORCE_CHOWN=1
+# to force a full pass.
+chown www-data:www-data "$STORAGE_ROOT"
+for sub in employee_photos statements staff_documents sessions; do
+    if [ "${CIS_STORAGE_FORCE_CHOWN:-0}" = "1" ] || [ "$(stat -c '%U:%G' "$STORAGE_ROOT/$sub")" != "www-data:www-data" ]; then
+        chown -R www-data:www-data "$STORAGE_ROOT/$sub"
+    fi
+done
 
 # PHP sessions (php-production.ini: session.save_path). Session files hold login state, so the
 # directory is private to www-data. Re-asserted on every start because a mounted volume may

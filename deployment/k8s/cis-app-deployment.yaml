@@ -1,0 +1,83 @@
+# CIS / HRMS production Deployment (namespace cis).
+# Sessions, photos, documents and statements live on the shared PVC cis-storage; PHP sessions use the
+# native files handler at /var/www/html/storage/sessions (php.ini baked into the image), so any pod can
+# serve any request and no sticky sessions are used.
+#
+# Replica count: the HPA (cis-app-hpa.yaml) owns scaling between 4 and 8. `replicas: 4` is the baseline and
+# only matters on the first apply. For routine releases use `kubectl set image` (see the runbook) instead
+# of re-applying this file while the HPA has scaled above 4, otherwise the count is reset to 4 and re-raised.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cis-app
+  namespace: cis
+spec:
+  replicas: 4
+  revisionHistoryLimit: 10
+  progressDeadlineSeconds: 600
+  minReadySeconds: 10
+  selector:
+    matchLabels:
+      app: cis-app
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: cis-app
+    spec:
+      terminationGracePeriodSeconds: 45
+      # Soft spreading only: works on the current single node and spreads across nodes if more are added.
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: cis-app
+      containers:
+      - name: app
+        image: ghcr.io/ssmani5491/hrms-php:91c4ee8@sha256:82b977f902b2923322a6cb0d5fe8c7b5455c42628ebacdd58505a432bca180e4
+        imagePullPolicy: Always
+        envFrom:
+        - secretRef:
+            name: cis-app-env
+        ports:
+        - containerPort: 80
+          protocol: TCP
+        startupProbe:
+          httpGet: {path: /healthz.txt, port: 80, scheme: HTTP}
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 60
+        readinessProbe:
+          httpGet: {path: /healthz.txt, port: 80, scheme: HTTP}
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+        livenessProbe:
+          httpGet: {path: /healthz.txt, port: 80, scheme: HTTP}
+          periodSeconds: 20
+          timeoutSeconds: 5
+          failureThreshold: 6
+        lifecycle:
+          preStop:
+            exec:
+              command: ["sleep", "5"]   # let the endpoint leave Traefik before Apache starts its graceful stop
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 1Gi                  # no CPU limit: avoids CFS throttling of Apache/PHP
+        volumeMounts:
+        - name: storage
+          mountPath: /var/www/html/storage
+      volumes:
+      - name: storage
+        persistentVolumeClaim:
+          claimName: cis-storage
