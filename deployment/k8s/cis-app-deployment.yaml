@@ -40,7 +40,7 @@ spec:
             app: cis-app
       containers:
       - name: app
-        image: ghcr.io/ssmani5491/hrms-php:91c4ee8@sha256:82b977f902b2923322a6cb0d5fe8c7b5455c42628ebacdd58505a432bca180e4
+        image: ghcr.io/ssmani5491/hrms-php:7cdc78f@sha256:54bed3a35454fabcc704aa3ce6d4a41c54fcf2778af4f9052865f04933089371
         imagePullPolicy: Always
         envFrom:
         - secretRef:
