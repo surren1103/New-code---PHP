@@ -56,9 +56,9 @@
    "reason": "Data-entry/edit form: needs a dedicated mobile write API reusing the web validation; not built."
   },
   "account_edit.php": {
-   "native": null,
-   "cls": "G",
-   "reason": "System configuration / accounts / permissions / master data: intentionally excluded from mobile (security-sensitive, high impact)."
+   "native": "pin_change",
+   "cls": "A",
+   "reason": "Native Change PIN: current PIN, new PIN, confirmation. Server rules are shared with the web page (staff_pin_lib.php); the user signs in again afterwards."
   },
   "time_table.php": {
    "native": null,
@@ -136,9 +136,9 @@
    "reason": "Approval/attendance-correction workflow with business rules; approving from mobile is a business decision."
   },
   "leave_request.php": {
-   "native": null,
-   "cls": "D",
-   "reason": "Produces a printed/PDF/Excel document layout; better on a desktop/browser."
+   "native": "pre_leave",
+   "cls": "A",
+   "reason": "Native Pre-Leave request: six steps (type, when, reason, server review, confirm, result). The leave type of every date is decided by the server (staff_leave_lib.php, shared with the web page)."
   },
   "defaulter_request.php": {
    "native": null,

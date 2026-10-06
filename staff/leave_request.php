@@ -6,6 +6,8 @@ header("location:logout");
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
 include_once('../staff_attendance.php'); 
+require_once(dirname(__FILE__) . '/page_gate.php');
+cis_staff_page_gate(basename(__FILE__)); // staff without the Pre-Leave right are sent back to the dashboard
 $sql_search="SELECT  att_category, id, staff_id FROM staff_profile_tb    WHERE del=1 AND  staff_id='$a_username' AND (releaving_date>DATE(NOW()) OR releaving_date='0000-00-00')   "; 
 $result_search=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_search);
 $row_search=mysqli_fetch_array($result_search); 
@@ -17,46 +19,23 @@ $late_permission=getLPTime($att_category);
 $od_list=explode(',',$late_permission['od_type']);
  
 
-$staff_attendance_time=getAttendanceTime($st_id,$att_staff_id,date('Y-m-d'),$late_permission);
-$ctime=t_to_n(date('H:i:s'));
-$morning_start=$staff_attendance_time[0];
-$evening_start=$staff_attendance_time[2];
-$evening_end=$staff_attendance_time[3];
-$current_date=$lr_start=date('d-m-Y');
+// Date limits, holidays and the forenoon cut-off come from the shared leave library; the server enforces the same limits on submit.
+require_once(dirname(__FILE__) . '/../staff_leave_lib.php');
+$__lstaff=array('id'=>$st_id, 'staff_id'=>$att_staff_id, 'att_category'=>$att_category);
+$bounds=cis_leave_bounds($__lstaff, $late_permission);
+$calendar=cis_leave_calendar($__lstaff, $late_permission, $bounds);
+$current_date=date('d-m-Y');
+$lr_start=date('d-m-Y',strtotime($bounds['lr_start']));
 $next_date=date('d-m-Y',strtotime('+1 day'));
-if($evening_start<$ctime)
-$lr_start=$next_date;
-$morning_hidden=0;
-if($current_date==$lr_start  && $morning_start<=$ctime)
-$morning_hidden=1;
-
-///////////////////Get Working or Holiday/////////////////////
-$start_aday='';
-$start_nday='';
-$att_from_date=strtotime($lr_start);
-$att_to_date=strtotime(date('d-m-Y',strtotime($lr_start.' +'.$late_permission['leave_apply'].' day')));
-$att_current_date=date('Y-m-d',$att_from_date);
+$morning_hidden=$bounds['morning_hidden'];
+$start_aday=date('d-m-Y',strtotime($calendar['start_aday']));
+$start_nday=date('d-m-Y',strtotime($calendar['start_nday']));
 $holiday_list='';
-for($m=$att_from_date;$m<=$att_to_date;$m=strtotime(date('Y-m-d',strtotime($att_current_date.' +1 day'))))
-{
-  $att_current_date=date('Y-m-d',$m);
-  $att_result=getAttendanceTime($st_id,$att_staff_id,$att_current_date,$late_permission); 
-  if(strtolower($att_result[4])!='w')
-  $holiday_list.="'".date('d-m-Y',$m)."', ";
-  else if($start_aday==''){
-  $start_aday=date('d-m-Y',$m);
-  if($start_nday=='' && date('d-m-Y',$m)!=$current_date)
-  $start_nday=date('d-m-Y',$m);
-  }
-}
-if($start_aday=='')
-$start_aday=$lr_start;
-if($start_nday=='')
-$start_nday=$next_date;
+foreach($calendar['holidays'] as $holiday)
+$holiday_list.="'".date('d-m-Y',strtotime($holiday))."', ";
 if($holiday_list)
 $holiday_list=", datesDisabled: [".substr($holiday_list,0,-2)."]";
-
- 
+$leave_csrf=cis_leave_web_csrf_token();
 
 ?>
 <!DOCTYPE html>
@@ -110,6 +89,7 @@ $holiday_list=", datesDisabled: [".substr($holiday_list,0,-2)."]";
       <div class="col-sm-10 nopadding">
          <div class="col-sm-12" id="request_form" >
            <form class="cmxform form-horizontal tasi-form" id="signupForm" method="post" >
+<input type="hidden" name="csrf_token" id="csrf_token" value="<?PHP  echo $leave_csrf ?>" />
 <h4><?PHP  echo $menu_details[0] ?></h4>
 
              <div class="form-group mt-3  ">
@@ -244,7 +224,7 @@ $holiday_list=", datesDisabled: [".substr($holiday_list,0,-2)."]";
  <div id="print_container" style="display:none;"></div>
  
    <?PHP    echo $basic_js_details_array['basic'].$basic_js_details_array['date_picker'];?> 
-<script type="text/javascript" src="leave_request.js?v=1"></script>
+<script type="text/javascript" src="leave_request.js?v=2"></script>
 <script>
 
 function setfromtodate() {

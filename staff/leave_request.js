@@ -205,6 +205,12 @@ setfromtodate();
           else {
           document.getElementById("req_emsg").innerHTML = response_arr[1];
           }
+        },
+      error:function(xhr)
+        {
+          var body=xhr.responseText||'';
+          var parts=body.split( "^^^^^" );
+          document.getElementById("req_emsg").innerHTML = parts.length>1 ? parts[1] : '<div class="alert alert-block alert-danger fade in">Could not submit the request. Please reload the page and try again.</div>';
         }
   });
  }

@@ -34,9 +34,11 @@ function api_error($status, $code, $message)
     api_out(array('ok' => false, 'error' => array('code' => $code, 'message' => $message)), $status);
 }
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
-    header('Allow: GET');
-    api_error(405, 'method_not_allowed', 'This endpoint is read-only.');
+// Read endpoints accept GET only. A write endpoint opts in with define('API_WRITE', true) before requiring this file and then accepts POST only.
+$__method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if (defined('API_WRITE') ? $__method !== 'POST' : $__method !== 'GET') {
+    header('Allow: ' . (defined('API_WRITE') ? 'POST' : 'GET'));
+    api_error(405, 'method_not_allowed', defined('API_WRITE') ? 'This endpoint only accepts POST.' : 'This endpoint is read-only.');
 }
 
 // Any uncaught error (SQL failure, TypeError, ...) becomes a generic JSON 500; details go to the server log only.
@@ -181,4 +183,51 @@ function api_valid_date($d)
 {
     $x = DateTime::createFromFormat('!Y-m-d', (string)$d);
     return $x && $x->format('Y-m-d') === $d;
+}
+
+
+/* ------------------------------------------------------------------ write-endpoint helpers */
+
+/** Per-session CSRF token. The app reads it from csrf.php (GET) and must send it back in the X-CSRF-Token header of every POST. */
+function api_csrf_token()
+{
+    if (empty($_SESSION['mobile_csrf']) || !is_string($_SESSION['mobile_csrf'])) {
+        $_SESSION['mobile_csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['mobile_csrf'];
+}
+
+function api_require_csrf()
+{
+    $sent = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    $have = $_SESSION['mobile_csrf'] ?? '';
+    if (!is_string($sent) || $sent === '' || !is_string($have) || $have === '' || !hash_equals($have, $sent)) {
+        api_error(403, 'csrf_failed', 'Security token missing or expired. Reload and try again.');
+    }
+}
+
+/** Decoded JSON object body (max 16 KB, Content-Type application/json). */
+function api_json_body()
+{
+    $ct = strtolower((string)($_SERVER['CONTENT_TYPE'] ?? ''));
+    if (strpos($ct, 'application/json') !== 0) api_error(415, 'unsupported_media_type', 'Send application/json.');
+    $raw = file_get_contents('php://input', false, null, 0, 16385);
+    if ($raw === false || strlen($raw) > 16384) api_error(413, 'payload_too_large', 'Request too large.');
+    $d = json_decode($raw, true);
+    if (!is_array($d)) api_error(422, 'validation_error', 'Request body must be a JSON object.');
+    return $d;
+}
+
+/** Audit entry in staff_log_tb (same table and columns the staff web portal logs to). Never put a PIN or password in $status. */
+function api_staff_log($page, $operation, $status, $staff_code)
+{
+    $stmt = mysqli_prepare(api_db(), 'INSERT INTO staff_log_tb(log_page, log_operation, log_status, log_description, log_timestamp, log_ipaddress, log_os, log_username, log_session) VALUES (?,?,?,"",?,?,?,?,0)');
+    if (!$stmt) return;
+    $now = api_now();
+    $ip = substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 15);
+    $ua = substr('mobile-app ' . (string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 500);
+    $code = (string)$staff_code;
+    mysqli_stmt_bind_param($stmt, 'sssssss', $page, $operation, $status, $now, $ip, $ua, $code);
+    mysqli_stmt_execute($stmt);
+    mysqli_stmt_close($stmt);
 }

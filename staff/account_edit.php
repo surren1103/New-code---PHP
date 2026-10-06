@@ -24,25 +24,10 @@ if($_SERVER['REQUEST_METHOD']=='POST')
   if($_POST['Submit']=='Save' && $st_id)
   {
 
-    $old_password=$_POST['old_password'];
-    $password=$_POST['password'];
-    $password_confirm=$_POST['password_confirm'];
-
-    $old_password=addslashes($old_password);
-    $password=addslashes($password);
-    $password_confirm=addslashes($password_confirm);
-
-    if(is_numeric($password) && strlen($password)==4 && is_numeric($password_confirm) && strlen($password_confirm)==4){
-    if(($old_password==$ref_password) && (addslashes($password)==addslashes($password_confirm)))
-    {
-    $sql_insert="UPDATE staff_profile_tb SET
-    a_pin='$password',
-    pin_change_date='$a_user_dt',
-    updated_ip='$a_user_ip',
-    updated_by='$ad_username'
-    WHERE id='".$st_id."'";
-    $result = mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_insert);
-    if($result)
+    // The rules live in the shared service (also used by the mobile API): ../staff_pin_lib.php
+    require_once(dirname(__FILE__) . '/../staff_pin_lib.php');
+    $pin_result=cis_staff_pin_change($GLOBALS["__CIS_MYSQLI"], $st_id, $_POST['old_password'], $_POST['password'], $_POST['password_confirm'], $a_user_ip, $a_username);
+    if($pin_result['ok'])
     {
     $page_reload="go_logout";
     ////////////Update Log///////////////
@@ -50,23 +35,15 @@ if($_SERVER['REQUEST_METHOD']=='POST')
     insert_log($log_object);
     $report='<div class="alert alert-success alert-dismissible fade show" role="alert"><i class="uil uil-user-check  me-2"></i><strong>Success!</strong> Password Changed... <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>';
     }
-    }
     else
     {
     $log_object=array($url_ref,'Update','Incorrect Password',$st_id,$a_user_dt,$a_user_ip,$a_user_os,$a_username);
     insert_log($log_object);
+    if($pin_result['code']=='invalid_format')
+    $report='<div class="alert alert-danger alert-dismissible fade show" role="alert"><i class="uil uil-exclamation-octagon me-2"></i><strong>Wrong!</strong>Password Should be numeric & equal to 4 digit... <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>';
+    else
     $report='<div class="alert alert-danger alert-dismissible fade show" role="alert"><i class="uil uil-exclamation-octagon me-2"></i><strong>Wrong!</strong> Incorrect Password... <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>';
     }
-    }
-    else
-    {
-    $log_object=array($url_ref,'Update','Incorrect Password',$st_id,$a_user_dt,$a_user_ip,$a_user_os,$a_username);
-    insert_log($log_object);
-    $report='<div class="alert alert-danger alert-dismissible fade show" role="alert"><i class="uil uil-exclamation-octagon me-2"></i><strong>Wrong!</strong>Password Should be numeric & equal to 4 digit... <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>';
-    }
-
-
-
 
 }
 

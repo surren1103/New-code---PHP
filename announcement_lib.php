@@ -249,6 +249,63 @@ function cis_ann_audit($operation, $status, $description)
     insert_log(array($url_ref, $operation, $status, $description, $a_user_dt, $a_user_ip, $a_user_os, $a_username));
 }
 
+/* --------------------------------------------------------- dashboard */
+
+/**
+ * Announcements that are active right now: not deleted, published (status=1) and inside their
+ * window - the same rule as staff/dashboard.php and mobile_api/announcements.php, most important
+ * first. Read only. $audiences = null shows every audience (admin view); otherwise a list such as
+ * array('staff','both'). Never throws: on any error it logs and returns an empty list.
+ */
+function cis_ann_active($limit = 20, $audiences = null)
+{
+    try {
+        $now = cis_ann_now();
+        $sql = 'SELECT id, title, message, priority, link_url, link_label, attachment_path, attachment_name, target_audience, start_dt, expiry_dt
+                  FROM announcement_tb
+                 WHERE del = 1 AND status = 1 AND start_dt <= ? AND expiry_dt >= ?';
+        $types = 'ss';
+        $params = array($now, $now);
+        if (is_array($audiences) && count($audiences) > 0) {
+            $sql .= ' AND target_audience IN (' . implode(',', array_fill(0, count($audiences), '?')) . ')';
+            $types .= str_repeat('s', count($audiences));
+            $params = array_merge($params, array_values($audiences));
+        }
+        $sql .= ' ORDER BY priority DESC, start_dt DESC, id DESC LIMIT ' . max(1, (int)$limit);
+        return cis_ann_fetch_all($sql, $types, $params);
+    } catch (Throwable $e) {
+        error_log('[CIS announcement] active list failed: ' . $e->getMessage());
+        return array();
+    }
+}
+
+/**
+ * Link target for the admin dashboard, or null. Uses the same validation as the admin form.
+ * A staff-page link (circular.php) is relative to the staff portal, so it is prefixed with staff/.
+ * Returns array(href, opens_in_new_tab).
+ */
+function cis_ann_dashboard_link($url)
+{
+    $v = cis_ann_validate_link($url);
+    if (!$v['ok'] || $v['value'] === null) {
+        return null;
+    }
+    if (preg_match('/^https:\/\//i', $v['value'])) {
+        return array($v['value'], true);
+    }
+    return array('staff/' . $v['value'], true);
+}
+
+/** Attachment URL relative to the application root (the stored name is a random file name; anything else is refused). */
+function cis_ann_attachment_href($stored)
+{
+    $stored = (string)$stored;
+    if (!preg_match('/^[A-Za-z0-9_.\-]+$/', $stored) || strpos($stored, '..') !== false) {
+        return '';
+    }
+    return 'files/announcement/' . rawurlencode($stored);
+}
+
 /* ------------------------------------------------------------ upload */
 
 function cis_announcement_allowed_types()

@@ -226,7 +226,11 @@ if($counter===0) echo '<tr><td colspan="9" class="text-center">No staff found fo
 </div></section>
 </form>
 </aside></div></section></section>
+<span id="update_script"></span>
+<?PHP echo $basic_js_details_array['basic'].$basic_js_details_array['date_picker']; ?>
 <script>
-$(document).ready(function(){ if(typeof resetCalendar==='function') resetCalendar(); });
+$(function () {
+    $('#current_date').datepicker({ format: "dd-mm-yyyy", weekStart: 1, autoclose: 1, todayHighlight: 0, startView: 0, endDate: "<?PHP echo date('d-m-Y'); ?>" });
+});
 </script>
 </body></html>

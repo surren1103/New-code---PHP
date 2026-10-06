@@ -6,6 +6,8 @@ header("location:logout");
 error_reporting(E_ALL ^ E_NOTICE);
 $a_username=$_SESSION['empusername_login'];
 require('widget.php');
+require_once(__DIR__ . '/announcement_lib.php');
+$cis_admin_announcements = cis_ann_active(10); // same active rule as the staff dashboard and the mobile API
 
 $bs_post_data = print_r($_REQUEST, true);
 $bs_post_data =addslashes($bs_post_data);
@@ -217,6 +219,48 @@ $academic_date=date('d-m-Y',strtotime($academic_date));
 	 <aside class="profile-info container col-lg-12 page_container">
 
                   <div class="col-lg-12">
+
+<?PHP
+$cis_prio_meta = array(0 => array('Normal', 'default', '#999999'), 1 => array('Important', 'warning', '#f0ad4e'), 2 => array('Urgent', 'danger', '#d9534f'));
+$cis_aud_meta = cis_ann_target_labels();
+$cis_fmt = function ($ts) { $x = strtotime((string)$ts); return $x ? date('d M Y, h:i A', $x) : ''; };
+?>
+<section class="panel" id="hrms_announcements">
+  <header class="panel-heading">HRMS Announcements<?PHP if (!empty($cis_admin_announcements)) { ?> <span class="badge"><?PHP echo count($cis_admin_announcements); ?></span><?PHP } ?></header>
+  <div class="panel-body">
+<?PHP if (empty($cis_admin_announcements)) { ?>
+    <p class="text-muted" style="margin:0;">No active announcements.</p>
+<?PHP } else { foreach ($cis_admin_announcements as $cis_n) {
+    $cis_np = isset($cis_prio_meta[(int)$cis_n['priority']]) ? $cis_prio_meta[(int)$cis_n['priority']] : $cis_prio_meta[0];
+    $cis_nmsg = trim((string)$cis_n['message']);
+    $cis_nprev = mb_strimwidth($cis_nmsg, 0, 300, '...', 'UTF-8');
+    $cis_nlink = cis_ann_dashboard_link($cis_n['link_url']);
+    $cis_nlabel = trim((string)$cis_n['link_label']) !== '' ? (string)$cis_n['link_label'] : 'Read More';
+    $cis_nattach = cis_ann_attachment_href($cis_n['attachment_path']);
+    $cis_naud = isset($cis_aud_meta[$cis_n['target_audience']]) ? $cis_aud_meta[$cis_n['target_audience']] : '';
+?>
+    <div class="hrms-ann" style="border-left:4px solid <?PHP echo $cis_np[2]; ?>; padding:8px 12px; margin-bottom:10px; background:#fafafa;">
+      <h4 style="margin:0 0 4px 0;"><?PHP echo htmlspecialchars((string)$cis_n['title'], ENT_QUOTES, 'UTF-8'); ?>
+        <span class="label label-<?PHP echo $cis_np[1]; ?>" style="font-size:11px; vertical-align:middle;"><?PHP echo $cis_np[0]; ?></span></h4>
+      <p style="margin:0 0 4px 0;"><?PHP echo nl2br(htmlspecialchars($cis_nprev, ENT_QUOTES, 'UTF-8')); ?></p>
+<?PHP if ($cis_nprev !== $cis_nmsg) { ?>
+      <details style="margin-bottom:4px;"><summary>Read full announcement</summary><p><?PHP echo nl2br(htmlspecialchars($cis_nmsg, ENT_QUOTES, 'UTF-8')); ?></p></details>
+<?PHP } ?>
+      <small class="text-muted">Priority: <?PHP echo $cis_np[0]; ?> &middot; Posted <?PHP echo htmlspecialchars($cis_fmt($cis_n['start_dt']), ENT_QUOTES, 'UTF-8'); ?> &middot; Until <?PHP echo htmlspecialchars($cis_fmt($cis_n['expiry_dt']), ENT_QUOTES, 'UTF-8'); ?><?PHP echo $cis_naud !== '' ? ' &middot; For: ' . htmlspecialchars($cis_naud, ENT_QUOTES, 'UTF-8') : ''; ?></small>
+<?PHP if ($cis_nlink || $cis_nattach !== '') { ?>
+      <div style="margin-top:6px;">
+<?PHP if ($cis_nlink) { ?>
+        <a class="btn btn-primary btn-xs" href="<?PHP echo htmlspecialchars($cis_nlink[0], ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer"><?PHP echo htmlspecialchars($cis_nlabel, ENT_QUOTES, 'UTF-8'); ?></a>
+<?PHP } ?>
+<?PHP if ($cis_nattach !== '') { ?>
+        <a class="btn btn-default btn-xs" href="<?PHP echo htmlspecialchars($cis_nattach, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer">Attachment</a>
+<?PHP } ?>
+      </div>
+<?PHP } ?>
+    </div>
+<?PHP } } ?>
+  </div>
+</section>
 
 <?PHP
 
