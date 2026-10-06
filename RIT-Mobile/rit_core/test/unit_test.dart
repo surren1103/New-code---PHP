@@ -89,7 +89,7 @@ void main() {
       fail('expected ApiException for $code');
     }
 
-    for (final e in {400: ApiErrorKind.validation, 401: ApiErrorKind.unauthenticated, 403: ApiErrorKind.forbidden, 404: ApiErrorKind.notFound, 409: ApiErrorKind.validation, 422: ApiErrorKind.validation, 429: ApiErrorKind.rateLimited, 500: ApiErrorKind.server, 502: ApiErrorKind.server, 503: ApiErrorKind.server}.entries) {
+    for (final e in {400: ApiErrorKind.validation, 401: ApiErrorKind.unauthenticated, 403: ApiErrorKind.forbidden, 404: ApiErrorKind.notFound, 409: ApiErrorKind.validation, 422: ApiErrorKind.validation, 429: ApiErrorKind.rateLimited, 500: ApiErrorKind.server, 502: ApiErrorKind.serverUnavailable, 503: ApiErrorKind.serverUnavailable, 504: ApiErrorKind.serverUnavailable}.entries) {
       test('HTTP ${e.key} -> ${e.value.name}', () async => expect((await failWith(e.key)).kind, e.value));
     }
 

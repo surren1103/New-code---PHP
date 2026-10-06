@@ -352,3 +352,80 @@ ul.breadcrumb,.breadcrumb{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0
   .portal-notice{border:1px solid CanvasText}
   .portal-pill{border:1px solid CanvasText}
 }
+
+/* ---------- 9. phone / small-tablet fixes (every rule below is inside a media query: the desktop layout is untouched) ---------- */
+
+/* images never wider than their column */
+.page-content img{max-width:100%}
+
+/* ----- fixed bottom action bar (markup: widget.php, class "navbar fixed-bottom mobile-block"): one compact row ----- */
+@media (max-width:991.98px){
+  nav.navbar.fixed-bottom.mobile-block{display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+  nav.navbar.fixed-bottom.mobile-block>a{flex:1 1 0;min-width:0;width:auto;max-width:none;padding:0;margin:0;text-decoration:none}
+  nav.navbar.fixed-bottom.mobile-block>a>.btn{width:100%;min-height:48px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;border-radius:12px}
+  nav.navbar.fixed-bottom.mobile-block .dashboard-icon{font-size:20px!important;line-height:1}
+  nav.navbar.fixed-bottom.mobile-block .dashboard-text{font-size:12px!important;white-space:nowrap}
+  nav.navbar.fixed-bottom.mobile-block br{display:none}
+  /* keep the last lines of a page reachable above the bar */
+  body[data-layout="horizontal"] .page-content{padding-bottom:84px}
+}
+/* landscape phones: a slim single-line bar so it does not cover the page */
+@media (max-width:991.98px) and (orientation:landscape) and (max-height:500px){
+  nav.navbar.fixed-bottom.mobile-block{padding:3px 8px calc(3px + env(safe-area-inset-bottom,0px));gap:6px}
+  nav.navbar.fixed-bottom.mobile-block>a>.btn{min-height:40px;flex-direction:row;gap:6px;padding:2px 6px}
+  nav.navbar.fixed-bottom.mobile-block .dashboard-icon{font-size:18px!important}
+  body[data-layout="horizontal"] .page-content{padding-bottom:56px}
+}
+
+@media (max-width:575.98px){
+  /* ----- touch targets ----- */
+  .portal-brand{min-height:44px}
+  .breadcrumb-item a{display:inline-flex;align-items:center;min-height:44px;padding:0 2px}
+  .ropt .form-check-input{width:22px;height:22px;margin:0 4px 0 0;vertical-align:middle}
+  .ropt label{display:inline;margin:0 10px 0 0;line-height:44px;vertical-align:middle}
+
+  /* ----- forms ----- */
+  textarea.form-control,.page-content textarea{width:100%!important;max-width:100%;min-height:96px}
+  .page-content .btn-lg{min-height:48px}
+  #submit_ref .btn,#print_btn{width:100%}
+
+  /* ----- readable small text ----- */
+  .portal-eyebrow,.portal-pill{font-size:12px}
+  .task_time_status,.main_task_names{font-size:12px!important}
+
+  /* circular agenda table (fixed 450px title column) must not exceed the screen */
+  #sample_cagenda{width:100%!important}
+  #sample_cagenda th,#sample_cagenda td{width:auto!important}
+
+  /* ----- Post-Leave entry list: table rows become cards ----- */
+  .rit-cardtable{border:0}
+  .rit-cardtable thead{display:none}
+  .rit-cardtable,.rit-cardtable tbody,.rit-cardtable tr,.rit-cardtable td{display:block;width:100%}
+  .rit-cardtable tr{margin:0 0 10px;padding:12px 14px;border:1px solid var(--line-strong,#c8d4e0);border-radius:12px;background:#fff}
+  .rit-cardtable td{height:auto!important;padding:2px 0!important;border:0!important;background:transparent!important;white-space:normal;overflow-wrap:anywhere}
+  .rit-cardtable td:nth-child(1){font-size:16px;font-weight:700;color:var(--navy-900,#0b2540)}
+  .rit-cardtable td:nth-child(2){font-size:14px}
+  .rit-cardtable td:nth-child(2)::before{content:"Attendance: ";color:var(--muted,#5b6b7c)}
+  .rit-cardtable td:nth-child(3){font-size:14px;font-weight:600}
+  .rit-cardtable td:nth-child(3)::before{content:"Status: ";font-weight:400;color:var(--muted,#5b6b7c)}
+  .rit-cardtable td:nth-child(3):empty{display:none}
+  .rit-cardtable td:nth-child(4){padding-top:10px!important}
+  .rit-cardtable td:nth-child(4) .btn{width:100%;min-height:48px}
+}
+
+/* ---------- 10. attendance calendar: IN / OUT inside each existing day cell (att_report.php) ---------- */
+.att-io{display:block;margin:2px 0 0;font-size:11px;line-height:13px;color:var(--text,#1c2b3a);white-space:nowrap}
+.att-io__row{display:block}
+.att-io__row b{font-weight:700;margin-right:3px}
+.att-io .t24{display:none}
+.att-io .none{color:var(--muted,#5b6b7c)}
+@media (max-width:575.98px){
+  /* phones: compact 24-hour times so "OUT 18:11" fits the narrow cell */
+  .att-io .t12{display:none}
+  .att-io .t24{display:inline}
+  .att-io{font-size:11.5px}
+}
+@media (max-width:767.98px){
+  /* the cell's fixed 60px inner box would let a long status note run into the IN/OUT lines: let it grow instead */
+  td.calendar-day>div{height:auto!important;min-height:60px}
+}

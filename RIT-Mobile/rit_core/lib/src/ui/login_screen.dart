@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/app_info.dart';
 import '../core/config.dart';
 import '../state/controllers.dart';
 import 'theme.dart';
@@ -99,7 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: auth.busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : const Text('Sign in'),
                   ),
                   const SizedBox(height: 22),
-                  Center(child: Text('${cfg.appName} v${AppConfig.version}', style: const TextStyle(color: RitColors.muted, fontSize: 12))),
+                  Center(child: Text(() { final i = context.watch<AppInfoHolder>().value; return i.isKnown ? '${cfg.appName} v${i.display}' : cfg.appName; }(), style: const TextStyle(color: RitColors.muted, fontSize: 12))),
                 ]),
               ),
             ),

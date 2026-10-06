@@ -177,18 +177,18 @@ $basic_theme_details_array['theme']='
 <nav class="navbar fixed-bottom navbar-expand-lg navbar-light bg-light mobile-block" >
     <!-- Navbar content -->
      <a href="dashboard.php" class=" col-sm-1"><button type="button" class="btn btn-dark-subtle"><i class="uil uil-dashboard dashboard-icon" ></i><br>
-     <span class="dashboard-text"> D-Board</span></button></a>
+     <span class="dashboard-text">D-Board</span></button></a>
      
      <a href="leave_request.php" class="  col-sm-1"><button type="button" class="btn btn-dark-subtle"><i class="uil uil-file-edit-alt dashboard-icon" ></i><br>
-     <span class="dashboard-text">&nbsp;&nbsp; Pre-L &nbsp;&nbsp;</span></button></a>
+     <span class="dashboard-text">Pre-L</span></button></a>
      
       <a href="defaulter_request.php" class="  col-sm-1"><button type="button" class="btn btn-dark-subtle"><i class="uil uil-file-info-alt dashboard-icon" ></i><br>
-     <span class="dashboard-text"> &nbsp;&nbsp;Post-L&nbsp;&nbsp;</span></button></a>
+     <span class="dashboard-text">Post-L</span></button></a>
      
       
      
      <a href="logout.php" class="  col-sm-1"><button type="button" class="btn btn-dark-subtle"><i class="uil uil-sign-out-alt  dashboard-icon " ></i><br>
-       <span class="dashboard-text"> Logout</span></button></a>
+       <span class="dashboard-text">Logout</span></button></a>
 </nav>
 
 

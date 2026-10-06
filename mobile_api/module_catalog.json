@@ -141,9 +141,9 @@
    "reason": "Native Pre-Leave request: six steps (type, when, reason, server review, confirm, result). The leave type of every date is decided by the server (staff_leave_lib.php, shared with the web page)."
   },
   "defaulter_request.php": {
-   "native": null,
-   "cls": "D",
-   "reason": "Produces a printed/PDF/Excel document layout; better on a desktop/browser."
+   "native": "post_leave",
+   "cls": "A",
+   "reason": "Native Post-Leave: history and status of your own post-leave requests (type, days, your reason, approver comments). Raising a new post-leave request stays on the web portal until the server-side rules are exposed through a mobile API."
   },
   "permission_request.php": {
    "native": null,
@@ -206,9 +206,9 @@
    "reason": "Read-only report/dashboard (Affidavit): a mobile read API would be required; not built in this release."
   },
   "help.php": {
-   "native": null,
-   "cls": "C",
-   "reason": "Read-only report/list: a mobile read API would be required; not built in this release."
+   "native": "help",
+   "cls": "A",
+   "reason": "Help text the administrator saved for staff (read-only; the same content the web Help page prints), shown natively as text. Links open in the browser."
   }
  },
  "admin": {

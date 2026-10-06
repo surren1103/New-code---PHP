@@ -73,6 +73,7 @@ IconData iconForModule(String? key) => switch (key) {
       NativeKey.home => Icons.home_outlined,
       NativeKey.profile => Icons.person_outline,
       NativeKey.attendance => Icons.event_available_outlined,
+      NativeKey.postLeave => Icons.history_edu_outlined,
       NativeKey.leave => Icons.beach_access_outlined,
       NativeKey.payslip => Icons.receipt_long_outlined,
       NativeKey.circulars => Icons.article_outlined,
@@ -80,6 +81,7 @@ IconData iconForModule(String? key) => switch (key) {
       NativeKey.preLeave => Icons.event_busy_outlined,
       NativeKey.announcements => Icons.campaign_outlined,
       NativeKey.orgChart => Icons.account_tree_outlined,
+      NativeKey.help => Icons.help_outline,
       NativeKey.overview => Icons.dashboard_outlined,
       NativeKey.staffDirectory => Icons.groups_outlined,
       NativeKey.dailyAttendance => Icons.fact_check_outlined,
@@ -96,6 +98,7 @@ String nativeTitle(String key) => switch (key) {
       NativeKey.preLeave => 'Pre-Leave request',
       NativeKey.announcements => 'Announcements',
       NativeKey.orgChart => 'Organization chart',
+      NativeKey.help => 'Help',
       NativeKey.overview => 'Overview',
       NativeKey.staffDirectory => 'Staff directory',
       NativeKey.dailyAttendance => 'Daily attendance',
@@ -108,6 +111,20 @@ Future<bool> openWebPage(BuildContext context, String page) async {
   final uri = Uri.tryParse('${cfg.webBase}$page');
   if (uri == null || (uri.scheme != 'https' && cfg.isProduction)) return false;
   return launchUrl(uri, mode: LaunchMode.externalApplication);
+}
+
+/// Opens a link found in server content (Help text) in the system browser. Only https, mailto and tel; plain http only for a local test origin.
+Future<bool> openExternalUrl(BuildContext context, String url) async {
+  final cfg = context.read<AppConfig>();
+  final uri = Uri.tryParse(url);
+  if (uri == null || !uri.hasScheme) return false;
+  final ok = uri.scheme == 'https' || uri.scheme == 'mailto' || uri.scheme == 'tel' || (uri.scheme == 'http' && !cfg.isProduction);
+  if (!ok) return false;
+  try {
+    return await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    return false;
+  }
 }
 
 String friendlyDate(String s) {

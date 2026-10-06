@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/modules_models.dart';
 import 'announcements_screen.dart';
 import 'common.dart';
+import 'help_screen.dart';
 import 'module_screens.dart';
 import 'org_chart_screen.dart';
 import 'pin_change_screen.dart';
@@ -29,6 +30,10 @@ void openNativeModule(BuildContext context, String key) {
       page = const PinChangeScreen();
     case NativeKey.preLeave:
       page = const PreLeaveScreen();
+    case NativeKey.postLeave:
+      page = const PostLeaveScreen();
+    case NativeKey.help:
+      page = const HelpScreen();
     case NativeKey.overview:
       page = const OverviewScreen();
     case NativeKey.staffDirectory:

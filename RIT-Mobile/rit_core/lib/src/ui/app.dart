@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../core/app_info.dart';
 import '../core/config.dart';
 import '../data/api_client.dart';
 import '../data/session_store.dart';
@@ -17,10 +18,13 @@ import 'theme.dart';
 
 /// Root widget shared by RIT Staff and RIT Admin. Dependencies can be injected for tests.
 class RitApp extends StatefulWidget {
-  const RitApp({super.key, required this.config, this.client, this.store});
+  const RitApp({super.key, required this.config, this.client, this.store, this.appInfo});
   final AppConfig config;
   final ApiClient? client;
   final SessionStore? store;
+
+  /// Overrides how the installed version is read (tests). Default: the platform package metadata (pubspec.yaml `version:`).
+  final Future<AppInfo>? appInfo;
   @override
   State<RitApp> createState() => _RitAppState();
 }
@@ -28,6 +32,7 @@ class RitApp extends StatefulWidget {
 class _RitAppState extends State<RitApp> {
   late final ApiClient api = widget.client ?? ApiClient(config: widget.config, store: widget.store ?? SecureSessionStore(widget.config.role.name));
   late final AuthController auth = AuthController(api);
+  late final AppInfoHolder info = AppInfoHolder(widget.appInfo);
   final ScopeHolder holder = ScopeHolder();
   final GlobalKey<NavigatorState> _nav = GlobalKey<NavigatorState>();
   AuthStatus? _last;
@@ -36,8 +41,11 @@ class _RitAppState extends State<RitApp> {
   void initState() {
     super.initState();
     auth.addListener(_syncScope);
+    info.addListener(_syncInfo);
     auth.restore();
   }
+
+  void _syncInfo() => api.appVersion = info.value.version;
 
   // One fresh set of controllers per signed-in session; everything is dropped on sign-out.
   void _syncScope() {
@@ -55,6 +63,8 @@ class _RitAppState extends State<RitApp> {
   @override
   void dispose() {
     auth.removeListener(_syncScope);
+    info.removeListener(_syncInfo);
+    info.dispose();
     holder.close();
     super.dispose();
   }
@@ -66,6 +76,7 @@ class _RitAppState extends State<RitApp> {
         Provider<AppConfig>.value(value: widget.config),
         Provider<ApiClient>.value(value: api),
         ChangeNotifierProvider<AuthController>.value(value: auth),
+        ChangeNotifierProvider<AppInfoHolder>.value(value: info),
         ChangeNotifierProvider<ScopeHolder>.value(value: holder),
       ],
       child: MaterialApp(
@@ -151,6 +162,8 @@ class _HomeShellState extends State<HomeShell> {
   int _clamp(int tab, bool showAnnouncements) => tab == 2 && !showAnnouncements ? 1 : tab;
 }
 
+String _versionLine(AppConfig cfg, AppInfo info) => info.isKnown ? '${cfg.appName} v${info.display}' : cfg.appName;
+
 /// Account: who is signed in, shortcut to the profile, app version, sign out.
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
@@ -186,7 +199,7 @@ class AccountScreen extends StatelessWidget {
         },
       ),
       const SizedBox(height: 12),
-      Card(child: ListTile(leading: const Icon(Icons.info_outline), title: Text('${cfg.appName} v${AppConfig.version}'), subtitle: Text(cfg.isProduction ? 'Connected to RIT HRMS' : 'Test server: ${cfg.origin}'))),
+      Card(child: ListTile(key: const Key('about-version'), leading: const Icon(Icons.info_outline), title: Text(_versionLine(cfg, context.watch<AppInfoHolder>().value)), subtitle: Text(cfg.isProduction ? 'Connected to RIT HRMS' : 'Test server: ${cfg.origin}'))),
       const SizedBox(height: 16),
       FilledButton.icon(
         key: const Key('logout'),

@@ -1,11 +1,14 @@
 <?PHP 
 session_start();
-if(!$_SESSION['stclgusername_login']){
+if(empty($_SESSION['stclgusername_login'])){
 header("location:logout");
+exit;
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
 include_once('../staff_attendance.php'); 
+require_once(dirname(__FILE__) . '/page_gate.php');
+require_once(dirname(__FILE__) . '/../staff_postleave_lib.php');
  $request_status=0;
  $final_attendance_status='<p>Invalid Staff...</p>';
  if($_SERVER['REQUEST_METHOD']=='POST')
@@ -14,6 +17,13 @@ $sesarray=array("AN" => "afternoon", "FN" => "forenoon");
 $ses_sarray=array("afternoon" => "AN", "forenoon" => "FN", "fullday" => '');
 $alp_array=array("a" => "Absent", "la" => "Late", "pe" => 'Permission', "p" => 'Present', 'CL' =>'CL', 'OD' => 'OD', 'EL' =>'EL', 'LOP' =>'LOP', 'OFF' =>'OFF');
  $flag=$_REQUEST['flag'];
+ // Every flag needs the Post-Leave page right, checked here and not only by header.php (which is loaded after this handler ran).
+ if(!cis_staff_page_allowed('defaulter_request.php'))
+ {
+   http_response_code(403);
+   echo '2^^^^^<div class="alert alert-block alert-danger fade in">You do not have permission to apply for Post-Leave.</div>';
+   exit;
+ }
 if($flag==1)
 {
     
@@ -487,141 +497,96 @@ $leave_apply=$_POST['leave_apply']; // Auth / Others
 $od_types=$_POST['od_types']; //  OD list
 $req_comments=$_POST['leave_reason'];
 
-
 $leave_dt=$_POST['leave_dt']; // date list
 $leave_session=$_POST['leave_session']; // session list
-$session_time=$_POST['session_time']; // time list
 $att_leave_type=$_POST['att_leave_type']; // leave type list
-$session_time=$_POST['session_time']; // leave type list
 
 
 $final_error_msg='';
+$dr_alert_open='<div class="alert alert-block alert-danger fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button> ';
+$dr_alert_close='  </div>';
 
-if($leave_day=='' || $leave_opt=='' || $fdate=='' || $tdate=='' || $fsession=='' || $tsession=='')
+// every scalar field must be a plain string and the three per-day lists must be lists of strings (no arrays, no objects)
+$dr_shape_ok=true;
+foreach(array($leave_day, $leave_opt, $fdate, $tdate, $fsession, $tsession, $leave_types, $leave_apply, $od_types, $req_comments) as $dr_v)
 {
+  if($dr_v!==null && !is_string($dr_v)) $dr_shape_ok=false;
+}
+foreach(array($leave_dt, $leave_session, $att_leave_type) as $dr_list)
+{
+  if(!is_array($dr_list)) { $dr_shape_ok=false; continue; }
+  foreach($dr_list as $dr_v) { if(!is_string($dr_v)) $dr_shape_ok=false; }
+}
+if($dr_shape_ok && (sizeof($leave_dt)!=sizeof($leave_session) || sizeof($leave_dt)!=sizeof($att_leave_type))) $dr_shape_ok=false;
 
-    $final_error_msg='<div class="alert alert-block alert-danger fade in">
-    <button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button> Please try later...  </div>';
+if(!$dr_shape_ok || $leave_day=='' || $leave_opt=='' || $fdate=='' || $tdate=='' || $fsession=='' || $tsession=='')
+{
+    $final_error_msg=$dr_alert_open.'Please try later...'.$dr_alert_close;
 }
 else if($leave_apply=='' || ($leave_opt=='a' && $leave_types=='') || ($leave_opt=='a' && $leave_types=='OD' && $od_types==''))
 {
-  $final_error_msg='<div class="alert alert-block alert-danger fade in">
-  <button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button> Please fill all fields...  </div>';
+  $final_error_msg=$dr_alert_open.'Please fill all fields...'.$dr_alert_close;
+}
+else if(!cis_leave_web_csrf_ok($_POST['csrf_token'] ?? null))
+{
+  $final_error_msg=$dr_alert_open.'Your page has expired. Please reload the page and try again.'.$dr_alert_close;
 }
 $receipt_print_details='';
 if($final_error_msg=='')
 {
-$staff_id=addslashes($staff_id);
-$staff_img=addslashes($staff_img);
-$fdate=addslashes($fdate);
-$tdate=addslashes($tdate);
-$leave_day=addslashes($leave_day);
-$leave_opt=addslashes($leave_opt);
-$fsession=addslashes($fsession);
-$tsession=addslashes($tsession);
-$leave_types=addslashes($leave_types);
-$leave_apply=addslashes($leave_apply);
-$od_types=addslashes($od_types);
-$req_comments=addslashes($req_comments);
-
-
-
-$leave_types='';
-if($leave_opt=='a'){
-$leave_types=$_POST['leave_types']; // Persional / OD
-if($leave_types=='OD')
-$leave_types.=' : '.$_POST['od_types']; //  OD list
-}
-
-//include_once("assets/barcode/barcode.inc.php");
- 
-//$pre_ref='SAD'.call_rnumber(4);
-//$post_ref=call_rnumber(4);
-
-  $sql_rel1="INSERT INTO att_defaulter(request_id, staff_id, staff_img, leave_auth, leave_type, leave_stype, leave_for, from_date, to_date, f_session, t_session, req_reference, req_comments, created_dt, created_ip, created_by) SELECT (request_id+1), '$st_id', '$staff_image', '$leave_apply', '$leave_opt','$leave_types', '$leave_day', '$fdate', '$tdate', '$fsession', '$tsession', CONCAT('$pre_ref', (id+1) ,'$post_ref'),'$req_comments', '$a_user_dt', '$a_user_ip', '$a_username' FROM att_defaulter WHERE del=1  ORDER BY request_id+0 DESC LIMIT 0,1";
-  $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_rel1);
-  if($result)
+  // The browser only tells us WHICH entry it previewed and the intent. The entry, the clash checks, the leave rules, the per-day
+  // types, the totals and the timetable rows are all rebuilt by the server (staff_postleave_lib.php); the posted per-day rows must
+  // equal what the server calculates, otherwise nothing is saved.
+  $dr_expect=array();
+  for($l=0;$l<sizeof($leave_dt);$l++) $dr_expect[]=array($leave_dt[$l], $leave_session[$l], $att_leave_type[$l]);
+  $dr_entry=array('from_date'=>$fdate, 'from_session'=>$fsession, 'to_date'=>$tdate, 'to_session'=>$tsession, 'type'=>$leave_opt);
+  $dr_r=cis_pl_submit($GLOBALS["__CIS_MYSQLI"], $a_username, cis_pl_entry_id($st_id, $dr_entry),
+    array('leave_apply'=>$leave_apply, 'kind'=>($leave_opt=='a' ? $leave_types : ''), 'od_type'=>($leave_opt=='a' ? $od_types : ''), 'reason'=>$req_comments),
+    array('ip'=>$a_user_ip, 'user'=>$a_username, 'now'=>$a_user_dt, 'log_session'=>(int)$_SESSION['stclgusername_session_id'], 'agent'=>$a_user_os, 'strict'=>false, 'expect_days'=>$dr_expect,
+      'permission'=>function(){ return cis_staff_page_allowed('defaulter_request.php'); }));
+  if($dr_r['ok'])
   {
-    $row_request= mysqli_fetch_array( mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT id, request_id, req_reference, req_comments FROM att_defaulter WHERE del=1 AND staff_id='".$st_id."' AND staff_img='".$staff_image."'  AND created_dt='".$a_user_dt."' AND created_ip='".$a_user_ip."' AND created_by='".$a_username."' "));
-    $ref_id=$row_request[0];
-    $receipt_id='DR'.$row_request[1];
-    $receipt_ref=$row_request[2];
-    $comments_ref=$row_request[3];
-
+    $ref_id=$dr_r['request_pk'];
+    $receipt_id=$dr_r['receipt_id'];
+    $receipt_ref=$dr_r['reference'];
+    $comments_ref=htmlspecialchars($dr_r['norm']['reason'], ENT_QUOTES, 'UTF-8');
+    $leave_apply=$dr_r['norm']['leave_apply'];
+    $fdate=$dr_r['entry']['from_date'];
+    $tdate=$dr_r['entry']['to_date'];
+    $fsession=$dr_r['entry']['from_session'];
+    $tsession=$dr_r['entry']['to_session'];
+    $leave_day=cis_pl_mode($dr_r['entry']);
     $b_data=$receipt_ref;
-    /*if($b_data){
-    $bar= new BARCODE();
-    if($bar==false)
-    {
-    die($bar->error());
-    }
-    $barnumber=$b_data;  // Data
-    $encode='CODE128';
-    $bar->setSymblogy($encode);
-    $bar->setHeight(28);  // Height
-    $bar->setScale(2);    // Scale
-    $bar->setHexColor('#230000','#FFFFFF');  // Font Color && Bg Color
-    $return = $bar->genBarCode($barnumber,'png',$b_data); //file_type, File Name
-    $barcode_image="<img src='assets/barcode/img/$b_data.png' class='barcode' />";
-    }*/
-
-    $log_object=array('defaulter','Add','Successful',$receipt_id,$a_user_dt,$a_user_ip,$a_user_os,$st_id);
-    insert_log($log_object);
 
     $total_leave_type=array();
     $allocated_period='';
-    $in_dt=array($a_user_dt, $a_user_ip, $a_username,0);
-    for($l=0;$l<sizeof($leave_dt);$l++)
+    foreach($dr_r['plan']['days'] as $dr_day)
     {
-
-
-
-      $leave_dt[$l]=addslashes($leave_dt[$l]);
-      $leave_session[$l]=addslashes($leave_session[$l]);
-      $session_time[$l]=addslashes($session_time[$l]);
-      $clday=$elday=$odday=$lopday=$offday=0;
-      $leave_type=$att_leave_type[$l];
-      $linc=1;
-      $m_att=$e_att='';
-      if($leave_session[$l]=='fullday')
-      {
-      $linc=1;
-      $m_att=$e_att=$leave_type;
-      }
-      else if($leave_session[$l]=='forenoon'){
-      $linc=0.5;
-      $m_att=$leave_type;
-      }
-      else if($leave_session[$l]=='afternoon'){
-      $linc=0.5;
-      $e_att=$leave_type;
-      }
-      if($leave_type=='CL')
-      $clday=$linc;
-      else if($leave_type=='EL')
-      $elday=$linc;
-      else if($leave_type=='OD')
-      $odday=$linc;
-      else if($leave_type=='LOP')
-      $lopday=$linc;
-      else if($leave_type=='OFF')
-      $offday=$linc;
+      $linc=($dr_day['session']=='fullday') ? 1 : 0.5;
       if($leave_opt=='a'){
-      $total_leave_type[$leave_type]+=$linc;
+      $total_leave_type[$dr_day['type']]+=$linc;
       $total_leave_type["total"]+=$linc;
       }
       else {
         $total_leave_type[strtoupper($leave_opt)]+=1;
         $total_leave_type["total"]+=1;
       }
-
-
-      $sql_query=mysqli_query($GLOBALS["__CIS_MYSQLI"], "INSERT INTO att_defaulter_more(request_id, staff_id, req_date, r_session, a_matt, a_eatt, m_att, e_att, cl_days, el_days, od_days,  lop_days, off_days,  h_days,  a_info, created_dt, created_ip, created_by) VALUES ('$ref_id', '$st_id', '$leave_dt[$l]', '$leave_session[$l]', '$m_att', '$e_att', '$m_att', '$e_att', '$clday', '$elday', '$odday', '$lopday', '$offday', '0', '$session_time[$l]',  '$a_user_dt', '$a_user_ip', '$a_username')");
-      $allocated_period_temp=getAllocatedperiod($ref_id, $st_id, $leave_dt[$l],$leave_session[$l],$in_dt);
-      if($allocated_period_temp && sizeof($leave_dt)>1)
-      $allocated_period.='<tr><td height="20" colspan="4" class="content3">'.date('d-m-Y',strtotime($leave_dt[$l])).'</td></tr>';
+      $allocated_period_temp='';
+      foreach($dr_r['classes_by_date'][$dr_day['date']] as $dr_c)
+      {
+        $c_from=$dr_c['from'];
+        $c_to=$dr_c['to'];
+        if($c_to!='' && $c_from!='') $c_to='-<br>'.$c_to;
+        $allocated_period_temp.='<tr>
+     <td height="25" class="name_size">'.htmlspecialchars($dr_c['subject'], ENT_QUOTES, 'UTF-8').'<br>
+     <small>'.htmlspecialchars($dr_c['detail'], ENT_QUOTES, 'UTF-8').'</small></td>
+     <td class="name_size" nowrap>'.$c_from.$c_to.'</td><td></td><td></td></tr>';
+      }
+      if($allocated_period_temp && sizeof($dr_r['plan']['days'])>1)
+      $allocated_period.='<tr><td height="20" colspan="4" class="content3">'.date('d-m-Y',strtotime($dr_day['date'])).'</td></tr>';
       $allocated_period.=$allocated_period_temp;
     }
+
 
     $final_allocated_period='<table class="table-bordered" border="0" cellpadding="3" cellspacing="0" width="100%">
     <thead>
@@ -741,6 +706,23 @@ $leave_types.=' : '.$_POST['od_types']; //  OD list
         $request_status=1;
 
   }
+  else
+  {
+    $dr_msg='Please try later...';
+    switch($dr_r['code'])
+    {
+      case 'conflict': case 'exists': case 'validation': case 'busy': case 'rate_limited': case 'plan_changed': case 'no_days':
+        $dr_msg=$dr_r['message']; break;
+      case 'entry_not_found':
+        $dr_msg='This entry is not available any more. Please reload the page.'; break;
+      case 'forbidden':
+        $dr_msg='You do not have permission to apply for Post-Leave.'; break;
+      case 'unauthenticated':
+        $dr_msg='Invalid Staff...'; break;
+    }
+    $final_attendance_status=$dr_alert_open.htmlspecialchars($dr_msg, ENT_QUOTES, 'UTF-8').$dr_alert_close;
+    $request_status=2;
+  }
 }
 else {
   $final_attendance_status=$final_error_msg;
@@ -782,7 +764,7 @@ $a_username=$_SESSION['stclgusername_login'];
  }
 
 
- $req_id=$_POST['id'];
+ $req_id=(isset($_POST['id']) && is_string($_POST['id']) && ctype_digit($_POST['id'])) ? (string)(int)$_POST['id'] : '';
 
 
  $final_error_msg='';

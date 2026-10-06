@@ -1,4 +1,20 @@
-<?PHP 
+<?PHP
+if(!function_exists('att_cell_inout'))
+{
+  /** Compact IN/OUT lines for one calendar day. $in/$out are engine strings like '09:02 am' ('' = no punch). 12-hour text for wide screens, 24-hour for phones (CSS picks). */
+  function att_cell_inout($in,$out,$in_flag='',$out_flag='')
+  {
+    $row=function($label,$t,$flag){
+      $t=trim((string)$t);
+      $ts=($t!=='') ? strtotime($t) : false;
+      if($ts===false) return '<span class="att-io__row"><b>'.$label.'</b><span class="none">--</span></span>';
+      $title=trim((string)$flag)!=='' ? ' title="'.htmlspecialchars((string)$flag,ENT_QUOTES).'"' : '';
+      return '<span class="att-io__row"'.$title.'><b>'.$label.'</b><span class="t12">'.date('h:i A',$ts).'</span><span class="t24">'.date('H:i',$ts).'</span></span>';
+    };
+    return '<span class="att-io">'.$row('IN',$in,$in_flag).$row('OUT',$out,$out_flag).'</span>';
+  }
+}
+ 
 session_start();
 if(!$_SESSION['stclgusername_login']){
 header("location:logout");
@@ -264,45 +280,12 @@ $calendar= '<div class="col-xl-9">
                    $attendance_status=modifiedAttendance($st_id,$staff_id,$cur_date,$late_permission,$attendance_status1,0);
                    //echo '<br>'.$cur_date.':'.$attendance_status['s'];
                    //IN OUT Details each staff iD
-    $from_att_punch='';
-    $to_att_punch=''; 
-     $session1_id='';
-    $tbl_name='punchtimedetails_'.date('Y',strtotime($cur_date)).ceil(date('m',strtotime($cur_date))/4);
-    $sql_att_s1_in=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT id,p_date,flag FROM $tbl_name where (tktno='$staff_id' OR tktno='$staff_id1') AND  p_date LIKE '$cur_date%' AND (flag='Admin Block' OR flag='Clinical Block' OR flag='adm off' OR flag='Admin Office' OR flag='Hosteloffice' OR flag='DENTALOPBIO' OR flag='AZ - Clinical Block' OR flag='CZ - Admin Block')  ORDER BY p_date ASC LIMIT 0,1");
-    //echo "SELECT id,p_date FROM $tbl_name where (tktno='$staff_id' OR tktno='$staff_id1') AND  p_date LIKE '$cur_date%' AND (flag='Admin Block' OR flag='Clinical Block' OR flag='adm off' OR flag='Admin Office' OR flag='Hosteloffice' OR flag='DENTALOPBIO')  ORDER BY p_date ASC LIMIT 0,1";
-    $total_s1_in=mysqli_num_rows($sql_att_s1_in);
-    if($total_s1_in>0)
-    {
-      $row_att=mysqli_fetch_array($sql_att_s1_in);
-      $session1_id=$row_att[0];
-     $from_att_punch=$row_att[1];
-     $from_att_punch_flag=$row_att[2];
-    }
-    if($session1_id)
-    {
-      $fatt_str=strtotime($from_att_punch)+600;
-      $fatt_str=date('Y-m-d H:i:s', $fatt_str);
-      $sql_att_s1_out=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT p_date,flag FROM $tbl_name where (tktno='$staff_id' OR tktno='$staff_id1') AND id!='$session1_id' AND p_date LIKE '$cur_date%' AND p_date>='$fatt_str' AND (flag='Admin Block' OR flag='Clinical Block' OR flag='adm off' OR flag='Admin Office' OR flag='Hosteloffice' OR flag='DENTALOPBIO' OR flag='AZ - Clinical Block' OR flag='CZ - Admin Block') ORDER BY p_date DESC LIMIT 0,1");
-      $total_s1_out=mysqli_num_rows($sql_att_s1_out);
-      if($total_s1_out>0)
-      
-      {
-        $row_att=mysqli_fetch_array($sql_att_s1_out);
-        $to_att_punch=$row_att[0];
-        $to_att_punch_flag=$row_att[1];
-      }
-    } 
-    $from_att_punch_str=$to_att_punch_str=$in_out_cmd='';
-    if($from_att_punch || $to_att_punch)
-    {
-        $to_att_punch_str=date(strtotime($to_att_punch));
-        if($to_att_punch_str>1)$to_att_punch_str=date('h:i a',strtotime($to_att_punch));
-        else $to_att_punch_str='';
-  $in_out_cmd= '<strong>In: </strong>'.$from_att_punch_str=date('h:i a',strtotime($from_att_punch)).' - '.$from_att_punch_flag.' <br><strong>Out: </strong>'.$to_att_punch_str.' - '.$to_att_punch_flag;
-  $from_att_punch_flag='';
-    $to_att_punch_flag='';
-    }
               
+    // IN / OUT shown in the cell: the engine's own values (getAttendance 'mt' / 'et': first punch of the date, latest punch at least 10 minutes
+    // later) - the same ones the mobile API returns. No time is ever invented: no punch (absent, leave, holiday, manual) shows "--".
+    $in_out_cmd='';
+    if(strtotime($cur_date)<=strtotime($current_date))
+    $in_out_cmd=att_cell_inout($attendance_status1['mt'] ?? '', $attendance_status1['et'] ?? '', $attendance_status1['mpu'] ?? '', $attendance_status1['epu'] ?? '');
        /*************************************/       
               
                    

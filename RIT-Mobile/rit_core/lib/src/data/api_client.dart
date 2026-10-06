@@ -24,6 +24,9 @@ class ApiClient {
   String? _cookie;
   void Function()? onSessionExpired;
 
+  /// Version shown in the User-Agent; set by the app once the platform package metadata has been read (pubspec.yaml is the source).
+  String appVersion = '';
+
   static final _sessionRe = RegExp(r'PHPSESSID=([^;,\s]+)');
 
   /// For authenticated image requests (member photos).
@@ -35,7 +38,7 @@ class ApiClient {
 
   Map<String, String> _headers({bool form = false}) => {
         'Accept': 'application/json, text/html',
-        'User-Agent': '${config.appName}/${AppConfig.version}',
+        'User-Agent': '${config.appName}/${appVersion.isEmpty ? 'dev' : appVersion}',
         if (form) 'Content-Type': 'application/x-www-form-urlencoded',
         if (hasSession) 'Cookie': 'PHPSESSID=$_cookie',
       };
@@ -72,13 +75,44 @@ class ApiClient {
       return res;
     } on TimeoutException {
       throw ApiException(ApiErrorKind.timeout, 'Request timed out');
-    } on SocketException {
-      throw ApiException(ApiErrorKind.network, 'No connection');
-    } on HandshakeException {
-      throw ApiException(ApiErrorKind.network, 'Secure connection failed');
-    } on http.ClientException {
-      throw ApiException(ApiErrorKind.network, 'No connection');
+    } on IOException catch (e) {
+      throw classifyTransportError(e);
+    } on http.ClientException catch (e) {
+      throw classifyTransportError(e);
     }
+  }
+
+  /// Turns a low-level transport failure into the most specific [ApiException] the cause allows, so the user is not told
+  /// "no internet" when the real problem is DNS, TLS, a refused connection or a slow server. Never includes URLs or headers.
+  static ApiException classifyTransportError(Object e) {
+    if (e is TimeoutException) return ApiException(ApiErrorKind.timeout, 'Request timed out');
+    if (e is TlsException) return ApiException(ApiErrorKind.tls, 'Secure connection failed');
+    String text;
+    int? errno;
+    if (e is SocketException) {
+      text = '${e.message} ${e.osError?.message ?? ''}'.toLowerCase();
+      errno = e.osError?.errorCode;
+    } else if (e is http.ClientException) {
+      text = e.message.toLowerCase();
+    } else {
+      text = '$e'.toLowerCase();
+    }
+    if (text.contains('failed host lookup') || text.contains('no address associated') || text.contains('name or service not known') || text.contains('nodename nor servname')) {
+      return ApiException(ApiErrorKind.dns, 'Server name not found');
+    }
+    // 111 ECONNREFUSED (Linux/Android), 61 (macOS), 10061 (Windows)
+    if (text.contains('connection refused') || const {111, 61, 10061}.contains(errno)) {
+      return ApiException(ApiErrorKind.unreachable, 'Connection refused');
+    }
+    // 110 ETIMEDOUT, 10060 (Windows)
+    if (text.contains('timed out') || const {110, 10060}.contains(errno)) {
+      return ApiException(ApiErrorKind.unreachable, 'Connection timed out');
+    }
+    if (text.contains('handshake') || text.contains('certificate') || text.contains('ssl error') || text.contains('tls')) {
+      return ApiException(ApiErrorKind.tls, 'Secure connection failed');
+    }
+    // 101 ENETUNREACH, 113 EHOSTUNREACH, 10051/10065 (Windows): there is no route, i.e. the phone has no usable network
+    return ApiException(ApiErrorKind.network, 'No connection');
   }
 
   ApiException _statusError(http.Response r) {
@@ -103,6 +137,7 @@ class ApiClient {
     if (code == 400 || code == 409 || code == 422) {
       return ApiException(ApiErrorKind.validation, errMsg ?? 'The request was not accepted.', statusCode: code, code: errCode, fields: errFields);
     }
+    if (code == 502 || code == 503 || code == 504) return ApiException(ApiErrorKind.serverUnavailable, 'Server unavailable', statusCode: code);
     if (code >= 500) return ApiException(ApiErrorKind.server, 'Server error', statusCode: code);
     return ApiException(ApiErrorKind.unknown, 'Unexpected response', statusCode: code);
   }

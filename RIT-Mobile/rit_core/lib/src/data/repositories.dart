@@ -1,5 +1,7 @@
 import '../models/models.dart';
 import '../models/modules_models.dart';
+import '../models/help_models.dart';
+import '../models/post_leave_models.dart';
 import '../models/pre_leave_models.dart';
 import 'api_client.dart';
 
@@ -44,6 +46,7 @@ class StaffRepository {
   Future<LeaveInfo> leave() async => LeaveInfo.fromJson(await _api.getJson('staff_leave.php'));
   Future<List<PayslipMonth>> payslips() async => parsePayslips(await _api.getJson('staff_payslips.php'));
   Future<List<Circular>> circulars() async => parseCirculars(await _api.getJson('staff_circulars.php'));
+  Future<HelpContent> help() async => HelpContent.fromJson(await _api.getJson('staff_help.php'));
 
   /// Changes the signed-in staff member's PIN on the server (same rules as the web portal). Returns the server's message.
   Future<String> changePin({required String oldPin, required String newPin, required String confirmPin}) async {
@@ -56,6 +59,13 @@ class StaffRepository {
   Future<PreLeavePreview> preLeavePreview(PreLeaveIntent intent) async => PreLeavePreview.fromJson(await _api.postJson('pre_leave_preview.php', intent.toJson()));
   Future<PreLeaveResult> preLeaveSubmit(PreLeaveIntent intent, String previewToken) async =>
       PreLeaveResult.fromJson(await _api.postJson('pre_leave_submit.php', {...intent.toJson(), 'preview_token': previewToken}));
+
+  // ---- Post-Leave (the server decides every date, session and leave type; the app only sends the staff member's intent)
+  Future<PostLeaveOptions> postLeaveOptions() async => PostLeaveOptions.fromJson(await _api.getJson('post_leave_options.php'));
+  Future<PostLeavePreview> postLeavePreview(PostLeaveIntent intent, {required bool isAbsent}) async =>
+      PostLeavePreview.fromJson(await _api.postJson('post_leave_preview.php', intent.toJson(isAbsent: isAbsent)));
+  Future<PostLeaveResult> postLeaveSubmit(PostLeaveIntent intent, String previewToken, {required bool isAbsent}) async =>
+      PostLeaveResult.fromJson(await _api.postJson('post_leave_submit.php', {...intent.toJson(isAbsent: isAbsent), 'preview_token': previewToken}));
 }
 
 class AdminRepository {

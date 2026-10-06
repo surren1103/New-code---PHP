@@ -55,7 +55,7 @@ Future<MemorySessionStore> pumpApp(WidgetTester t, FakeServer s, {Size size = co
   final store = MemorySessionStore();
   if (stored) await store.write('sess9');
   final cfg = AppConfig(role: s.role, origin: 'https://example.test');
-  await t.pumpWidget(RitApp(key: UniqueKey(), config: cfg, store: store, client: ApiClient(config: cfg, store: store, client: s.client, timeout: const Duration(seconds: 2))));
+  await t.pumpWidget(RitApp(key: UniqueKey(), config: cfg, store: store, client: ApiClient(config: cfg, store: store, client: s.client, timeout: const Duration(seconds: 2)), appInfo: Future.value(const AppInfo(version: '1.0.0', build: '1'))));
   await t.pumpAndSettle();
   return store;
 }
@@ -95,7 +95,7 @@ void main() {
       await pumpApp(t, baseServer(signedIn: false), stored: false);
       expect(find.text('RIT-Staff'), findsWidgets);
       expect(find.byKey(const Key('login-id')), findsOneWidget);
-      expect(find.text('RIT-Staff v1.0.0'), findsOneWidget);
+      expect(find.text('RIT-Staff v1.0.0 (build 1)'), findsOneWidget);
     });
     testWidgets('empty fields show a validation message and send nothing', (t) async {
       final s = baseServer(signedIn: false);
@@ -425,6 +425,117 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('LR6 · Personal'), findsOneWidget);
     });
+  });
+
+  group('post-leave module', () {
+    FakeServer withPostLeave({bool postLeave = true}) {
+      final s = baseServer(modules: staffModulesJson(postLeave: postLeave));
+      s.routes['GET staff_leave.php'] = (_) => FakeServer.json(leaveJson(richPostLeave: true));
+      return s;
+    }
+
+    testWidgets('opens from Modules and shows history, status, reason and per-day detail', (t) async {
+      await pumpApp(t, withPostLeave());
+      await openModule(t, 'post_leave');
+      expect(find.text('Post-Leave requests'), findsWidgets);
+      expect(find.byKey(const Key('postleave-PL3')), findsOneWidget);
+      expect(find.byKey(const Key('postleave-PL4')), findsOneWidget);
+      expect(find.text('Approved'), findsOneWidget);
+      expect(find.text('Pending'), findsOneWidget);
+      expect(find.text('Absent - Personal'), findsOneWidget);
+      expect(find.text('Reason: Was unwell, forgot to apply'), findsOneWidget);
+      expect(find.text('2026-09-02 (forenoon): LOP'), findsOneWidget);
+      expect(find.text('ok'), findsOneWidget); // approver comment
+      // the app has no submit form yet: nothing on this screen can create a request
+      expect(find.byType(TextField), findsNothing);
+      expect(find.byKey(const Key('postleave-new')), findsOneWidget);
+    });
+
+    testWidgets('empty state', (t) async {
+      final s = withPostLeave()..routes['GET staff_leave.php'] = (_) => FakeServer.json(leaveJson(empty: true));
+      await pumpApp(t, s);
+      await openModule(t, 'post_leave');
+      expect(find.byKey(const Key('postleave-empty')), findsOneWidget);
+      expect(find.text('No post-leave requests'), findsOneWidget);
+    });
+
+    testWidgets('error with retry, then data', (t) async {
+      var fail = true;
+      final s = withPostLeave()..routes['GET staff_leave.php'] = (_) => fail ? http.Response('x', 503) : FakeServer.json(leaveJson());
+      await pumpApp(t, s);
+      await openModule(t, 'post_leave');
+      expect(find.text('Try again'), findsOneWidget);
+      fail = false;
+      await t.tap(find.text('Try again'));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('postleave-PL3')), findsOneWidget);
+    });
+
+    testWidgets('pull-to-refresh reloads the list', (t) async {
+      var calls = 0;
+      final s = withPostLeave()
+        ..routes['GET staff_leave.php'] = (_) {
+          calls++;
+          return FakeServer.json(leaveJson());
+        };
+      await pumpApp(t, s);
+      await openModule(t, 'post_leave');
+      final before = calls;
+      await t.fling(find.byType(ListView).last, const Offset(0, 400), 1000);
+      await t.pumpAndSettle();
+      expect(calls, greaterThan(before));
+    });
+
+    testWidgets('permission: without the right the module and the Leave shortcut are absent', (t) async {
+      await pumpApp(t, withPostLeave(postLeave: false));
+      await tab(t, 'Modules');
+      expect(find.byKey(const Key('module-post_leave')), findsNothing);
+      await openModule(t, 'leave');
+      expect(find.byKey(const Key('leave-open-postleave')), findsNothing);
+    });
+
+    testWidgets('Leave screen links to Post-Leave next to Pre-Leave, and Pre-Leave is untouched', (t) async {
+      await pumpApp(t, withPostLeave());
+      await openModule(t, 'leave');
+      await reveal(t, find.byKey(const Key('leave-open-postleave')));
+      expect(find.byKey(const Key('leave-new-prelave')), findsOneWidget);
+      await t.tap(find.byKey(const Key('leave-open-postleave')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('postleave-PL3')), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      await reveal(t, find.byKey(const Key('leave-new-prelave')));
+      await t.tap(find.byKey(const Key('leave-new-prelave')));
+      await t.pumpAndSettle();
+      expect(find.byType(PreLeaveScreen), findsOneWidget);
+    });
+
+    testWidgets('session expiring while the screen is open sends the user back to login', (t) async {
+      var expired = false;
+      final s = withPostLeave()..routes['GET staff_leave.php'] = (_) => expired ? FakeServer.json({'ok': false}, 401) : FakeServer.json(leaveJson(richPostLeave: true));
+      await pumpApp(t, s);
+      await openModule(t, 'post_leave');
+      expect(find.byKey(const Key('postleave-PL3')), findsOneWidget);
+      expired = true;
+      await t.fling(find.byType(ListView).last, const Offset(0, 400), 1000);
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('login-submit')), findsOneWidget);
+      expect(find.textContaining('session has expired'), findsOneWidget);
+    });
+
+    for (final w in [320.0, 360.0, 412.0]) {
+      testWidgets('no overflow at ${w.toInt()} dp with a long reason', (t) async {
+        final s = withPostLeave();
+        final j = leaveJson(richPostLeave: true);
+        final pl = ((j['requests'] as Map)['post_leave'] as List).first as Map;
+        pl['reason'] = 'A very long reason ' * 12;
+        pl['comments'] = 'An equally long approver comment ' * 6;
+        s.routes['GET staff_leave.php'] = (_) => FakeServer.json(j);
+        await pumpApp(t, s, size: Size(w, 640));
+        await openModule(t, 'post_leave');
+        expect(t.takeException(), isNull);
+      });
+    }
   });
 
   group('payslips and circulars', () {

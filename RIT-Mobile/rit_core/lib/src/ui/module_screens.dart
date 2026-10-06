@@ -5,6 +5,7 @@ import '../state/controllers.dart';
 import '../state/scope.dart';
 import 'common.dart';
 import 'modules_screen.dart' show openNativeModule;
+import 'post_leave_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -120,22 +121,58 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   ),
                   const SizedBox(height: 12),
                   for (final d in r.days)
-                    if (d.applicable)
-                      Card(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        child: ListTile(
-                          dense: true,
-                          title: Text(friendlyDate(d.date)),
-                          subtitle: d.note.isEmpty ? null : Text(d.note),
-                          trailing: Text(d.future ? '' : d.status, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: _color(d.status))),
-                        ),
-                      ),
+                    if (d.applicable) _AttendanceDayCard(day: d, color: _color(d.status)),
                   const SizedBox(height: 8),
                   const Text('/ forenoon present · \\ afternoon present · A absent · L leave · H holiday', style: TextStyle(color: RitColors.muted, fontSize: 12)),
                 ]),
               );
           }
         },
+      ),
+    );
+  }
+}
+
+/// One attendance day: date, the server's status words, and the IN / OUT punches ("—" when there is none).
+class _AttendanceDayCard extends StatelessWidget {
+  const _AttendanceDayCard({required this.day, required this.color});
+  final AttendanceDay day;
+  final Color color;
+
+  Widget _punch(String label, String? time, Key k) => Row(children: [
+        SizedBox(width: 48, child: Text(label, style: const TextStyle(color: RitColors.muted, fontWeight: FontWeight.w600))),
+        Text(time ?? '—', key: k, style: TextStyle(fontWeight: FontWeight.w700, color: time == null ? RitColors.muted : RitColors.navy900)),
+      ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final d = day;
+    if (d.statusLabel.isEmpty && !d.future) {
+      // older server without the new fields: keep the previous presentation
+      return Card(
+        margin: const EdgeInsets.only(bottom: 6),
+        child: ListTile(dense: true, title: Text(friendlyDate(d.date)), subtitle: d.note.isEmpty ? null : Text(d.note), trailing: Text(d.status, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: color))),
+      );
+    }
+    final showPunches = !d.future && (!d.holiday || d.inTime != null || d.outTime != null);
+    return Card(
+      key: Key('att-day-${d.date}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: Text(friendlyDate(d.date), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
+            if (d.statusLabel.isNotEmpty) Flexible(child: Text(d.statusLabel, key: Key('att-status-${d.date}'), textAlign: TextAlign.end, style: TextStyle(fontWeight: FontWeight.w700, color: color))),
+          ]),
+          if (d.note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(d.note, style: const TextStyle(color: RitColors.muted, fontSize: 12.5))),
+          if (showPunches) ...[
+            const SizedBox(height: 10),
+            _punch('IN', d.inTime, Key('att-in-${d.date}')),
+            const SizedBox(height: 4),
+            _punch('OUT', d.outTime, Key('att-out-${d.date}')),
+          ],
+        ]),
       ),
     );
   }
@@ -159,6 +196,7 @@ class LeaveScreen extends StatelessWidget {
               const SizedBox(height: 4),
               Text(r.from.substring(0, r.from.length < 10 ? r.from.length : 10) == r.to.substring(0, r.to.length < 10 ? r.to.length : 10) ? friendlyDate(r.from) : '${friendlyDate(r.from)} – ${friendlyDate(r.to)}', style: const TextStyle(color: RitColors.muted)),
               for (final d in r.detail) Text(d, style: const TextStyle(fontSize: 12.5)),
+              if (r.reason.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Reason: ${r.reason}', style: const TextStyle(fontSize: 12.5))),
               if (r.comments.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(r.comments, style: const TextStyle(fontSize: 12.5, fontStyle: FontStyle.italic))),
             ]),
           ),
@@ -203,8 +241,79 @@ class LeaveScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: FilledButton.icon(key: const Key('leave-new-prelave'), onPressed: () => openNativeModule(context, NativeKey.preLeave), icon: const Icon(Icons.add), label: const Text('New Pre-Leave request')),
             ),
+          if (s.modules.value?.has(NativeKey.postLeave) ?? false)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: OutlinedButton.icon(key: const Key('leave-open-postleave'), onPressed: () => openNativeModule(context, NativeKey.postLeave), icon: const Icon(Icons.history_edu_outlined, size: 18), label: const Text('Post-Leave requests')),
+            ),
           OutlinedButton.icon(onPressed: () => openWebPage(context, 'leave_request.php'), icon: const Icon(Icons.open_in_new, size: 18), label: const Text('Apply or cancel on the web portal')),
         ]),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- post-leave
+/// Post-Leave ("defaulter") requests: the staff member regularises past absent / late / permission days.
+/// This screen is the read side (history, status, the approver's comments). Raising a new post-leave request still happens on the
+/// web portal: its rules are only implemented in that page, and the server must decide every day's leave type (as it does for
+/// Pre-Leave) before the app can submit one safely.
+class PostLeaveScreen extends StatelessWidget {
+  const PostLeaveScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = scopeOf(context);
+    return ModulePage(
+      title: 'Post-Leave requests',
+      body: LoaderView<LeaveInfo>(
+        loader: s.leave,
+        builder: (context, info) {
+          final items = info.postLeave;
+          return ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: [
+            if (items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(8, 28, 8, 8),
+                child: Column(key: Key('postleave-empty'), children: [
+                  Icon(Icons.history_edu_outlined, size: 44, color: RitColors.navy700),
+                  SizedBox(height: 10),
+                  Text('No post-leave requests', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+                  SizedBox(height: 6),
+                  Text('You have no post-leave requests in the last 60 days.', textAlign: TextAlign.center, style: TextStyle(color: RitColors.muted)),
+                ]),
+              )
+            else ...[
+              for (final r in items)
+                Card(
+                  key: Key('postleave-${r.ref}'),
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [Expanded(child: Text(r.ref, style: const TextStyle(fontWeight: FontWeight.w700))), statusChip(r.statusLabel)]),
+                      if (r.type.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(r.type, style: const TextStyle(fontWeight: FontWeight.w600, color: RitColors.navy700))),
+                      const SizedBox(height: 4),
+                      Text(r.from.startsWith(r.to.length < 10 ? r.to : r.to.substring(0, 10)) ? friendlyDate(r.from) : '${friendlyDate(r.from)} – ${friendlyDate(r.to)}', style: const TextStyle(color: RitColors.muted)),
+                      if (r.detail.isNotEmpty) const SizedBox(height: 6),
+                      for (final d in r.detail) Text(d, style: const TextStyle(fontSize: 12.5)),
+                      if (r.reason.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Reason: ${r.reason}', style: const TextStyle(fontSize: 12.5))),
+                      if (r.comments.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(r.comments, style: const TextStyle(fontSize: 12.5, fontStyle: FontStyle.italic))),
+                    ]),
+                  ),
+                ),
+            ],
+            const SizedBox(height: 6),
+            FilledButton.icon(
+              key: const Key('postleave-new'),
+              onPressed: () async {
+                await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PostLeaveRequestScreen()));
+                s.leave.load();
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('New Post-Leave request'),
+            ),
+          ]);
+        },
       ),
     );
   }

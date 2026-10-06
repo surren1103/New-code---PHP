@@ -228,7 +228,7 @@ $s_identity_proof_id=stripslashes($s_identity_proof_id ?? '');
     if(file_exists($file_name1))
     $staff_photo_link="../files/staff_idcard/$staff_id.png";
     else
-    $staff_photo_link="img/profile-avatar.jpg";
+    $staff_photo_link="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 36 36%27%3E%3Crect width=%2736%27 height=%2736%27 fill=%27%23e7eff7%27/%3E%3Ccircle cx=%2718%27 cy=%2714%27 r=%276%27 fill=%27%23123b5e%27 fill-opacity=%27.55%27/%3E%3Cpath d=%27M6 33c1.5-6 6.5-9 12-9s10.5 3 12 9z%27 fill=%27%23123b5e%27 fill-opacity=%27.55%27/%3E%3C/svg%3E"; // img/profile-avatar.jpg does not exist in staff/
 
 
        if((trim(strtolower($staff_gender))=='female') && (trim(strtolower($marital_status))=='married'))

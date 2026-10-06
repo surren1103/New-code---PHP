@@ -5,7 +5,8 @@ header("location:logout");
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
-include_once('../staff_attendance.php'); 
+include_once('../staff_attendance.php');
+require_once(dirname(__FILE__) . '/../staff_postleave_lib.php');
 $a_username=$_SESSION['stclgusername_login']; 
 
 ?>
@@ -115,6 +116,7 @@ echo '
 <input type="hidden" name="to_session" id="to_session" value="'.$t_session.'" >
 <input type="hidden" name="from_date" id="from_date" value="'.$f_date.'" >
 <input type="hidden" name="to_date" id="to_date" value="'.$t_date.'" >
+<input type="hidden" name="csrf_token" id="csrf_token" value="'.cis_leave_web_csrf_token().'" >
 
 <div class="form-group mt-3  ">
 <label class="col-sm-12 lopt">'.$opt_str[$leave_type].' : '.$date_label.'</label>
@@ -196,7 +198,7 @@ $sql_search="SELECT id, staff_id, staff_name, staff_initial, staff_title,  staff
   { 
                $attendance_details='<div class="form-group mt-3 " >
                <div class="col-sm-12 table-responsive">
-                <table border="0" cellpadding="0" cellspacing="0" class="table table-bordered"  >
+                <table border="0" cellpadding="0" cellspacing="0" class="table table-bordered rit-cardtable"  >
                 <thead>
                 <tr class="table-secondary">
                 <th width="30%">Date</th>

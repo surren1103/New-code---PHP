@@ -24,8 +24,10 @@ STAFF_NATIVE = {
     'cancel_request.php': ('leave', 'Read-only "My requests" (pre-leave, post-leave, permission) + leave balance. Cancel/apply stay on the web.'),
     'payslip.php': ('payslip', 'List of own completed salary months only; viewing/downloading a payslip stays on the web (no amounts in the API).'),
     'account_edit.php': ('pin_change', 'Native Change PIN: current PIN, new PIN, confirmation. Server rules are shared with the web page (staff_pin_lib.php); the user signs in again afterwards.'),
+    'defaulter_request.php': ('post_leave', 'Native Post-Leave: history and status of your own post-leave requests (type, days, your reason, approver comments). Raising a new post-leave request stays on the web portal until the server-side rules are exposed through a mobile API.'),
     'leave_request.php': ('pre_leave', 'Native Pre-Leave request: six steps (type, when, reason, server review, confirm, result). The leave type of every date is decided by the server (staff_leave_lib.php, shared with the web page).'),
     'circular.php': ('circulars', 'List of current general circulars with read flag; full text/attachment on the web.'),
+    'help.php': ('help', 'Help text the administrator saved for staff (read-only; the same content the web Help page prints), shown natively as text. Links open in the browser.'),
 }
 ADMIN_NATIVE = {
     'dashboard.php': ('overview', 'Counts: active staff, staff by category, active announcements, pending request counts.'),

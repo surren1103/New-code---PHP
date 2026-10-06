@@ -4,6 +4,7 @@ import '../core/config.dart';
 import '../core/errors.dart';
 import '../data/api_client.dart';
 import '../data/repositories.dart';
+import '../models/help_models.dart';
 import '../models/modules_models.dart';
 import 'controllers.dart';
 
@@ -121,6 +122,7 @@ class AppScope {
   late final Loader<LeaveInfo> leave = Loader(staffRepo.leave);
   late final Loader<List<PayslipMonth>> payslips = Loader(staffRepo.payslips, isEmpty: (l) => l.isEmpty);
   late final Loader<List<Circular>> circulars = Loader(staffRepo.circulars, isEmpty: (l) => l.isEmpty);
+  late final Loader<HelpContent> help = Loader(staffRepo.help, isEmpty: (c) => c.blocks.isEmpty);
   late final Loader<OverviewStats> overview = Loader(adminRepo.overview);
   late final PagedController<StaffEntry> staffDirectory = PagedController((page, q) => adminRepo.staff(q: q, page: page));
   late final DailyAttendanceController dailyAttendance = DailyAttendanceController(adminRepo);
@@ -137,6 +139,7 @@ class AppScope {
     leave.dispose();
     payslips.dispose();
     circulars.dispose();
+    help.dispose();
     overview.dispose();
     staffDirectory.dispose();
     dailyAttendance.dispose();

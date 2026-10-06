@@ -26,5 +26,4 @@ class AppConfig {
   String get apiBase => '$origin/mobile_api/';
 
   String get appName => role == AppRole.staff ? 'RIT-Staff' : 'RIT-Admin';
-  static const String version = '1.0.0';
 }

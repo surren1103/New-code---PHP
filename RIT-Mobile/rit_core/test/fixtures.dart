@@ -8,7 +8,7 @@ const _formReason = 'Data-entry/edit form: needs a dedicated mobile write API re
 const _readReason = 'Read-only report/list: a mobile read API would be required; not built in this release.';
 const _payrollReason = 'Payroll: sensitive salary data/operations; mobile exposure needs an explicit backend authorisation decision.';
 
-Map<String, dynamic> staffModulesJson({bool preLeave = true, bool leave = true, bool profile = true, bool attendance = true, bool payslip = true, bool circulars = true, bool announcements = true, bool orgChart = true, bool web = true}) => {
+Map<String, dynamic> staffModulesJson({bool preLeave = true, bool leave = true, bool profile = true, bool attendance = true, bool payslip = true, bool circulars = true, bool announcements = true, bool orgChart = true, bool web = true, bool postLeave = false, bool help = false}) => {
       'ok': true,
       'role': 'staff',
       'is_global': false,
@@ -24,13 +24,14 @@ Map<String, dynamic> staffModulesJson({bool preLeave = true, bool leave = true, 
         if (attendance) {'name': 'Attendance', 'modules': [mod('Attendance', 'att_report.php', 'attendance')]},
         if (payslip) {'name': 'Payslip', 'modules': [mod('Payslip', 'payslip.php', 'payslip')]},
         if (circulars) {'name': 'Circular & MOM', 'modules': [mod('Circular', 'circular.php', 'circulars')]},
-        if (leave || web || preLeave)
+        if (leave || web || preLeave || postLeave)
           {
             'name': 'Leave Requests',
-            'modules': [if (preLeave) mod('Pre-Leave Request', 'leave_request.php', 'pre_leave'), if (web) mod('Post-Leave Request', 'defaulter_request.php', null, cls: 'D', reason: _printReason), if (leave) mod('Cancel Request', 'cancel_request.php', 'leave')]
+            'modules': [if (preLeave) mod('Pre-Leave Request', 'leave_request.php', 'pre_leave'), if (postLeave) mod('Post-Leave Request', 'defaulter_request.php', 'post_leave') else if (web) mod('Post-Leave Request', 'defaulter_request.php', null, cls: 'D', reason: _printReason), if (leave) mod('Cancel Request', 'cancel_request.php', 'leave')]
           },
         if (announcements) {'name': 'Announcements', 'modules': [mod('Announcements', null, 'announcements')]},
         if (orgChart) {'name': 'Organization', 'modules': [mod('Organization chart', null, 'org_chart')]},
+        if (help) {'name': 'Help', 'modules': [mod('Help', 'help.php', 'help')]},
       ],
     };
 
@@ -79,15 +80,15 @@ Map<String, dynamic> attendanceJson({String from = '2026-09-26', String to = '20
       'to': to,
       'current_cycle': {'from': '2026-09-26', 'to': '2026-10-25'},
       'days': [
-        {'date': '2026-09-26', 'applicable': true, 'future': false, 'status': 'A', 'forenoon': 'a', 'afternoon': 'a', 'holiday': false, 'note': 'Unauthorized: Ab'},
-        {'date': '2026-09-27', 'applicable': true, 'future': false, 'status': 'P', 'forenoon': 'p', 'afternoon': 'p', 'holiday': false, 'note': ''},
-        {'date': '2026-09-28', 'applicable': true, 'future': false, 'status': 'H', 'forenoon': 'h', 'afternoon': 'h', 'holiday': true, 'note': 'Weekly Off'},
+        {'date': '2026-09-26', 'applicable': true, 'future': false, 'status': 'A', 'forenoon': 'a', 'afternoon': 'a', 'holiday': false, 'note': 'Unauthorized: Ab', 'status_label': 'Absent', 'in': null, 'out': null},
+        {'date': '2026-09-27', 'applicable': true, 'future': false, 'status': 'P', 'forenoon': 'p', 'afternoon': 'p', 'holiday': false, 'note': '', 'status_label': 'Present', 'in': '09:02 am', 'out': '06:14 pm'},
+        {'date': '2026-09-28', 'applicable': true, 'future': false, 'status': 'H', 'forenoon': 'h', 'afternoon': 'h', 'holiday': true, 'note': 'Weekly Off', 'status_label': 'Holiday', 'in': null, 'out': null},
         {'date': '2026-09-29', 'applicable': false},
       ],
       'totals': {'working_days': 2, 'present': 1, 'leave': 0, 'absent': 1, 'late': 0, 'permission': 0},
     };
 
-Map<String, dynamic> leaveJson({bool empty = false}) => {
+Map<String, dynamic> leaveJson({bool empty = false, bool richPostLeave = false}) => {
       'ok': true,
       'as_of': '2026-10-04',
       'balance': {'casual': 6, 'earned': 0, 'on_duty': 5, 'off': 0, 'total': 11},
@@ -109,7 +110,29 @@ Map<String, dynamic> leaveJson({bool empty = false}) => {
                   ]
                 }
               ],
-        'post_leave': empty ? [] : [{'ref': 'PL3', 'type': 'CL', 'from': '2026-09-01', 'to': '2026-09-02', 'from_session': 'FN', 'to_session': 'AN', 'status': 1, 'status_label': 'Approved', 'comments': 'ok'}],
+        'post_leave': empty
+            ? []
+            : richPostLeave
+                ? [
+                {
+                  'ref': 'PL3',
+                  'type': 'Absent - Personal',
+                  'from': '2026-09-01',
+                  'to': '2026-09-02',
+                  'from_session': 'FN',
+                  'to_session': 'AN',
+                  'status': 1,
+                  'status_label': 'Approved',
+                  'comments': 'ok',
+                  'reason': 'Was unwell, forgot to apply',
+                  'dates': [
+                    {'date': '2026-09-01', 'session': 'fullday', 'requested': 'CL', 'granted': null},
+                    {'date': '2026-09-02', 'session': 'forenoon', 'requested': 'LOP', 'granted': null}
+                  ]
+                },
+                {'ref': 'PL4', 'type': 'Late', 'from': '2026-09-05', 'to': '2026-09-05', 'from_session': '', 'to_session': '', 'status': 0, 'status_label': 'Pending', 'comments': '', 'reason': '', 'dates': []}
+                  ]
+                : [{'ref': 'PL3', 'type': 'CL', 'from': '2026-09-01', 'to': '2026-09-02', 'from_session': 'FN', 'to_session': 'AN', 'status': 1, 'status_label': 'Approved', 'comments': 'ok'}],
         'permission': empty ? [] : [{'ref': 'PR9', 'type': 'Personal', 'from': '2026-09-10 10:00:00', 'to': '2026-09-10 11:00:00', 'status': 2, 'status_label': 'Rejected', 'comments': ''}],
       },
     };

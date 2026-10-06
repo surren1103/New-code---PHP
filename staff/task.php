@@ -456,7 +456,7 @@ table td {height:45px;}
 								                    </div>        
 									 <div class="form-group mt-3 ">
 									 <div class="col-sm-10"  >
-									   <table class="table table-bordered"  >
+									   <div class="table-responsive"><table class="table table-bordered"  >
                             <thead>
                               <tr> 
                                 <th width="350" style="background-color:#CCCCCC;">Task</th>
@@ -1182,7 +1182,7 @@ echo '<tr> <td width="60%">-</td> '.((WORKING_HOURS==1)?'<td width="10%" nowrap=
 							   
 							 
 							    </tbody>
-							  </table>
+							  </table></div>
 							  </div>
 									 </div>	
 									 

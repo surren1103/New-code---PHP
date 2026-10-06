@@ -36,6 +36,17 @@ if ($from === '' || $to === '') {
     if ((strtotime($to) - strtotime($from)) / 86400 > 62) api_error(422, 'period_too_long', 'The period can be at most 62 days.');
 }
 
+/** Words for the per-half attendance codes of the web engine. Equal halves give one word; different halves are spelled out. */
+function api_attendance_label($m, $e)
+{
+    $w = array('p' => 'Present', 'la' => 'Late', 'pe' => 'Permission', 'a' => 'Absent', 'le' => 'Leave', 'h' => 'Holiday');
+    $f = static function ($c) use ($w) { $c = strtolower((string)$c); return $w[$c] ?? ($c === '' ? '' : strtoupper($c)); };
+    $fm = $f($m);
+    $fe = $f($e);
+    if ($fm === $fe) return $fm;
+    return 'Forenoon ' . $fm . ' · Afternoon ' . $fe;
+}
+
 $lop_list = array();
 if ($late_permission['o']['day_type'] != 1) {
     $lop_list = calDefaulterPending($st_id, $staff_id, $late_permission, $from, $to, 0);
@@ -87,8 +98,13 @@ for ($m = strtotime($from); $m <= strtotime($to); $m = strtotime(date('Y-m-d', s
         if (!empty($a['minfo'])) $note = trim(strip_tags($a['minfo']));
         $tot['per'] += $a['pe'];
     }
+    // IN / OUT exactly as the web attendance engine decides them (getAttendance): IN = the first punch of the date, OUT = the latest punch
+    // at least 10 minutes after IN. Empty when there is no biometric punch (e.g. manual attendance). The app never recomputes these.
+    $in_time = (!$future && !empty($a1['mt'])) ? (string)$a1['mt'] : null;
+    $out_time = (!$future && !empty($a1['et'])) ? (string)$a1['et'] : null;
     $days[] = array('date' => $cur_date, 'applicable' => true, 'future' => $future, 'status' => strtoupper(strtolower((string)$att_status)),
-        'forenoon' => $future ? null : $a['m'], 'afternoon' => $future ? null : $a['e'], 'holiday' => ($a['m'] == 'h' || $a['e'] == 'h'), 'note' => $note);
+        'forenoon' => $future ? null : $a['m'], 'afternoon' => $future ? null : $a['e'], 'holiday' => ($a['m'] == 'h' || $a['e'] == 'h'), 'note' => $note,
+        'status_label' => $future ? '' : api_attendance_label($a['m'], $a['e']), 'in' => $in_time, 'out' => $out_time);
 }
 api_out(array('ok' => true, 'from' => $from, 'to' => $to, 'current_cycle' => array('from' => $cl_month, 'to' => $cl_month_last),
     'days' => $days,

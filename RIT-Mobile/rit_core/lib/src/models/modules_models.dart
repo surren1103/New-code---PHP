@@ -27,8 +27,10 @@ class NativeKey {
   static const circulars = 'circulars';
   static const pinChange = 'pin_change';
   static const preLeave = 'pre_leave';
+  static const postLeave = 'post_leave';
   static const announcements = 'announcements';
   static const orgChart = 'org_chart';
+  static const help = 'help';
   static const overview = 'overview';
   static const staffDirectory = 'staff_directory';
   static const dailyAttendance = 'daily_attendance';
@@ -130,7 +132,7 @@ class ProfileInfo {
 }
 
 class AttendanceDay {
-  const AttendanceDay({required this.date, required this.applicable, this.future = false, this.status = '', this.forenoon, this.afternoon, this.holiday = false, this.note = ''});
+  const AttendanceDay({required this.date, required this.applicable, this.future = false, this.status = '', this.forenoon, this.afternoon, this.holiday = false, this.note = '', this.statusLabel = '', this.inTime, this.outTime});
   final String date;
   final bool applicable;
   final bool future;
@@ -140,9 +142,17 @@ class AttendanceDay {
   final bool holiday;
   final String note;
 
+  /// Words for the day (Present, Absent, Leave...) and the IN / OUT punch times, all decided by the server. Null time = no punch.
+  final String statusLabel;
+  final String? inTime;
+  final String? outTime;
+
+  /// '09:02 am' -> '09:02 AM' (display only).
+  static String? display(String? t) => (t == null || t.trim().isEmpty) ? null : t.trim().toUpperCase();
+
   factory AttendanceDay.fromJson(Object? json) {
     final m = _map(json, 'day');
-    return AttendanceDay(date: _s(m['date']), applicable: m['applicable'] != false, future: _b(m['future']), status: _s(m['status']), forenoon: _sn(m['forenoon']), afternoon: _sn(m['afternoon']), holiday: _b(m['holiday']), note: _s(m['note']));
+    return AttendanceDay(date: _s(m['date']), applicable: m['applicable'] != false, future: _b(m['future']), status: _s(m['status']), forenoon: _sn(m['forenoon']), afternoon: _sn(m['afternoon']), holiday: _b(m['holiday']), note: _s(m['note']), statusLabel: _s(m['status_label']), inTime: display(_sn(m['in'])), outTime: display(_sn(m['out'])));
   }
 }
 
@@ -178,7 +188,7 @@ class LeaveBalance {
 }
 
 class LeaveRequest {
-  const LeaveRequest({required this.ref, required this.type, required this.from, required this.to, required this.status, required this.statusLabel, this.comments = '', this.detail = const []});
+  const LeaveRequest({required this.ref, required this.type, required this.from, required this.to, required this.status, required this.statusLabel, this.comments = '', this.reason = '', this.detail = const []});
   final String ref;
   final String type;
   final String from;
@@ -186,6 +196,9 @@ class LeaveRequest {
   final int status;
   final String statusLabel;
   final String comments;
+
+  /// The staff member's own reason/comments as submitted (post-leave requests).
+  final String reason;
   final List<String> detail;
 
   factory LeaveRequest.fromJson(Object? json) {
@@ -196,7 +209,7 @@ class LeaveRequest {
       final session = _s(x['session']).toLowerCase() == 'fullday' ? '' : ' (${_s(x['session'])})';
       detail.add('${_s(x['date'])}$session: ${_s(x['requested'])}${_sn(x['granted']) != null && x['granted'] != x['requested'] ? ' → ${_s(x['granted'])}' : ''}');
     }
-    return LeaveRequest(ref: _s(m['ref']), type: _s(m['type']), from: _s(m['from']), to: _s(m['to']), status: _i(m['status']), statusLabel: _s(m['status_label']), comments: _s(m['comments']), detail: detail);
+    return LeaveRequest(ref: _s(m['ref']), type: _s(m['type']), from: _s(m['from']), to: _s(m['to']), status: _i(m['status']), statusLabel: _s(m['status_label']), comments: _s(m['comments']), reason: _s(m['reason']), detail: detail);
   }
 }
 

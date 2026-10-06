@@ -27,6 +27,24 @@ void main() {
       expect(catalog.has(NativeKey.attendance), isTrue);
       expect(catalog.has(NativeKey.staffDirectory), isFalse);
     });
+    test('LeaveRequest parses the post-leave reason and per-day detail; reason defaults to empty', () {
+      final r = LeaveRequest.fromJson({
+        'ref': 'PL3',
+        'type': 'Absent - Personal',
+        'from': '2026-09-01',
+        'to': '2026-09-02',
+        'status': 1,
+        'status_label': 'Approved',
+        'comments': 'ok',
+        'reason': 'Unwell',
+        'dates': [
+          {'date': '2026-09-02', 'session': 'forenoon', 'requested': 'LOP', 'granted': null}
+        ]
+      });
+      expect(r.reason, 'Unwell');
+      expect(r.detail, ['2026-09-02 (forenoon): LOP']);
+      expect(LeaveRequest.fromJson({'ref': 'LR1', 'type': 'x', 'from': 'a', 'to': 'b', 'status': 0, 'status_label': 'Pending'}).reason, '');
+    });
     test('nativeModules returns one entry per key', () {
       final keys = catalog.nativeModules.map((m) => m.native).toList();
       expect(keys.toSet().length, keys.length);
