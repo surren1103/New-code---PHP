@@ -205,7 +205,7 @@ $d_rental_agree=safe_stripslashes($d_rental_agree);
 
 
 if($releaving_attachment!='')
-$releaving_attachment_link="<a href='files/staff_documents/$releaving_attachment' target='_blank'>$releaving_attachment</a>";
+$releaving_attachment_link="<a href='staff_document_download.php?f=".rawurlencode($releaving_attachment)."' target='_blank'>$releaving_attachment</a>";
 if($s_reg_date!='' && $s_reg_date!='0000-00-00')
 $s_reg_date=date('d-m-Y',strtotime($s_reg_date));
 else
@@ -1732,7 +1732,7 @@ $e_institution=stripslashes($e_institution);
 
 <input type="hidden" name="hd_ex_attachment_'.$ecounter.'[]" value="' . $e_attachment_lis[$w] . '" /> 
 
-' . (trim($e_attachment_lis[$w]) ? '<a href="/files/staff_documents/'.$staff_id.'/' . $e_attachment_lis[$w] . '" target="_blank" style="padding-right: 15px;">View</a>'  : '') . '
+' . (trim($e_attachment_lis[$w]) ? '<a href="/staff_document_download.php?f='.rawurlencode($staff_id.'/'.trim($e_attachment_lis[$w])).'" target="_blank" style="padding-right: 15px;">View</a>'  : '') . '
 
 ';
                }
@@ -1938,7 +1938,7 @@ $temp_institution_type_str.='<option value="'.$tmp_id.'" title="'.$ttitle.'">'.$
 
 <input type="hidden" name="hd_ex_attachment_'.$ecounter.'[]" value="' . $e_attachment_lis[$w] . '" /> 
 
-' . (trim($e_attachment_lis[$w]) ? '<a href="/files/staff_documents/'.$staff_id.'/' . $e_attachment_lis[$w] . '" target="_blank" style="padding-right: 15px;">View</a>'  : '') . '
+' . (trim($e_attachment_lis[$w]) ? '<a href="/staff_document_download.php?f='.rawurlencode($staff_id.'/'.trim($e_attachment_lis[$w])).'" target="_blank" style="padding-right: 15px;">View</a>'  : '') . '
 
 ';
                }

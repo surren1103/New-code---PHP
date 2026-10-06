@@ -53,9 +53,9 @@ services:
       # the production deployment path.
       - C:/cis-storage:/var/www/html/storage
     healthcheck:
-      # HTTP-only check against the app's own login page - does not touch
-      # the database, per Phase 7A's "no database writes in healthcheck" rule.
-      test: ["CMD", "curl", "-f", "http://localhost/"]
+      # HTTP-only check against a static file: no PHP, no session, no database
+      # and no audit row (a request to "/" runs the login page and creates both).
+      test: ["CMD", "curl", "-f", "http://localhost/healthz.txt"]
       interval: 30s
       timeout: 5s
       retries: 3

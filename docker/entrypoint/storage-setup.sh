@@ -11,7 +11,7 @@ set -eu
 STORAGE_ROOT="/var/www/html/storage"
 FILES_ROOT="/var/www/html/files"
 
-mkdir -p "$STORAGE_ROOT/employee_photos" "$STORAGE_ROOT/statements" "$STORAGE_ROOT/staff_documents"
+mkdir -p "$STORAGE_ROOT/employee_photos" "$STORAGE_ROOT/statements" "$STORAGE_ROOT/staff_documents" "$STORAGE_ROOT/sessions"
 
 # This script runs as root (before Apache/PHP drop to www-data), so a plain
 # mkdir -p leaves these root-owned. On a real bind mount that is normally
@@ -22,6 +22,11 @@ mkdir -p "$STORAGE_ROOT/employee_photos" "$STORAGE_ROOT/statements" "$STORAGE_RO
 # start: it is a metadata change, never touches file contents, and is a
 # no-op if ownership is already correct.
 chown -R www-data:www-data "$STORAGE_ROOT"
+
+# PHP sessions (php-production.ini: session.save_path). Session files hold login state, so the
+# directory is private to www-data. Re-asserted on every start because a mounted volume may
+# have been created with other permissions; chmod on the directory never touches session files.
+chmod 0700 "$STORAGE_ROOT/sessions"
 
 # Ensures $1 (an absolute path under files/) is a symlink to $2 (an absolute
 # path under storage/), without ever deleting a non-empty real directory or

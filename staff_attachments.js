@@ -121,7 +121,7 @@ function add_listner()
          document.getElementById("attached_file_"+rowid).value=response_text;
          document.getElementById("fattach_"+rowid).value="";
          document.getElementById("attachi_"+rowid).innerHTML="<input type='button' name='Submit' class='btn btn-sm btn-danger' value='Del' onclick='callDelete("+rowid+")'/>";
-         document.getElementById("attachf_"+rowid).innerHTML="<a href='files/staff_documents/"+response_text+"' target='_blank'>"+response_text.substring(0,30)+"</a>";
+         document.getElementById("attachf_"+rowid).innerHTML="<a href='staff_document_download.php?f="+encodeURIComponent(response_text.trim())+"' target='_blank'>"+response_text.substring(0,30)+"</a>";
          }
          else {
          document.getElementById("attachi_"+rowid).innerHTML="Try again...";

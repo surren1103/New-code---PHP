@@ -80,3 +80,25 @@ phpinfo*.php
 reports/
 **/*.bak*
 **/*.backup*
+
+# PHP session files from a local storage/ directory must never be baked into the image
+storage/sessions/
+
+# --- Release hardening: nothing below is used by the PHP application at runtime ---
+# The native mobile apps (Flutter source, build output, docs) are not part of the web image. They are served from the web root
+# if copied, and a developer machine's RIT-Mobile/local-test/certs/ holds TLS private keys (ca.key, server.key).
+RIT-Mobile/
+**/local-test/
+# private keys / keystores / certificates for signing, wherever they are
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+# local tooling and audit artifacts
+.claude/
+.agents/
+.playwright-mcp/
+skills-lock.json
+Jenkinsfile.bak*
+**/.env*

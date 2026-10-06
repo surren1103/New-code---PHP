@@ -203,7 +203,7 @@ $d_rental_agree=stripslashes($d_rental_agree);
 
 
 if($releaving_attachment!='')
-$releaving_attachment_link="<a href='files/staff_documents/$releaving_attachment' target='_blank'>$releaving_attachment</a>";
+$releaving_attachment_link="<a href='staff_document_download.php?f=".rawurlencode($releaving_attachment)."' target='_blank'>$releaving_attachment</a>";
 if($s_reg_date!='' && $s_reg_date!='0000-00-00')
 $s_reg_date=date('d-m-Y',strtotime($s_reg_date));
 else

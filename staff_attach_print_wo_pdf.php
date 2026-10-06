@@ -164,13 +164,13 @@ while(($row_section=mysqli_fetch_array($result_section))!=false)
        
     
 if($ext=="jpg" || $ext=="jpeg" || $ext=="gif"){
-  $staff_photo_link="<img src='files/staff_documents/$r_attach_file' width=760 height=1100 />";
+  $staff_photo_link="<img src='staff_document_download.php?f=".rawurlencode($r_attach_file)."' width=760 height=1100 />";
 }
 else{
 
     if($r_attach_file)
     {
-       $staff_photo_link="<a href='files/staff_documents/$r_attach_file' target='_blank'><strong>Attachment: PDF Documents</strong></a>"; 
+       $staff_photo_link="<a href='staff_document_download.php?f=".rawurlencode($r_attach_file)."' target='_blank'><strong>Attachment: PDF Documents</strong></a>"; 
        
     }
 

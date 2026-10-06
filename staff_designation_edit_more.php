@@ -143,7 +143,7 @@ if(mysqli_num_rows($result_stu)>0)
   $staff_title=stripslashes($staff_title);
   if($staff_title)$staff_title.='. ';
   if($releaving_attachment!='')
-  $releaving_attachment_link="<a href='files/staff_documents/$releaving_attachment' target='_blank'>$releaving_attachment</a>"; 
+  $releaving_attachment_link="<a href='staff_document_download.php?f=".rawurlencode($releaving_attachment)."' target='_blank'>$releaving_attachment</a>"; 
   if($releaving_date!='' && $releaving_date!='0000-00-00')
   $releaving_date=date('d-m-Y',strtotime($releaving_date));
   else

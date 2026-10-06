@@ -29,3 +29,17 @@ Thumbs.db
 
 # --- local test artifacts (not part of the tracked application) ---
 composer.phar
+
+# --- PHP session files (persistent storage, never part of the image or the repository) ---
+storage/sessions/
+
+# --- local tooling / audit artifacts and numbered backups: never commit ---
+.claude/
+.agents/
+.playwright-mcp/
+skills-lock.json
+Jenkinsfile.bak*
+*.bak.*
+# local TLS test certificates and private keys
+**/local-test/
+*.key

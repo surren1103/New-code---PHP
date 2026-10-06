@@ -375,7 +375,7 @@ $attach_order_str='';
  if($att_id && $attach_file)
  {
   $attach_del="<input type='button' name='Submit' class='btn btn-sm btn-danger' value='Del' onclick='callDelete(".$attachment_counter.")'/>";
-   $attach_link="<a href='files/staff_documents/$attach_file' target='_blank'>$attach_file</a>";
+   $attach_link="<a href='staff_document_download.php?f=".rawurlencode($attach_file)."' target='_blank'>$attach_file</a>";
    
    $attach_data='<input name="a_id[]" type="hidden" value="'.$a_id.'" />
  <input name="att_id[]" type="hidden" value="'.$att_id.'" />
@@ -390,7 +390,7 @@ $attach_order_str='';
     $attach_no=$fxdata['attach_no'];
  
    $attach_del="<input type='button' name='Submit' class='btn btn-sm btn-danger' value='Del' onclick='callDelete(".$attachment_counter.")'/>";
-   $attach_link="<a href='files/staff_documents/$attach_file' target='_blank'>$attach_file</a>";
+   $attach_link="<a href='staff_document_download.php?f=".rawurlencode($attach_file)."' target='_blank'>$attach_file</a>";
  
  }
  
