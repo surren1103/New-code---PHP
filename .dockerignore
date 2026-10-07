@@ -102,3 +102,6 @@ RIT-Mobile/
 skills-lock.json
 Jenkinsfile.bak*
 **/.env*
+
+# internal technical notes
+docs/

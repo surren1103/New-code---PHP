@@ -316,15 +316,12 @@ $row_per_page=27;
 $join_date_check = date('Y-m-d', strtotime('+1 month', strtotime($payroll_month_ref)));
 // echo $join_date_check;
 
-// Previously gated on payroll_complete==1 (the separate payroll_close.php
-// "finalize" step), which meant generated payroll was invisible here until
-// someone manually closed it. Changed to check whether generate_payroll.php
-// has actually written rows into staff_payroll_tb for this month/category -
-// that is the real, meaningful condition ("has payroll been generated"),
-// independent of whether it has also been administratively closed.
-$generated_payroll_exists=mysqli_num_rows(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT B.id FROM staff_profile_tb AS A INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND B.del=1 $search_category_ref AND B.payroll_month='$payroll_month_ref' LIMIT 1"));
-
-if($generated_payroll_exists>0)
+// An OPEN payroll (payroll_complete!=1) must be recalculated from staff_payroll_tb on every view, because the
+// inputs the statement depends on - Modified LOP (f_llp, payroll_modified_lop.php), loans, advances, arrears -
+// change after the attendance rows are generated. Only a CLOSED payroll (payroll_close.php sets
+// payroll_complete=1) shows the frozen stored values. Gating on "rows exist" instead froze the statement as
+// soon as attendance generation had written rows, so a saved Modified LOP never reached LOP / Earning Pay / Net Pay.
+if($payroll_complete==1)
 {
 
      $g_date_time=date('d-m-Y h:i:s a',strtotime($payroll_generated_on));
