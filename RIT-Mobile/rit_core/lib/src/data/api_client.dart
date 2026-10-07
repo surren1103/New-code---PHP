@@ -38,7 +38,7 @@ class ApiClient {
 
   Map<String, String> _headers({bool form = false}) => {
         'Accept': 'application/json, text/html',
-        'User-Agent': '${config.appName}/${appVersion.isEmpty ? 'dev' : appVersion}',
+        'User-Agent': '${config.userAgentName}/${appVersion.isEmpty ? 'dev' : appVersion}',
         if (form) 'Content-Type': 'application/x-www-form-urlencoded',
         if (hasSession) 'Cookie': 'PHPSESSID=$_cookie',
       };

@@ -25,5 +25,7 @@ class AppConfig {
   /// Read-only JSON API shared by both apps.
   String get apiBase => '$origin/mobile_api/';
 
-  String get appName => role == AppRole.staff ? 'RIT-Staff' : 'RIT-Admin';
+  String get appName => role == AppRole.staff ? 'RIT Staff' : 'RIT-Admin';
+  /// Token sent in the User-Agent header (and so in server-side audit logs). Kept stable and space-free; not a display name.
+  String get userAgentName => role == AppRole.staff ? 'RIT-Staff' : 'RIT-Admin';
 }

@@ -93,9 +93,9 @@ void main() {
   group('login', () {
     testWidgets('shows the login screen with branding and version when signed out', (t) async {
       await pumpApp(t, baseServer(signedIn: false), stored: false);
-      expect(find.text('RIT-Staff'), findsWidgets);
+      expect(find.text('RIT Staff'), findsWidgets);
       expect(find.byKey(const Key('login-id')), findsOneWidget);
-      expect(find.text('RIT-Staff v1.0.0 (build 1)'), findsOneWidget);
+      expect(find.text('RIT Staff v1.0.0 (build 1)'), findsOneWidget);
     });
     testWidgets('empty fields show a validation message and send nothing', (t) async {
       final s = baseServer(signedIn: false);
