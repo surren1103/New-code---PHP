@@ -525,7 +525,7 @@ $sub_total_row['sdeposit_refund']    += num($sdeposit_refund);
 else
 {
      
-   $sql=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT  A.id, B.id FROM staff_profile_tb AS A INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND B.del=1  AND B.payroll_month='$payroll_month_ref' AND A.releaving_date<'$payroll_month_ref' AND A.releaving_date!='0000-00-00' AND A.joined_date<'$join_date_check' ");
+   $sql=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT  A.id, B.id FROM staff_profile_tb AS A INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND B.del=1  AND B.payroll_month='$payroll_month_ref' AND A.releaving_date<='$payroll_month_ref' AND A.releaving_date!='0000-00-00' AND A.joined_date<'$join_date_check' ");
    while(($rows=mysqli_fetch_array($sql))!=false)
    {
        $pr_sid=$rows[0];
@@ -663,6 +663,23 @@ $g_c_allowance=floatval($sql_sal[6]);
          $h_rental_deduction=0;
          $advance_id='';
          $total_advance_sum=0;
+
+         // Per-employee state: these were only reset further down, so the value left by the previous employee in the loop
+         // was added to this employee's LOP before being reset (a mid-period joiner raised the next employee's LOP).
+         $join_date_deduction=0;
+         $releaving_date_deduction=0;
+
+         ///////////////Restore a payroll row hidden by the relieving-date clean-up/////////////////
+         // This employee is listed, so they are eligible for the month (e.g. the resignation date was corrected or cleared).
+         // Their attendance row (a_llp, scheduled_days, f_llp) may still be soft-deleted (del=0); without restoring it an empty
+         // row is inserted below and the whole salary is deducted as LOP.
+         $live_pay_row=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select id from staff_payroll_tb where del=1 AND staff_id='$s_id' AND payroll_month='$payroll_month_ref' LIMIT 0,1"));
+         if(!$live_pay_row)
+         {
+              $dead_pay_row=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select id from staff_payroll_tb where del=0 AND staff_id='$s_id' AND payroll_month='$payroll_month_ref' ORDER BY id DESC LIMIT 0,1"));
+              if($dead_pay_row)
+              mysqli_query($GLOBALS["__CIS_MYSQLI"], "UPDATE staff_payroll_tb SET del='1', updated_dt='".$a_user_dt."', updated_ip='".$a_user_ip."', updated_by='".$a_username."' WHERE id='".$dead_pay_row[0]."'");
+         }
 
          ///////////////Get LOP Days/////////////////
          $sql_sub=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select  a_llp, scheduled_days ,f_llp from staff_payroll_tb where del=1  AND staff_id='$s_id' AND payroll_month = '$payroll_month_ref' "));
@@ -919,7 +936,9 @@ if($f_lop === null || $f_lop === '') {
           $prev_sal_month=date('Y-m-d',strtotime($payroll_month_ref.' -1 month')); 
           $ptax_cal=1;
         } 
-        else if($releaving_date && $releaving_date!='0000-00-00' && strtotime($releaving_date)>=strtotime($payroll_month_ref)){
+        // Relieving-month professional tax: only in the payroll month that contains the resignation date (same window the security deposit
+        // refund above uses). Without the upper bound a resignation date in a LATER month charged this tax in every earlier month as well.
+        else if($releaving_date && $releaving_date!='0000-00-00' && strtotime($releaving_date)>=strtotime($payroll_month_ref) && strtotime($releaving_date)<=strtotime($payroll_month_ref.' +1 month -1 day')){
           $r_month=date('n',strtotime($releaving_date));
           if($r_month>3 && $r_month<9)
           {
