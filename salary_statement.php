@@ -46,6 +46,13 @@ $row_per_page=27;
   <!--sidebar start-->
      <?PHP   require('sidebar.php'); ?>
   <!--sidebar end-->
+  <?PHP
+  /* Release the PHP session lock. Every session read this page needs (login check, header, sidebar permissions) is done and nothing below
+     writes to $_SESSION, but an open payroll is recalculated further down in this same request (thousands of queries). Holding the
+     session file lock for that long blocks the user's other requests (email_notification.php polling, other tabs). $_SESSION stays
+     readable after this call. It must stay AFTER header.php / sidebar.php / widget.php, which call session_start() themselves. */
+  session_write_close();
+  ?>
   <!--main content start-->
   <section id="main-content">
       <section class=" wrapper">
@@ -543,6 +550,31 @@ else
      
       $sql_bank=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], 'SELECT id FROM  edu_setup_tb WHERE category="Bank"  AND del=1 ORDER BY category_order ASC LIMIT 0,1'));
       $init_bank=$sql_bank[0];
+
+    /* Open-payroll speed: the per-employee master-data lookups below used to run once per employee (about 20 queries each). They are
+       loaded once here, with the same WHERE as before minus the staff condition, grouped by staff, and answered from memory in the loop. */
+    $ss_sal=ss_load("SELECT B.id, B.basic_pay, B.basic_margin, B.d_allowance, B.hra_allowance, B.m_allowance, B.c_allowance, B.total_amount, B.pf_calculation, B.esi_calculation, B.staff_id FROM salary_tb AS B WHERE B.del=1 AND B.from_date<='$payroll_month_ref' AND (B.to_date>='$payroll_month_ref' OR B.to_date='0000-00-00') ORDER BY B.id DESC", 'staff_id');
+    $ss_desg=ss_load("SELECT * FROM staff_designation_tb WHERE del=1 AND is_academic=1 ORDER BY id DESC", 'staff_id');
+    $ss_pay=ss_load("SELECT id, staff_id, del, a_llp, scheduled_days, f_llp FROM staff_payroll_tb WHERE payroll_month='$payroll_month_ref' ORDER BY id", 'staff_id');
+    $ss_lopded=ss_load("Select * from salary_lop_deductions where del=1 AND salary_month = '$payroll_month_ref'", 'staff_id');
+    $ss_arrear=ss_load("Select * from salary_arrear where del=1 AND r_form_month<= '$payroll_month_ref' AND r_to_month>='$payroll_month_ref'", 'staff_id');
+    $ss_hmonth_str=" AND hold_month!='$payroll_month_ref' AND hold_month NOT LIKE '$payroll_month_ref,%' AND hold_month NOT LIKE  '%,$payroll_month_ref' AND hold_month NOT LIKE  '%,$payroll_month_ref,%' ";
+    $ss_advance=ss_load("Select * from salary_advance where del=1 AND a_open_month<= '$payroll_month_ref' AND
+         ((a_close_month>='$payroll_month_ref' AND status=0 $ss_hmonth_str) OR
+         (a_close_month>'$payroll_month_ref' AND status=1 $ss_hmonth_str)  OR
+         (salary_month='$payroll_month_ref'))", 'staff_id');
+    $ss_secdep=ss_load("Select * from security_deposit where del=1 AND a_open_month<= '$payroll_month_ref' AND
+         ((a_close_month>='$payroll_month_ref' AND status=0) OR
+         (a_close_month>'$payroll_month_ref' AND status=1)  OR
+         (salary_month='$payroll_month_ref'))", 'staff_id');
+    $ss_deduct=ss_load("Select * from salary_deductions where del=1 AND salary_month = '$payroll_month_ref'", 'staff_id');
+    $ss_rental=ss_load("Select A.rental_amount, A.room_id, B.s_id AS ss_sid from hostel_rental_tb AS A INNER JOIN  staff_hostel_tb AS B ON A.room_id = B.room_no where A.del=1 AND B.del=1 AND B.from_month<= '$payroll_month_ref' AND (B.to_month>='$payroll_month_ref' OR B.to_month='0000-00-00') AND B.stay_type='Quarters' AND B.rental_fee=1", 'ss_sid');
+    $ss_hostel=ss_load("Select A.rental_amount, A.room_id, B.s_id AS ss_sid from hostel_rental_tb AS A INNER JOIN  staff_hostel_tb AS B ON A.room_id = B.room_no where A.del=1 AND B.del=1 AND B.from_month<= '$payroll_month_ref' AND (B.to_month>='$payroll_month_ref' OR B.to_month='0000-00-00') AND B.stay_type='Hostel' AND B.rental_fee=1", 'ss_sid');
+    $ss_hrental=ss_load("Select A.rental_amount, A.room_id, B.s_id AS ss_sid from hostel_rental_tb AS A INNER JOIN  staff_hostel_tb AS B ON A.room_id = B.room_no where A.del=1 AND B.del=1 AND B.from_month<= '$payroll_month_ref' AND (B.to_month>='$payroll_month_ref' OR B.to_month='0000-00-00')  AND B.rental_fee=0", 'ss_sid');
+    $ss_tds=ss_load("Select * from salary_tds where del=1 AND salary_month = '$payroll_month_ref'", 'staff_id');
+    $ss_transport=ss_load("SELECT * FROM staff_transport_setup_tb WHERE del=1  AND enable_disable=1", 'staff_id');
+    $ss_advpay=ss_load("Select * from salary_advance where del=1 AND a_issue_month='$payroll_month_ref'", 'staff_id');
+    $ss_cheque=ss_load("Select * from salary_cheque where del=1 AND salary_month = '$payroll_month_ref' AND pay_cheque=1", 'staff_id');
     /*$sql="SELECT DISTINCT(A.id), A.staff_id, A.staff_title, A.staff_name, A.staff_initial, A.att_category, A.joined_date, A.releaving_date, B.id, B.basic_pay, B.basic_margin, B.d_allowance, B.hra_allowance, B.m_allowance, B.c_allowance, B.total_amount, B.pf_calculation, B.esi_calculation, A.b_ac_no, A.b_name FROM staff_profile_tb AS A INNER JOIN salary_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND B.del=1 AND A.att_category!='' $search_category_ref AND (A.releaving_date ='0000-00-00' OR A.releaving_date>'$payroll_month_ref') AND B.from_date<='$payroll_month_ref' AND (B.to_date>='$payroll_month_ref' OR B.to_date='0000-00-00') $staff_order_str "; */
     
      $sql="SELECT DISTINCT(A.id), A.staff_id, A.staff_title, A.staff_name, A.staff_initial, A.att_category, A.joined_date, A.releaving_date, A.b_ac_no, A.b_name FROM staff_profile_tb AS A  WHERE A.del=1  AND A.att_category!='' $search_category_ref AND (A.releaving_date ='0000-00-00' OR A.releaving_date>'$payroll_month_ref') AND A.joined_date<'$join_date_check'   $staff_order_str ";
@@ -565,7 +597,7 @@ else
          $g_b_name=$rows[9];
          
          
-         $sql_sal=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT B.id, B.basic_pay, B.basic_margin, B.d_allowance, B.hra_allowance, B.m_allowance, B.c_allowance, B.total_amount, B.pf_calculation, B.esi_calculation FROM salary_tb AS B WHERE B.del=1 AND B.staff_id='$s_id' AND B.from_date<='$payroll_month_ref' AND (B.to_date>='$payroll_month_ref' OR B.to_date='0000-00-00') ORDER BY id DESC LIMIT 0,1")); 
+         $sql_sal=$ss_sal[$s_id][0] ?? null;   // newest salary row covering the month (loaded once, ORDER BY id DESC)
          $g_id=$sql_sal[0];
               $g_basic_pay=floatval($sql_sal[1]);
 $g_basic_margin=floatval($sql_sal[2]);
@@ -588,11 +620,10 @@ $g_c_allowance=floatval($sql_sal[6]);
          $staff_name=$name_title.trim($staff_name.' '.$staff_initial);
          $designation='';
          $designation_id='';
-         $sql_search="SELECT * FROM staff_designation_tb WHERE del=1 AND staff_id='$s_id' AND is_academic=1 ORDER BY id DESC";
-         $result_search=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_search);
-         if(mysqli_num_rows($result_search)>0)
+         $result_search=$ss_desg[$s_id] ?? array();
+         if(count($result_search)>0)
          {
-         $row_search=mysqli_fetch_array($result_search);
+         $row_search=$result_search[0];
          $designation_id=$row_search['designation'];
          $designation=$designation_array[$designation_id];
          }
@@ -673,16 +704,20 @@ $g_c_allowance=floatval($sql_sal[6]);
          // This employee is listed, so they are eligible for the month (e.g. the resignation date was corrected or cleared).
          // Their attendance row (a_llp, scheduled_days, f_llp) may still be soft-deleted (del=0); without restoring it an empty
          // row is inserted below and the whole salary is deducted as LOP.
-         $live_pay_row=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select id from staff_payroll_tb where del=1 AND staff_id='$s_id' AND payroll_month='$payroll_month_ref' LIMIT 0,1"));
-         if(!$live_pay_row)
+         $live_pay_row=null; $dead_pay_row=null;
+         foreach(ss_get($ss_pay,$s_id) as $ss_pr)          // this employee's rows for the month, ordered by id
          {
-              $dead_pay_row=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select id from staff_payroll_tb where del=0 AND staff_id='$s_id' AND payroll_month='$payroll_month_ref' ORDER BY id DESC LIMIT 0,1"));
-              if($dead_pay_row)
-              mysqli_query($GLOBALS["__CIS_MYSQLI"], "UPDATE staff_payroll_tb SET del='1', updated_dt='".$a_user_dt."', updated_ip='".$a_user_ip."', updated_by='".$a_username."' WHERE id='".$dead_pay_row[0]."'");
+              if($ss_pr['del']==1) { if($live_pay_row===null) $live_pay_row=$ss_pr; }
+              else if($ss_pr['del']==0) $dead_pay_row=$ss_pr;   // highest id wins
+         }
+         if($live_pay_row===null && $dead_pay_row!==null)
+         {
+              mysqli_query($GLOBALS["__CIS_MYSQLI"], "UPDATE staff_payroll_tb SET del='1', updated_dt='".$a_user_dt."', updated_ip='".$a_user_ip."', updated_by='".$a_username."' WHERE id='".$dead_pay_row['id']."'");
+              $live_pay_row=$dead_pay_row;
          }
 
          ///////////////Get LOP Days/////////////////
-         $sql_sub=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select  a_llp, scheduled_days ,f_llp from staff_payroll_tb where del=1  AND staff_id='$s_id' AND payroll_month = '$payroll_month_ref' "));
+         $sql_sub=$live_pay_row ? array($live_pay_row['a_llp'],$live_pay_row['scheduled_days'],$live_pay_row['f_llp']) : null;
         //  $f_lop_days = $sql_sub[2] ? $sql_sub[2]: $sql_sub[0];   // falls back on any falsy value
         //  $f_total_days=$sql_sub[1];
 
@@ -753,15 +788,15 @@ if($f_lop === null || $f_lop === '') {
          else
          $lop_deduction=round(($f_lop_days*$salary_per_day),0);
          //////////////Other Deduction//////////////
-        $sql_arrear=mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select * from salary_lop_deductions where del=1 AND staff_id='$s_id' AND  salary_month = '$payroll_month_ref'  ");
-        while(($row_arrear=mysqli_fetch_array($sql_arrear))!=false)
+        $sql_arrear=ss_get($ss_lopded,$s_id);
+        foreach($sql_arrear as $row_arrear)
         {
              $lop_deduction+=$row_arrear['d_amount'];
         }
         
          //////////////Salary Arrear//////////////
-         $sql_arrear=mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select * from salary_arrear where del=1 AND staff_id='$s_id' AND r_form_month<= '$payroll_month_ref' AND r_to_month>='$payroll_month_ref' ");
-         while(($row_arrear=mysqli_fetch_array($sql_arrear))!=false)
+         $sql_arrear=ss_get($ss_arrear,$s_id);
+         foreach($sql_arrear as $row_arrear)
          {
               $r_form_month=$row_arrear['r_form_month'];
               $r_to_month=$row_arrear['r_to_month'];
@@ -804,11 +839,8 @@ if($f_lop === null || $f_lop === '') {
 
          //////////////Salary Advance//////////////
          $hmonth_str=" AND hold_month!='$payroll_month_ref' AND hold_month NOT LIKE '$payroll_month_ref,%' AND hold_month NOT LIKE  '%,$payroll_month_ref' AND hold_month NOT LIKE  '%,$payroll_month_ref,%' ";
-         $sql_arrear=mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select * from salary_advance where del=1 AND staff_id='$s_id' AND  a_open_month<= '$payroll_month_ref' AND
-         ((a_close_month>='$payroll_month_ref' AND status=0 $hmonth_str) OR
-         (a_close_month>'$payroll_month_ref' AND status=1 $hmonth_str)  OR
-         (salary_month='$payroll_month_ref')) ");
-         while(($row_arrear=mysqli_fetch_array($sql_arrear))!=false)
+         $sql_arrear=ss_get($ss_advance,$s_id);
+         foreach($sql_arrear as $row_arrear)
          {
               $a_open_month=$row_arrear['a_open_month'];
               $a_close_month=$row_arrear['a_close_month'];
@@ -841,18 +873,15 @@ if($f_lop === null || $f_lop === '') {
          }
          else
          {
-            $sql_arrear=mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select * from security_deposit where del=1 AND staff_id='$s_id' AND  a_open_month<= '$payroll_month_ref' AND
-         ((a_close_month>='$payroll_month_ref' AND status=0) OR
-         (a_close_month>'$payroll_month_ref' AND status=1)  OR
-         (salary_month='$payroll_month_ref')) ");
+            $sql_arrear=ss_get($ss_secdep,$s_id);
         
-             if(mysqli_num_rows($sql_arrear)>0)
+             if(count($sql_arrear)>0)
              {
         //           echo "Select * from security_deposit where del=1 AND staff_id='$s_id' AND  a_open_month<= '$payroll_month_ref' AND
         //  ((a_close_month>='$payroll_month_ref' AND status=0) OR
         //  (a_close_month>'$payroll_month_ref' AND status=1)  OR
         //  (salary_month='$payroll_month_ref')) ";
-                 while(($row_arrear=mysqli_fetch_array($sql_arrear))!=false)
+                 foreach($sql_arrear as $row_arrear)
                  {
                       $a_open_month=$row_arrear['a_open_month'];
                       $a_close_month=$row_arrear['a_close_month'];
@@ -875,8 +904,8 @@ if($f_lop === null || $f_lop === '') {
          
 
         //////////////Other Deduction//////////////
-        $sql_arrear=mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select * from salary_deductions where del=1 AND staff_id='$s_id' AND  salary_month = '$payroll_month_ref'  ");
-        while(($row_arrear=mysqli_fetch_array($sql_arrear))!=false)
+        $sql_arrear=ss_get($ss_deduct,$s_id);
+        foreach($sql_arrear as $row_arrear)
         {
              //$other_deduction+=$row_arrear['d_amount'];
              $other_deduction += (float)($row_arrear['d_amount'] ?? 0);
@@ -886,8 +915,8 @@ if($f_lop === null || $f_lop === '') {
 
 
         //////////////Rental Deduction//////////////
-        $sql_arrear=mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select A.rental_amount, A.room_id from hostel_rental_tb AS A INNER JOIN  staff_hostel_tb AS B ON A.room_id = B.room_no where A.del=1 AND B.del=1 AND B.s_id='$s_id' AND B.from_month<= '$payroll_month_ref' AND (B.to_month>='$payroll_month_ref' OR B.to_month='0000-00-00') AND B.stay_type='Quarters' AND B.rental_fee=1 ");
-        while(($row_arrear=mysqli_fetch_array($sql_arrear))!=false)
+        $sql_arrear=ss_get($ss_rental,$s_id);
+        foreach($sql_arrear as $row_arrear)
         {
             $rental_deduction+=$row_arrear[0];
             $rental_ref_id.=$row_arrear[1].',';
@@ -895,8 +924,8 @@ if($f_lop === null || $f_lop === '') {
         if($rental_ref_id)$rental_ref_id=substr($rental_ref_id,0,-1);
 		
 		//////////////Hostel Deduction//////////////
-        $sql_arrear=mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select A.rental_amount, A.room_id from hostel_rental_tb AS A INNER JOIN  staff_hostel_tb AS B ON A.room_id = B.room_no where A.del=1 AND B.del=1 AND B.s_id='$s_id' AND B.from_month<= '$payroll_month_ref' AND (B.to_month>='$payroll_month_ref' OR B.to_month='0000-00-00') AND B.stay_type='Hostel' AND B.rental_fee=1 ");
-        while(($row_arrear=mysqli_fetch_array($sql_arrear))!=false)
+        $sql_arrear=ss_get($ss_hostel,$s_id);
+        foreach($sql_arrear as $row_arrear)
         {
             $hostel_deduction+=$row_arrear[0];
             $m_rental_ref_id.=$row_arrear[1].',';
@@ -904,8 +933,8 @@ if($f_lop === null || $f_lop === '') {
         if($m_rental_ref_id)$m_rental_ref_id=substr($m_rental_ref_id,0,-1);
 
         //////////////Free Rental Deduction//////////////
-        $sql_arrear=mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select A.rental_amount, A.room_id from hostel_rental_tb AS A INNER JOIN  staff_hostel_tb AS B ON A.room_id = B.room_no where A.del=1 AND B.del=1 AND B.s_id='$s_id' AND B.from_month<= '$payroll_month_ref' AND (B.to_month>='$payroll_month_ref' OR B.to_month='0000-00-00')  AND B.rental_fee=0 ");
-        while(($row_arrear=mysqli_fetch_array($sql_arrear))!=false)
+        $sql_arrear=ss_get($ss_hrental,$s_id);
+        foreach($sql_arrear as $row_arrear)
         {
             $h_rental_deduction+=$row_arrear[0];
             $h_rental_ref_id.=$row_arrear[1].',';
@@ -913,8 +942,8 @@ if($f_lop === null || $f_lop === '') {
         if($h_rental_ref_id)$h_rental_ref_id=substr($h_rental_ref_id,0,-1);
 
         //////////////TDS Deduction//////////////
-        $sql_arrear=mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select * from salary_tds where del=1 AND staff_id='$s_id' AND  salary_month = '$payroll_month_ref' ");
-        while(($row_arrear=mysqli_fetch_array($sql_arrear))!=false)
+        $sql_arrear=ss_get($ss_tds,$s_id);
+        foreach($sql_arrear as $row_arrear)
         {
              //$tds_deduction+=$row_arrear['tds_amount'];
          $tds_deduction += isset($row_arrear['tds_amount']) && is_numeric($row_arrear['tds_amount'])
@@ -959,7 +988,7 @@ if($f_lop === null || $f_lop === '') {
         {
           $ptax_grosspay=$total_salary_sum1;
           if($last_sal_month && $prev_sal_month){
-           $sql_ptax=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], 'SELECT sum(gross_pay) FROM  staff_payroll_tb WHERE del=1 AND staff_id="'.$s_id.'" AND payroll_month>="'.$last_sal_month.'" AND payroll_month<="'.$prev_sal_month.'" AND payroll_month!="'.$payroll_month_ref.'" ')); 
+           $sql_ptax=array(ss_ptax_history_sum($s_id,$last_sal_month,$prev_sal_month,$payroll_month_ref));
            $ptax_grosspay+=$sql_ptax[0]; 
           }
           if($ptax_grosspay>75000)
@@ -986,10 +1015,10 @@ if($f_lop === null || $f_lop === '') {
         
         //////transport deduction////////
         
-        $transport_deduction_sel=mysqli_query($GLOBALS["__CIS_MYSQLI"],"SELECT * FROM staff_transport_setup_tb WHERE staff_id='$s_id' AND del=1  AND enable_disable=1 ");
-        if(mysqli_num_rows($transport_deduction_sel)>0)
+        $transport_deduction_sel=ss_get($ss_transport,$s_id);
+        if(count($transport_deduction_sel)>0)
         {
-            $transport_deduction_res=mysqli_fetch_array($transport_deduction_sel);
+            $transport_deduction_res=$transport_deduction_sel[0];
             $joureny_discontine=$transport_deduction_res['journey_discontinue'];
             $disc_date=$transport_deduction_res['disc_date'];
             $stop_id=$transport_deduction_res['stoping_name'];
@@ -1025,8 +1054,8 @@ if($f_lop === null || $f_lop === '') {
           
         //////////////Salary Advance Pay//////////////
          
-         $sql_arrear=mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select * from salary_advance where del=1 AND staff_id='$s_id' AND  a_issue_month='$payroll_month_ref'");
-         while(($row_arrear=mysqli_fetch_array($sql_arrear))!=false)
+         $sql_arrear=ss_get($ss_advpay,$s_id);
+         foreach($sql_arrear as $row_arrear)
          { 
               $a_salary_amount=$row_arrear['a_amount'];
               $advance_id.=$row_arrear['id'].','; 
@@ -1046,7 +1075,7 @@ if($f_lop === null || $f_lop === '') {
           if(trim($g_b_ac_no))
           $pay_method=$g_b_ac_no;
           //////////////Force Change to cheque//////////////
-          $sql_cheque=mysqli_num_rows(mysqli_query($GLOBALS["__CIS_MYSQLI"], "Select * from salary_cheque where del=1 AND staff_id='$s_id'  AND  salary_month = '$payroll_month_ref' AND pay_cheque=1 "))+0;
+          $sql_cheque=count(ss_get($ss_cheque,$s_id))+0;
           if($sql_cheque>0)
           $pay_method='Cheque';
 
@@ -1058,10 +1087,7 @@ if($f_lop === null || $f_lop === '') {
           $bank_name=$g_b_name;
 
 
-          $sql_pcal='SELECT * FROM  staff_payroll_tb WHERE del=1 AND staff_id="'.$s_id.'" AND payroll_month="'.$payroll_month_ref.'"';
-          $result_pcal=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_pcal);
-          $row_pcal=mysqli_fetch_array($result_pcal);
-          $pcal_id=$row_pcal['id'];
+          $pcal_id=$live_pay_row['id'] ?? '';   // the employee's live payroll row, found (or restored) above
  
   
          
@@ -1335,6 +1361,38 @@ if($row_css[21]==0){ $css_Style_details.=' .cls_sd_refund_amount{ dislay:none!im
       <?PHP
  }
 
+/* Rows of one query grouped by staff (key column), in the order MySQL returns them. Used to load the open-payroll lookups once per run. */
+function ss_load($sql, $key_col)
+{
+    $out=array();
+    $res=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
+    while($res && ($row=mysqli_fetch_array($res))!=false)
+        $out[$row[$key_col]][]=$row;
+    return $out;
+}
+function ss_get($set, $staff_id)
+{
+    return $set[$staff_id] ?? array();
+}
+/* sum(gross_pay) of one employee's earlier stored months between $from and $to (inclusive, the payroll month itself excluded),
+   answered from one query for the whole run (professional tax history). */
+function ss_ptax_history_sum($staff_id, $from, $to, $month_ref)
+{
+    static $hist=null;
+    if($hist===null)
+    {
+        $hist=array();
+        $lo=date('Y-m-d',strtotime($month_ref.' -13 month'));
+        $res=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT staff_id, payroll_month, gross_pay FROM staff_payroll_tb WHERE del=1 AND payroll_month>='$lo' AND payroll_month<='$month_ref' AND payroll_month!='$month_ref'");
+        while($res && ($r=mysqli_fetch_array($res))!=false)
+            $hist[$r['staff_id']][]=array($r['payroll_month'],$r['gross_pay']);
+    }
+    $sum=0;
+    foreach(($hist[$staff_id] ?? array()) as $h)
+        if($h[0]>=$from && $h[0]<=$to && $h[0]!=$month_ref)
+            $sum+=(float)$h[1];
+    return $sum;
+}
 function getFooter($total_row, $gtitle)
 {
      $ft_basic_pay=$total_row['basic_pay']+0;

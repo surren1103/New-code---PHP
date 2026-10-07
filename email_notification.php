@@ -8,6 +8,10 @@ else
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 $a_username=$_SESSION['empusername_login'];
 require('widget.php');
+// Release the session lock: widget.php / config.php / log.php have read what they need and nothing below writes to $_SESSION. This
+// poll runs every 30 seconds on every page and must not queue behind (or hold up) the user's other requests. Keep it AFTER the
+// require, because log.php calls session_start() when it is included.
+session_write_close();
 //////////////Log////////////
 
 $email_notification_details='';
