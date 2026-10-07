@@ -791,7 +791,9 @@ if($f_lop === null || $f_lop === '') {
         $sql_arrear=ss_get($ss_lopded,$s_id);
         foreach($sql_arrear as $row_arrear)
         {
-             $lop_deduction+=$row_arrear['d_amount'];
+    /* PHP 8: the amount columns are varchar, and an empty or non-numeric value used to count as 0 but now throws a TypeError that kills the whole page
+       (blank content, spinner forever). The additions below cast the stored amount to a number, as PHP 7 did; valid numbers are unaffected. */
+             $lop_deduction+=(float)$row_arrear['d_amount'];
         }
         
          //////////////Salary Arrear//////////////
@@ -804,9 +806,9 @@ if($f_lop === null || $f_lop === '') {
               $r_close_amount=$row_arrear['r_close_amount'];
               $arrear_ref_id.=$row_arrear['id'].',';
               if($r_to_month==$payroll_month_ref)
-              $salary_arrear+=$r_close_amount;
+              $salary_arrear+=(float)$r_close_amount;
               else
-              $salary_arrear+=$r_amount;
+              $salary_arrear+=(float)$r_amount;
          }
          if($arrear_ref_id)$arrear_ref_id=substr($arrear_ref_id,0,-1);
 
@@ -850,9 +852,9 @@ if($f_lop === null || $f_lop === '') {
               $a_salary_amount=$row_arrear['salary_amount'];
               $loan_ref_id.=$row_arrear['id'].',';
               if($a_salary_month==$payroll_month_ref && $a_salary_amount>0)
-              $salary_advance+=$a_salary_amount; 
+              $salary_advance+=(float)$a_salary_amount;
               else
-              $salary_advance+=$a_deduct_amount;
+              $salary_advance+=(float)$a_deduct_amount;
          }
          if($loan_ref_id)$loan_ref_id=substr($loan_ref_id,0,-1);
          
@@ -867,7 +869,7 @@ if($f_lop === null || $f_lop === '') {
                 $security_deposit_res=mysqli_fetch_array($security_deposit_check);
                 $sec_deposit_id=$security_deposit_res['id'];
                 
-                $sec_deposit_refund_res=mysqli_fetch_array(mysqli_query($GLOBALS["mysqli_pms"],"select sum(security_deposit) from staff_payroll_tb where staff_id='$s_id' AND sdeposit_id='$sec_deposit_id' AND payroll_month!='$payroll_month_ref' AND del=1"));
+                $sec_deposit_refund_res=mysqli_fetch_array(mysqli_query(($GLOBALS["mysqli_pms"] ?? $GLOBALS["__CIS_MYSQLI"]),"select sum(security_deposit) from staff_payroll_tb where staff_id='$s_id' AND sdeposit_id='$sec_deposit_id' AND payroll_month!='$payroll_month_ref' AND del=1"));
                 $sdeposit_refund=$sec_deposit_refund_res[0]+0;
              }
          }
@@ -891,11 +893,11 @@ if($f_lop === null || $f_lop === '') {
                       $a_salary_amount=$row_arrear['salary_amount'];
                       $sdeposit_id.=$row_arrear['id'].',';
                       if($a_salary_amount==$payroll_month_ref)
-                      $security_deposit+=$a_salary_amount;
+                      $security_deposit+=(float)$a_salary_amount;
                       if($a_close_month==$payroll_month_ref)
-                      $security_deposit+=$a_close_amount;
+                      $security_deposit+=(float)$a_close_amount;
                       else
-                      $security_deposit+=$a_deduct_amount;
+                      $security_deposit+=(float)$a_deduct_amount;
                  } 
              }
          }
@@ -918,7 +920,7 @@ if($f_lop === null || $f_lop === '') {
         $sql_arrear=ss_get($ss_rental,$s_id);
         foreach($sql_arrear as $row_arrear)
         {
-            $rental_deduction+=$row_arrear[0];
+            $rental_deduction+=(float)$row_arrear[0];
             $rental_ref_id.=$row_arrear[1].',';
         }
         if($rental_ref_id)$rental_ref_id=substr($rental_ref_id,0,-1);
@@ -927,7 +929,7 @@ if($f_lop === null || $f_lop === '') {
         $sql_arrear=ss_get($ss_hostel,$s_id);
         foreach($sql_arrear as $row_arrear)
         {
-            $hostel_deduction+=$row_arrear[0];
+            $hostel_deduction+=(float)$row_arrear[0];
             $m_rental_ref_id.=$row_arrear[1].',';
         }
         if($m_rental_ref_id)$m_rental_ref_id=substr($m_rental_ref_id,0,-1);
@@ -936,7 +938,7 @@ if($f_lop === null || $f_lop === '') {
         $sql_arrear=ss_get($ss_hrental,$s_id);
         foreach($sql_arrear as $row_arrear)
         {
-            $h_rental_deduction+=$row_arrear[0];
+            $h_rental_deduction+=(float)$row_arrear[0];
             $h_rental_ref_id.=$row_arrear[1].',';
         }
         if($h_rental_ref_id)$h_rental_ref_id=substr($h_rental_ref_id,0,-1);
@@ -1033,7 +1035,7 @@ if($f_lop === null || $f_lop === '') {
                 {
                     if( $payroll_month_ref<=$disc_date && $lastDayOfMonth>=$disc_date)
                     {
-                       $transport_deduction=$transport_fee;  
+                       $transport_deduction=(float)$transport_fee;
                     }
                     else
                     {
@@ -1045,7 +1047,7 @@ if($f_lop === null || $f_lop === '') {
             }
             else
             {
-                $transport_deduction=$transport_fee;
+                $transport_deduction=(float)$transport_fee;
             }
             
             
@@ -1059,7 +1061,7 @@ if($f_lop === null || $f_lop === '') {
          { 
               $a_salary_amount=$row_arrear['a_amount'];
               $advance_id.=$row_arrear['id'].','; 
-              $total_advance_sum+=$a_salary_amount;
+              $total_advance_sum+=(float)$a_salary_amount;
          }
          if($advance_id)$advance_id=substr($advance_id,0,-1);
          
