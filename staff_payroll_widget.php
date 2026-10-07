@@ -935,8 +935,9 @@ function getPFPayment($s_input)
          </tr></thead><tbody>';
 //AND B.pf_amount>0
 
+    require_once(dirname(__FILE__) . '/payroll_period_lib.php');   // resignation eligibility by payroll period
     $sql="SELECT DISTINCT(A.id), A.staff_id, A.staff_title, A.staff_name, A.staff_initial, A.att_category, A.pf_uan, A.joined_date,  B.designation, B.gross_pay,  B.pf_amount, A.pf_ac_no FROM 
-    staff_profile_tb AS A INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND (A.releaving_date ='0000-00-00' OR A.releaving_date>'$payroll_month_ref') AND B.del=1  $search_category_ref $fstr  AND B.payroll_month='$payroll_month_ref' AND B.pf_amount>0  ORDER BY SUBSTRING(A.pf_ac_no FROM 5) ASC,  A.pf_ac_no ASC,  A.pf_uan  ASC  ";
+    staff_profile_tb AS A INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND ".cis_resign_eligible_sql($payroll_month_ref)['eligible']." AND B.del=1  $search_category_ref $fstr  AND B.payroll_month='$payroll_month_ref' AND B.pf_amount>0  ORDER BY SUBSTRING(A.pf_ac_no FROM 5) ASC,  A.pf_ac_no ASC,  A.pf_uan  ASC  ";
 
 
     $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);

@@ -5,6 +5,7 @@ header("location:logout");
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/payroll_period_lib.php');   // resignation eligibility by payroll period
 
 if($_SERVER['REQUEST_METHOD']=='POST'){
 
@@ -234,7 +235,7 @@ insert_log($log_object);
 
 
 
-     $sql="SELECT * FROM staff_profile_tb WHERE del=1 AND job_category='$search_category_ref' AND (releaving_date ='0000-00-00' OR releaving_date>'$payroll_month_ref') $staff_order_str ";
+     $sql="SELECT * FROM staff_profile_tb WHERE del=1 AND job_category='$search_category_ref' AND ".cis_resign_eligible_sql($payroll_month_ref, 'staff_profile_tb')['eligible']." $staff_order_str ";
      $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
      $counter=0;
      while(($rows=mysqli_fetch_array($result))!=false)

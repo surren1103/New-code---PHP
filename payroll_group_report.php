@@ -5,6 +5,7 @@ header("location:logout");
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/payroll_period_lib.php');   // resignation eligibility by payroll period
 
 if($_SERVER['REQUEST_METHOD']=='POST'){
 
@@ -117,7 +118,7 @@ $row_per_page=27;
           <?PHP
           $search_category_ref='';
           
-          $sql_student="Select DISTINCT(B.id),B.category_name from staff_profile_tb AS A INNER JOIN edu_setup_tb AS B ON A.job_category = B.id where A.del=1 AND (A.releaving_date > '$tmp_pmonth_ref' OR A.releaving_date='0000-00-00') AND B.category='Category'  ORDER BY B.category_order ASC";
+          $sql_student="Select DISTINCT(B.id),B.category_name from staff_profile_tb AS A INNER JOIN edu_setup_tb AS B ON A.job_category = B.id where A.del=1 AND ".cis_resign_eligible_sql($tmp_pmonth_ref)['eligible']." AND B.category='Category'  ORDER BY B.category_order ASC";
           $result_student=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_student);
           while(($rows_student=mysqli_fetch_array($result_student))!=false)
           {
@@ -368,7 +369,7 @@ echo $bank_statement_str;
      $search_str='';
      if($bank_statement_ref)$search_str=' AND pay_bank="'.$bank_statement_ref.'" ';
      
-     $sql="SELECT * FROM staff_profile_tb WHERE del=1  $search_category_ref AND (releaving_date ='0000-00-00' OR releaving_date>='$payroll_month_from') $staff_order_str ";
+     $sql="SELECT * FROM staff_profile_tb WHERE del=1  $search_category_ref AND ".cis_resign_eligible_sql($payroll_month_from, 'staff_profile_tb', true)['eligible']." $staff_order_str ";
       
      $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
      $counter=0;

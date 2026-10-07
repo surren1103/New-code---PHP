@@ -5,6 +5,7 @@ header("location:logout");
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/payroll_period_lib.php');   // resignation eligibility by payroll period
 require_once(dirname(__FILE__) . '/page_gate.php');
 cis_admin_page_gate(basename(__FILE__)); // deny before any POST/write below runs
 
@@ -238,7 +239,7 @@ insert_log($log_object);
     <ul class="pagination pagination-sm pull-right">
     <?PHP 
 
-    $sql_section_region="Select  A.id   from staff_profile_tb AS A  INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id where A.del=1 AND (A.releaving_date ='0000-00-00' OR A.releaving_date>'$payroll_month_ref') AND A.job_category='$search_category_ref' AND B.del=1 AND  B.payroll_month = '$payroll_month_ref' AND (B.a_llp+0)>0"; 
+    $sql_section_region="Select  A.id   from staff_profile_tb AS A  INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id where A.del=1 AND ".cis_resign_eligible_sql($payroll_month_ref)['eligible']." AND A.job_category='$search_category_ref' AND B.del=1 AND  B.payroll_month = '$payroll_month_ref' AND (B.a_llp+0)>0";
     $total_pages=mysqli_num_rows(mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_section_region));
     $limit=150;
     $start=0;
@@ -301,7 +302,7 @@ insert_log($log_object);
           $designation_array[$c_id]=$category_name;
       }
       
-    $sql="Select  A.id , A.staff_id, A.staff_name, A.staff_initial, A.staff_title, A.att_category, B.id, B.total_days, B.working_days, B.designation,B.a_llp, B.f_llp, B.join_releave from staff_profile_tb AS A  INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id where A.del=1 AND (A.releaving_date ='0000-00-00' OR A.releaving_date>'$payroll_month_ref') AND A.job_category='$search_category_ref' AND B.del=1 AND  B.payroll_month = '$payroll_month_ref'  AND (B.a_llp+0)>0 ".$staff_order_str." LIMIT ".$start.",".$limit; //, B.department,, B.p_remarks
+    $sql="Select  A.id , A.staff_id, A.staff_name, A.staff_initial, A.staff_title, A.att_category, B.id, B.total_days, B.working_days, B.designation,B.a_llp, B.f_llp, B.join_releave from staff_profile_tb AS A  INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id where A.del=1 AND ".cis_resign_eligible_sql($payroll_month_ref)['eligible']." AND A.job_category='$search_category_ref' AND B.del=1 AND  B.payroll_month = '$payroll_month_ref'  AND (B.a_llp+0)>0 ".$staff_order_str." LIMIT ".$start.",".$limit; //, B.department,, B.p_remarks
     // echo $sql;
      $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
      $counter=0;

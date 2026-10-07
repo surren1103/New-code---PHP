@@ -6,6 +6,7 @@ exit;
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/payroll_period_lib.php');   // resignation eligibility by payroll period
 
 if($_SERVER['REQUEST_METHOD']=='POST'){
 
@@ -122,7 +123,8 @@ $row_per_page=27;
           $search_category_ref='';
           if($payroll_month_ref)
           {
-               $sql_student="Select DISTINCT(B.id),B.category_name from staff_profile_tb AS A INNER JOIN edu_setup_tb AS B ON A.job_category = B.id where A.del=1 AND (A.releaving_date > '$payroll_month_ref' OR A.releaving_date='0000-00-00') AND B.category='Category'  ORDER BY B.category_order ASC";
+               $ss_elig=cis_resign_eligible_sql($payroll_month_ref);
+               $sql_student="Select DISTINCT(B.id),B.category_name from staff_profile_tb AS A INNER JOIN edu_setup_tb AS B ON A.job_category = B.id where A.del=1 AND ".$ss_elig['eligible']." AND B.category='Category'  ORDER BY B.category_order ASC";
                $result_student=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_student);
                while(($rows_student=mysqli_fetch_array($result_student))!=false)
                {
@@ -532,7 +534,9 @@ $sub_total_row['sdeposit_refund']    += num($sdeposit_refund);
 else
 {
      
-   $sql=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT  A.id, B.id FROM staff_profile_tb AS A INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND B.del=1  AND B.payroll_month='$payroll_month_ref' AND A.releaving_date<='$payroll_month_ref' AND A.releaving_date!='0000-00-00' AND A.joined_date<'$join_date_check' ");
+   /* Who is part of this payroll month, by payroll period (see payroll_period_lib.php); the list below and this clean-up use the same rule. */
+   $ss_elig=cis_resign_eligible_sql($payroll_month_ref);
+   $sql=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT  A.id, B.id FROM staff_profile_tb AS A INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND B.del=1  AND B.payroll_month='$payroll_month_ref' AND ".$ss_elig['excluded']." AND A.joined_date<'$join_date_check' ");
    while(($rows=mysqli_fetch_array($sql))!=false)
    {
        $pr_sid=$rows[0];
@@ -577,7 +581,7 @@ else
     $ss_cheque=ss_load("Select * from salary_cheque where del=1 AND salary_month = '$payroll_month_ref' AND pay_cheque=1", 'staff_id');
     /*$sql="SELECT DISTINCT(A.id), A.staff_id, A.staff_title, A.staff_name, A.staff_initial, A.att_category, A.joined_date, A.releaving_date, B.id, B.basic_pay, B.basic_margin, B.d_allowance, B.hra_allowance, B.m_allowance, B.c_allowance, B.total_amount, B.pf_calculation, B.esi_calculation, A.b_ac_no, A.b_name FROM staff_profile_tb AS A INNER JOIN salary_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND B.del=1 AND A.att_category!='' $search_category_ref AND (A.releaving_date ='0000-00-00' OR A.releaving_date>'$payroll_month_ref') AND B.from_date<='$payroll_month_ref' AND (B.to_date>='$payroll_month_ref' OR B.to_date='0000-00-00') $staff_order_str "; */
     
-     $sql="SELECT DISTINCT(A.id), A.staff_id, A.staff_title, A.staff_name, A.staff_initial, A.att_category, A.joined_date, A.releaving_date, A.b_ac_no, A.b_name FROM staff_profile_tb AS A  WHERE A.del=1  AND A.att_category!='' $search_category_ref AND (A.releaving_date ='0000-00-00' OR A.releaving_date>'$payroll_month_ref') AND A.joined_date<'$join_date_check'   $staff_order_str ";
+     $sql="SELECT DISTINCT(A.id), A.staff_id, A.staff_title, A.staff_name, A.staff_initial, A.att_category, A.joined_date, A.releaving_date, A.b_ac_no, A.b_name FROM staff_profile_tb AS A  WHERE A.del=1  AND A.att_category!='' $search_category_ref AND ".$ss_elig['eligible']." AND A.joined_date<'$join_date_check'   $staff_order_str ";
      $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
      $total_counter=mysqli_num_rows($result);
      $total_page_counter=ceil($total_counter/$row_per_page);

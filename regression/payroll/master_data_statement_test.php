@@ -5,7 +5,7 @@
  * the "Resignation Date" of the staff profile), joining date, employee isolation, month isolation, stored (downstream) values and closed payroll.
  * Expected values come from the EXISTING rules in salary_statement.php (no new formula): LOP days = a_llp (+ the days from the resignation date to the
  * end of the payroll period when the date falls inside it), LOP deduction = round(days * gross / scheduled days), PF = fixed amount at or above the salary
- * limit else percentage of Earning Pay, and an employee whose resignation date is on or before the first of the payroll month is not part of that month.
+ * limit else percentage of Earning Pay, and an employee whose resignation date is before the payroll period start (26-Aug for payroll_start 26) is not part of that month.
  *
  * Host PHP, DISPOSABLE database only (name must end in _test):   php regression/payroll/master_data_statement_test.php
  * Optional environment: DB_HOST DB_NAME DB_USER DB_PASSWORD  MDT_MONTH MDT_OTHER_MONTH MDT_STAFF_A MDT_STAFF_B MDT_CATEGORY
@@ -103,7 +103,7 @@ foreach (array('2026-09-02', '2026-09-10', '2026-09-24', $pend, '2026-09-30', '2
     t("resignation $rel: same employee in another month unchanged", $jul[$SA] == $baseJul[$SA], array_diff_assoc($jul[$SA], $baseJul[$SA]) + array('was' => array_diff_assoc($baseJul[$SA], $jul[$SA])));
     t("resignation $rel: stored lop_amount / net_pay refreshed", isset($s[$SA]) && abs((float)pay($M, $pidA)['lop_amount'] - $s[$SA]['LOP']) < 1 && abs((float)pay($M, $pidA)['net_pay'] - $s[$SA]['Net Pay']) < 0.1, array(pay($M, $pidA), $s[$SA]));
 }
-foreach (array('2026-09-01', '2026-08-15') as $rel) {     // on or before the first of the payroll month: not part of that month's payroll
+foreach (array('2026-08-25', '2026-08-15') as $rel) {     // before the payroll period start (payroll_start 26: 26-Aug): not part of that month's payroll; 26-Aug..01-Sep are covered by resignation_period_statement_test.php
     reset_state(); q("UPDATE staff_profile_tb SET releaving_date='$rel' WHERE id='$pidA'");
     $s = st($M);
     t("resignation $rel: not listed in the statement and its payroll row is hidden (no stale stored amount stays visible)", !isset($s[$SA]) && pay($M, $pidA)['del'] == '0', array(isset($s[$SA]), pay($M, $pidA)['del']));
@@ -112,6 +112,14 @@ foreach (array('2026-09-01', '2026-08-15') as $rel) {     // on or before the fi
     $s = st($M);
     t("resignation $rel then cleared: back to the original payroll with the original attendance (row restored, not an empty row)", $s[$SA] == $a0 && pay($M, $pidA)['del'] == '1' && pay($M, $pidA)['a_llp'] == '2', array($s[$SA] ?? null, $a0, pay($M, $pidA)));
     t("resignation $rel then cleared: no duplicate payroll row for the month", (int)one("SELECT COUNT(*) FROM staff_payroll_tb WHERE staff_id='$pidA' AND payroll_month='$M'") == 1);
+}
+/* payroll_start 26: the September period is 26-Aug .. 25-Sep, so a resignation on 26-Aug or 01-Sep is INSIDE it (the employee is listed and paid
+   for the days worked); 15-Aug and 25-Aug (above) are before it. payroll_start 1 is tested separately in resignation_period_statement_test.php. */
+foreach (array('2026-08-26', '2026-09-01') as $rel) {
+    reset_state(); q("UPDATE staff_profile_tb SET releaving_date='$rel' WHERE id='$pidA'");
+    $s = st($M);
+    t("resignation $rel (inside the period): listed and the payroll row stays visible", isset($s[$SA]) && pay($M, $pidA)['del'] == '1', array(isset($s[$SA]), pay($M, $pidA)));
+    t("resignation $rel (inside the period): other employee unchanged", same_except($s[$SB], $b0, array()));
 }
 reset_state(); q("UPDATE staff_profile_tb SET releaving_date='2026-09-10' WHERE id='$pidA'");
 st($M); q("UPDATE staff_profile_tb SET releaving_date='2026-09-20' WHERE id='$pidA'");
