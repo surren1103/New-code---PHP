@@ -241,7 +241,7 @@ if($_SERVER['REQUEST_METHOD']=='POST')
          
 
     }
-    // Statutory Calculation Basis (BASIC_DA | GROSS). Saved on its own so this page still works before database_updates/004 has been applied.
+    // Statutory Calculation Basis (BASIC | BASIC_DA | GROSS). Saved on its own so this page still works before database_updates/004 has been applied.
     if($result && isset($_POST['statutory_basis']) && is_numeric($payroll_type_ref) && cis_statutory_columns_exist()['policy'])
     {
     mysqli_query($GLOBALS["__CIS_MYSQLI"], 'UPDATE basic_setup_payroll_tb SET statutory_basis="'.cis_statutory_basis($_POST['statutory_basis']).'" WHERE id="'.(int)$payroll_type_ref.'"');
@@ -597,9 +597,10 @@ insert_log($log_object);
      </div></div>
 <h3>Statutory Calculation Basis</h3>
      <div class="form-group "> <label class="control-label col-sm-2">Statutory Calculation Basis </label> <div class="col-sm-6">
+      <label> <input name="statutory_basis" type="radio" value="BASIC" <?PHP if(($ptStr['statutory_basis']??'GROSS')=='BASIC') echo 'checked'  ?> /> Basic Salary </label> &nbsp;&nbsp;&nbsp;
       <label> <input name="statutory_basis" type="radio" value="BASIC_DA" <?PHP if(($ptStr['statutory_basis']??'GROSS')=='BASIC_DA') echo 'checked'  ?> /> Basic + DA </label> &nbsp;&nbsp;&nbsp;
-      <label> <input name="statutory_basis" type="radio" value="GROSS" <?PHP if(($ptStr['statutory_basis']??'GROSS')!='BASIC_DA') echo 'checked'  ?> /> Gross Salary </label>
-      <p class="help-block">Select whether statutory/slab-based salary limits should be calculated using Basic + DA or Gross Salary.</p>
+      <label> <input name="statutory_basis" type="radio" value="GROSS" <?PHP if(!in_array(($ptStr['statutory_basis']??'GROSS'), array('BASIC','BASIC_DA'), true)) echo 'checked'  ?> /> Gross Salary </label>
+      <p class="help-block">Select whether statutory/slab-based salary limits should be calculated using Basic Salary, Basic + DA, or Gross Salary.</p>
       <?PHP if(!cis_statutory_columns_exist()['policy']) echo '<p class="text-danger">Database update 004_statutory_calculation_basis.sql has not been applied yet - this setting cannot be saved until it is.</p>'; ?>
      </div></div>
 <h3>Employees' Provident Fund (EPF) Calculations</h3>

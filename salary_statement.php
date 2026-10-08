@@ -824,7 +824,7 @@ if($f_lop === null || $f_lop === '') {
          
          $pf_calc=$esi_calc=0;
          // Statutory Calculation Basis (Payroll Setup): the figure the PF/ESI limits and percentages use. GROSS = the earned salary above (unchanged),
-         // BASIC_DA = its Basic Pay + DA share. Gross wages, LOP, arrears and every other amount are not affected.
+         // BASIC_DA / BASIC = its Basic Pay + DA / Basic Pay share. Gross wages, LOP, arrears and every other amount are not affected.
          $statutory_base=cis_statutory_earned_base(array('basic_pay'=>$g_basic_pay,'d_allowance'=>$g_d_allowance,'total_amount'=>$g_total_amount), $src_statutory_basis, $total_salary_sum1);
          /////////PF Calculation/////////
          if($src_pf_calculation==1 && $g_pf_calculation==1)
