@@ -1,0 +1,14 @@
+# Trivy ignore list - used by the Jenkins image/filesystem scans (Jenkinsfile passes --ignorefile when this file exists).
+# The CRITICAL gate stays active for every other finding. Each entry MUST have an expiry date and a justification.
+#
+# CVE-2026-6653 - libxml2 (Debian trixie 2.12.7+dfsg+really2.9.14-2.1+deb13u3, the newest trixie package)
+#   Use-after-free in xmlParseInternalSubset -> denial of service via crafted XML.
+#   Debian security tracker (https://security-tracker.debian.org/tracker/CVE-2026-6653):
+#     "[trixie] - libxml2 <no-dsa> (Minor issue)"; the flaw exists only through a CVE-2021-3541 backport, upstream fix is in 2.11.0,
+#     and Debian reverted trixie to a 2.9.14-based libxml2. No fixed trixie package exists and Debian does not plan a security update.
+#   Trivy rates it CRITICAL from the NVD score (9.8); Debian rates it a minor issue.
+#   Exposure here: denial of service only (no code execution). XML from untrusted users reaches libxml2 only via the admin-gated
+#   staff_profile_import.php (.xlsx through PHPExcel); the student fee-checkout pages parse payment-gateway responses.
+#   Review: re-check the tracker (a fixed trixie libxml2, or a newer php:8.4-apache base) and DELETE this line when fixed.
+#   Approved by the repository owner on 2026-10-08; the exception lapses automatically on the date below and the build fails again.
+CVE-2026-6653 exp:2027-01-08
