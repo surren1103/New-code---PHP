@@ -43,3 +43,7 @@ Jenkinsfile.bak*
 # local TLS test certificates and private keys
 **/local-test/
 *.key
+# generated thumbnail cache (app/thumb.php writes here at runtime)
+cache/
+# local-only Flutter e2e tests
+RIT-Mobile/rit_core/test_local/
