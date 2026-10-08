@@ -375,14 +375,67 @@ pipeline {
             passwordVariable: 'GH_PAT'
           )]) {
             sh 'echo "${GH_PAT}" | docker login ghcr.io -u "${GH_USER}" --password-stdin'
+            sh 'mkdir -p reports'
+
+            // GHCR returns HTTP 401 for an unauthenticated /v2/ request; that still proves the registry is
+            // reachable, so only a connection-level failure (curl exit != 0 or HTTP 000) counts as a network problem.
+            echo '=== GHCR connectivity check ==='
+            def connRc = sh(returnStatus: true, script: '''
+              code=$(curl -sS --retry 3 --retry-delay 2 --connect-timeout 10 --max-time 30 -o /dev/null -w '%{http_code}' https://ghcr.io/v2/) || exit 1
+              echo "GHCR /v2/ responded with HTTP ${code}"
+              [ "${code}" != "000" ]
+            ''')
+            if (connRc != 0) {
+              echo 'WARNING: GHCR is not reachable from this agent (network failure, not an authentication response). Pushes will still be attempted with retries.'
+            }
+
+            // Tags are pushed one after another. Each tag gets up to 3 attempts (immediately, +5s, +15s). A tag only
+            // counts as pushed when docker push exits 0; a failed tag does not stop the remaining tags from being tried.
+            def backoffSeconds = [0, 5, 15]
+            def pushedTags = []
             def failedTags = []
             for (t in env.TAGS.split(',')) {
               def tag = t.trim()
               if (!tag) { continue }
               def ref = "${env.IMAGE}:${tag}"
-              def pushRc = sh(returnStatus: true, script: "docker push ${ref}")
-              if (pushRc != 0) { failedTags.add(ref) }
+              def logFile = "reports/push-${tag}.log"
+              sh "rm -f '${logFile}'"
+
+              if (sh(returnStatus: true, script: "docker image inspect '${ref}' >/dev/null 2>&1") != 0) {
+                echo "FAILED: local image ${ref} does not exist - not pushing"
+                failedTags.add(ref)
+                continue
+              }
+
+              def pushed = false
+              for (int attempt = 1; attempt <= backoffSeconds.size() && !pushed; attempt++) {
+                if (attempt > 1) {
+                  echo "RETRYING after transient GHCR/network failure... (waiting ${backoffSeconds[attempt - 1]}s)"
+                  sleep time: backoffSeconds[attempt - 1], unit: 'SECONDS'
+                }
+                echo "=== Pushing ${ref} (attempt ${attempt}/${backoffSeconds.size()}) ==="
+                // pipefail makes docker push's exit status (not tee's) the status of the pipeline, so a failed push can never look like success
+                def pushRc = sh(returnStatus: true, script: """
+                  bash -o pipefail -c 'echo "=== attempt ${attempt}/${backoffSeconds.size()} ===" | tee -a "\$2"; docker push "\$1" 2>&1 | tee -a "\$2"' -- '${ref}' '${logFile}'
+                """)
+                if (pushRc == 0) {
+                  pushed = true
+                  echo "SUCCESS: Pushed ${ref}"
+                }
+              }
+
+              if (pushed) {
+                pushedTags.add(ref)
+              } else {
+                failedTags.add(ref)
+                echo "FAILED: ${ref} was not pushed after ${backoffSeconds.size()} attempts. Output of the final attempt:"
+                sh "tail -n 40 '${logFile}' || true"
+              }
             }
+
+            archiveArtifacts artifacts: 'reports/push-*.log', allowEmptyArchive: true
+            echo "Pushed tags: ${pushedTags.isEmpty() ? '(none)' : pushedTags.join(', ')}"
+            echo "Failed tags: ${failedTags.isEmpty() ? '(none)' : failedTags.join(', ')}"
             if (failedTags.size() > 0) {
               error "Failed to push: ${failedTags.join(', ')}"
             }
