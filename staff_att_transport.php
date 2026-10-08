@@ -16,6 +16,8 @@ cis_admin_page_gate(basename(__FILE__)); // deny before any POST/write below run
  * Attendance matches a staff id inside this text with exact "id" / "id,%" / "%,id" / "%,id,%" patterns, so any stray space or
  * line break in the saved text makes that staff member invisible to Attendance.
  */
+require_once(dirname(__FILE__) . '/payroll_attendance_lib.php');
+
 if(!function_exists('cis_transport_normalize_staff_list'))
 {
 function cis_transport_normalize_staff_list($raw)
@@ -79,6 +81,7 @@ $staff_tran_id=$_POST['staff_tran_id'];
 		}
 	}
 
+	$sync_staff=array();
 	for($i=0;$i<sizeof($transport_number);$i++)
 	{
 	$e_tn=mysqli_real_escape_string($db_link,(string)$transport_number[$i]);
@@ -88,6 +91,13 @@ $staff_tran_id=$_POST['staff_tran_id'];
 	$e_dt=mysqli_real_escape_string($db_link,(string)$departure_time[$i]);
 	$e_dd=mysqli_real_escape_string($db_link,(string)$departure_driver[$i]);
 	$e_ds=mysqli_real_escape_string($db_link,$departure_clean[$i]);
+	// Staff whose transport time or assignment changes with this save (read BEFORE the row is written): their attendance must be recalculated.
+	$old_row=array();
+	if($staff_tran_id[$i]!='')
+	{
+		try { $old_row=mysqli_fetch_assoc(mysqli_query($db_link,"SELECT arrival_time, arrival_staff, departure_time, departure_staff, del FROM staff_att_transport_tb WHERE id='".mysqli_real_escape_string($db_link,(string)$staff_tran_id[$i])."'")); } catch(mysqli_sql_exception $old_exception) { $old_row=array(); }
+		if(!is_array($old_row)) $old_row=array();
+	}
 	if($staff_tran_id[$i]=='')
 	{
 	$sql_insert="INSERT INTO staff_att_transport_tb(attendance_date, transport_number,  arrival_time, arrival_driver,  arrival_staff, departure_time, departure_driver, departure_staff, created_dt, created_ip, created_by) VALUES ('$attendance_date', '$e_tn',    '$e_at', '$e_ad', '$e_as', '$e_dt','$e_dd','$e_ds', '$a_user_dt', '$a_user_ip', '$a_username' )";
@@ -113,11 +123,35 @@ $staff_tran_id=$_POST['staff_tran_id'];
 	{
 		$row_saved=mysqli_query($db_link, $sql_insert);
 		if(!$row_saved) $save_errors[]=$transport_number[$i].': '.mysqli_error($db_link);
+		else
+		{
+			foreach(array(array('arrival_time','arrival_staff',(string)$arrival_time[$i],$arrival_clean[$i]),array('departure_time','departure_staff',(string)$departure_time[$i],$departure_clean[$i])) as $leg)
+			{
+				$old_t=isset($old_row[$leg[0]]) && $old_row['del']==1 ? substr((string)$old_row[$leg[0]],0,5) : '';
+				$old_s=isset($old_row[$leg[1]]) && $old_row['del']==1 ? array_filter(explode(',',cis_transport_normalize_staff_list($old_row[$leg[1]])),'strlen') : array();
+				$new_t=substr((string)$leg[2],0,5);
+				$new_s=array_filter(explode(',',$leg[3]),'strlen');
+				if($old_t!=$new_t) $changed=array_merge($old_s,$new_s);   // time changed: everybody on the vehicle
+				else $changed=array_merge(array_diff($old_s,$new_s),array_diff($new_s,$old_s));                         // same time: only staff added/removed
+				$sync_staff=array_merge($sync_staff,$changed);
+			}
+		}
 	}
 	catch(mysqli_sql_exception $save_exception)
 	{
 		$save_errors[]=$transport_number[$i].': '.$save_exception->getMessage();
 	}
+	}
+	// Recalculate the stored payroll attendance (staff_payroll_tb) of the affected staff for this date's payroll month. The transport rows are already
+	// saved; a failure here is reported but never undoes or blocks that save (the Staff Portal reads the transport time live).
+	$sync_note='';
+	if(sizeof($sync_staff)>0)
+	{
+		$sync=cis_transport_refresh_payroll_snapshot($attendance_date,$sync_staff);
+		if(sizeof($sync['errors'])>0)
+		$sync_note='<div class="alert alert-warning fade in"><strong>Warning!</strong> Transport time saved, but the payroll attendance could not be recalculated for: '.htmlspecialchars(implode(', ',array_keys($sync['errors'])),ENT_QUOTES).'. Please regenerate payroll attendance for them.</div>';
+		else if(sizeof($sync['refreshed'])>0)
+		$sync_note='<div class="alert alert-info fade in">Payroll attendance recalculated for: '.htmlspecialchars(implode(', ',$sync['refreshed']),ENT_QUOTES).'.</div>';
 	}
 	if(sizeof($save_errors)==0)
 	{
@@ -132,6 +166,7 @@ $staff_tran_id=$_POST['staff_tran_id'];
   $log_object=array($url_ref,'Update','Unsuccessful',addslashes(implode(' | ',$save_errors)),$a_user_dt,$a_user_ip,$a_user_os,$a_username);
   insert_log($log_object);
   }
+	$report.=$sync_note;
 	if(sizeof($dup_warnings)>0)
 	$report.='<div class="alert alert-warning fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button><strong>Warning!</strong> '.htmlspecialchars(implode(' ',$dup_warnings),ENT_QUOTES).'</div>';
 
