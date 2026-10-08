@@ -30,6 +30,13 @@ FROM php:8.4-apache
 #     regression suite invokes mysql/mysqldump/mysqladmin (grepped across the
 #     whole project - zero matches). This single package was the source of
 #     all 13 CRITICAL Trivy findings in the Phase 7A image.
+#
+# The php base image keeps its C/C++ build toolchain ($PHPIZE_DEPS) installed. Once the extensions
+# below are compiled it is not needed at runtime, so the part that ends in linux-libc-dev (kernel
+# headers; CVE-2026-43185 has no Debian trixie fix) is purged explicitly. These 7 packages are
+# exactly the hard-dependency closure of linux-libc-dev (libc6-dev depends on it, g++ and
+# libstdc++-14-dev depend on libc6-dev); no runtime library is in it. Deliberately NOT
+# "--auto-remove", so nothing else can be removed by accident.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libpng-dev \
         libjpeg62-turbo-dev \
@@ -47,6 +54,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libjpeg62-turbo \
         libfreetype6 \
         libzip5 \
+    && apt-get purge -y \
+        g++ \
+        g++-14 \
+        g++-14-x86-64-linux-gnu \
+        g++-x86-64-linux-gnu \
+        libstdc++-14-dev \
+        libc6-dev \
+        linux-libc-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # --- PHP extensions (Phase 3/3B evidence: gd for ID-card/photo generation,
