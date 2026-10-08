@@ -9,6 +9,7 @@ include('widget.php');
 require_once(dirname(__FILE__) . '/page_gate.php');
 cis_admin_page_gate(basename(__FILE__)); // deny before any POST/write below runs
 include('pre_txt_config.php');
+require_once(dirname(__FILE__) . '/salary_arrear_lib.php');
 
 
 if($_SERVER['REQUEST_METHOD']=='POST')
@@ -71,6 +72,7 @@ if($upload_flag==1)
   $arrear_reason=$_POST['arrear_reason'];
 
 
+  $arrear_error=cis_arrear_validate($staff_id,$arrear_type,$arrear_amount,$arrear_reason);
   $arrear_amount=addslashes($arrear_amount);
   $arrear_type =addslashes($arrear_type);
   $staff_id=addslashes($staff_id);
@@ -120,15 +122,28 @@ if($upload_flag==1)
   // r_m_amount, updated_ip, updated_by are NOT NULL with no default; not
   // collected by this form, so '' is supplied to satisfy the constraint,
   // matching the sibling salary_advance table's convention for unused fields.
-  $sql_query="INSERT INTO salary_arrear(receipt_id, staff_id, a_type, a_amount, a_deduct_from,   a_reason, a_status, r_amount, r_form_month, r_to_month, r_m_total, r_m_amount, r_close_amount, r_approved, r_attach,  created_dt, created_ip, created_by, updated_ip, updated_by) SELECT (receipt_id+1), '$staff_id', '$arrear_type', '$arrear_amount', '$arrear_from', '$arrear_reason', '$f_a_close', '$release_amount', '$release_from', '$release_to', '$r_m_total', '', '$r_close_amount', '$release_approved', '$attachment', '$a_user_dt', '$a_user_ip', '$a_username', '', '' FROM salary_arrear WHERE del=1  ORDER BY receipt_id+0 DESC LIMIT 0,1";
+  // The receipt number comes from an aggregate (MAX) so the SELECT returns exactly one row even when
+  // salary_arrear has no active rows yet. The old "SELECT receipt_id+1 ... LIMIT 1" returned zero rows on
+  // an empty table: the INSERT stored nothing yet mysqli_query() still returned true ("Success!").
+  $sql_query="INSERT INTO salary_arrear(receipt_id, staff_id, a_type, a_amount, a_deduct_from,   a_reason, a_status, r_amount, r_form_month, r_to_month, r_m_total, r_m_amount, r_close_amount, r_approved, r_attach,  created_dt, created_ip, created_by, updated_ip, updated_by) SELECT (COALESCE(MAX(receipt_id),0)+1), '$staff_id', '$arrear_type', '$arrear_amount', '$arrear_from', '$arrear_reason', '$f_a_close', '$release_amount', '$release_from', '$release_to', '$r_m_total', '', '$r_close_amount', '$release_approved', '$attachment', '$a_user_dt', '$a_user_ip', '$a_username', '', '' FROM salary_arrear WHERE del=1";
 
-
+  $result=false;
+  if($arrear_error)
+  $report='<div class="alert alert-block alert-danger fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button><strong>Wrong!</strong> '.$arrear_error.'</div>';
+  else
   $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_query);
 
-  if($result)
+  if($result && mysqli_affected_rows($GLOBALS["__CIS_MYSQLI"])==1)
   {
   $report='<div class="alert alert-success fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button><strong>Success!</strong> Your details are added...</div>';
   $log_object=array($url_ref,'Add','Successful',$staff_id,$a_user_dt,$a_user_ip,$a_user_os,$a_username);
+  insert_log($log_object);
+  }
+  else
+  {
+  if(!$arrear_error)
+  $report='<div class="alert alert-block alert-danger fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button><strong>Oops!</strong> The arrear was not saved. Please try again...</div>';
+  $log_object=array($url_ref,'Add','Unsuccessful',$staff_id,$a_user_dt,$a_user_ip,$a_user_os,$a_username);
   insert_log($log_object);
   }
 
@@ -192,7 +207,7 @@ insert_log($log_object);
 
 
                    <?PHP
-                       $row_request= mysqli_fetch_array( mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT receipt_id+1  FROM salary_arrear WHERE del=1  ORDER BY receipt_id DESC LIMIT 0,1"));
+                       $row_request= mysqli_fetch_array( mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT COALESCE(MAX(receipt_id),0)+1 FROM salary_arrear WHERE del=1"));
                        $receipt_id=SALARY_ARREAR.$row_request[0];
 
                    ?>

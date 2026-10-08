@@ -8,6 +8,7 @@ include('widget.php');
 require_once(dirname(__FILE__) . '/page_gate.php');
 cis_admin_page_gate(basename(__FILE__)); // deny before any POST/write below runs
 include('pre_txt_config.php');
+require_once(dirname(__FILE__) . '/salary_arrear_lib.php');
 $edit_row_id='';
 
 if($_SERVER['REQUEST_METHOD']=='POST')
@@ -94,6 +95,8 @@ if($_SERVER['REQUEST_METHOD']=='POST')
   $arrear_from=$_POST['arrear_from'];
   $arrear_reason=$_POST['arrear_reason'];
 
+  $arrear_error=cis_arrear_validate($staff_id,$arrear_type,$arrear_amount,$arrear_reason);
+  $edit_row_id=addslashes($edit_row_id);
   $arrear_amount=addslashes($arrear_amount);
   $arrear_type =addslashes($arrear_type);
   $staff_id=addslashes($staff_id);
@@ -154,6 +157,15 @@ if($_SERVER['REQUEST_METHOD']=='POST')
   updated_by="'.$a_username.'"
   where id="'.$edit_row_id.'"';
 
+  // Only report success when the arrear really exists and the UPDATE ran: an UPDATE that matches no row
+  // (unknown/deleted id) also returns true, which used to show "Success!" while nothing was stored.
+  $result=false;
+  $arrear_exists=mysqli_num_rows(mysqli_query($GLOBALS["__CIS_MYSQLI"], 'SELECT id FROM salary_arrear WHERE del=1 AND id="'.$edit_row_id.'"'))==1;
+  if($arrear_error)
+  $report='<div class="alert alert-block alert-danger fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button><strong>Wrong!</strong> '.$arrear_error.'</div>';
+  else if(!$arrear_exists)
+  $report='<div class="alert alert-block alert-danger fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button><strong>Wrong!</strong> This arrear no longer exists.</div>';
+  else
   $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_query);
 
   if($result)
@@ -165,6 +177,7 @@ if($_SERVER['REQUEST_METHOD']=='POST')
   }
   else
   {
+  if(!$arrear_error && $arrear_exists)
   $report='<div class="alert alert-danger fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button><strong>Oops!</strong> Please try again...</div>';
   ////////////Update Log///////////////
   $log_object=array($url_ref,'Update','Unsuccessful',$edit_row_id,$a_user_dt,$a_user_ip,$a_user_os,$a_username);
