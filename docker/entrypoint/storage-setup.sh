@@ -11,7 +11,22 @@ set -eu
 STORAGE_ROOT="/var/www/html/storage"
 FILES_ROOT="/var/www/html/files"
 
-mkdir -p "$STORAGE_ROOT/employee_photos" "$STORAGE_ROOT/statements" "$STORAGE_ROOT/staff_documents" "$STORAGE_ROOT/sessions"
+IMG_ROOT="/var/www/html/img"
+SEED_GLOBAL_IMAGES="/usr/local/share/cis-seed/global_images"
+mkdir -p "$STORAGE_ROOT/employee_photos" "$STORAGE_ROOT/statements" "$STORAGE_ROOT/staff_documents" "$STORAGE_ROOT/sessions" "$STORAGE_ROOT/global_images"
+
+# Seed the shared global_images directory with the committed default images (payroll covers, logos). A file is copied
+# only if nothing with that name exists yet, so an existing volume (and any image uploaded since) is never overwritten
+# or deleted; replicas starting at the same time are safe because every step is "copy if missing".
+if [ -d "$SEED_GLOBAL_IMAGES" ]; then
+    for seed_file in "$SEED_GLOBAL_IMAGES"/*; do
+        [ -f "$seed_file" ] || continue
+        dest_file="$STORAGE_ROOT/global_images/$(basename "$seed_file")"
+        if [ ! -e "$dest_file" ] && [ ! -L "$dest_file" ]; then
+            cp -p "$seed_file" "$dest_file" && chown www-data:www-data "$dest_file" || true
+        fi
+    done
+fi
 
 # This script runs as root (before Apache/PHP drop to www-data), so a plain
 # mkdir -p leaves these root-owned. On a real bind mount that is normally
@@ -26,7 +41,7 @@ mkdir -p "$STORAGE_ROOT/employee_photos" "$STORAGE_ROOT/statements" "$STORAGE_RO
 # top directory is not yet www-data:www-data (fresh volume, restored data); set CIS_STORAGE_FORCE_CHOWN=1
 # to force a full pass.
 chown www-data:www-data "$STORAGE_ROOT"
-for sub in employee_photos statements staff_documents sessions; do
+for sub in employee_photos statements staff_documents sessions global_images; do
     if [ "${CIS_STORAGE_FORCE_CHOWN:-0}" = "1" ] || [ "$(stat -c '%U:%G' "$STORAGE_ROOT/$sub")" != "www-data:www-data" ]; then
         chown -R www-data:www-data "$STORAGE_ROOT/$sub"
     fi
@@ -87,5 +102,12 @@ ensure_storage_symlink "$FILES_ROOT/staff_documents" "$STORAGE_ROOT/staff_docume
 # check only ever looks at the literal "staff_idcard" path, so the renamed
 # backup directory is invisible to it and is never matched or modified here.
 ensure_storage_symlink "$FILES_ROOT/staff_idcard" "$STORAGE_ROOT/employee_photos" "staff_idcard"
+
+# --- img/global_images -> storage/global_images -------------------------------
+# Uploaded payroll cover images / logos must live on the shared volume so every replica serves them. The URL
+# (/img/global_images/<file>) and every page's relative path stay the same. The image has no img/global_images
+# directory (Dockerfile moved it to the seed), so this normally just creates the symlink; a non-empty real directory
+# is refused, never deleted.
+ensure_storage_symlink "$IMG_ROOT/global_images" "$STORAGE_ROOT/global_images" "global_images"
 
 echo "[storage-setup] Done."

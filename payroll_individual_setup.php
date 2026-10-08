@@ -8,6 +8,43 @@ include('widget.php');
 require_once(dirname(__FILE__) . '/page_gate.php');
 cis_admin_page_gate(basename(__FILE__)); // deny before any POST/write below runs
 
+/*
+ * Saves the image uploaded in $_FILES['banner_image'][$i] and returns the stored file name, or '' with $error set.
+ * Nothing is trusted from the client: the extension must be jpg/jpeg/png/gif AND getimagesize() must confirm a real
+ * JPEG/PNG/GIF; the stored name is generated here (label + timestamp + random) with an extension taken from the detected
+ * image type, so no uploaded name or script file ever reaches the web directory.
+ */
+if(!function_exists('payroll_cover_save_upload'))
+{
+function payroll_cover_save_upload($i, $label, &$error)
+{
+  $error='';
+  $f=$_FILES['banner_image'];
+  if($f['error'][$i]!==UPLOAD_ERR_OK)
+  { $error='the upload failed (error code '.(int)$f['error'][$i].').'; return ''; }
+  if($f['size'][$i]>10*1024*1024)
+  { $error='the file is larger than 10 MB.'; return ''; }
+  $original_ext=strtolower((string)pathinfo((string)$f['name'][$i], PATHINFO_EXTENSION));
+  if(!in_array($original_ext,array('jpg','jpeg','png','gif'),true))
+  { $error='only jpg, jpeg, png or gif files are allowed.'; return ''; }
+  if(!is_uploaded_file($f['tmp_name'][$i]))
+  { $error='the file was not uploaded correctly.'; return ''; }
+  $image_info=@getimagesize($f['tmp_name'][$i]);
+  $types=array(IMAGETYPE_JPEG=>'jpg', IMAGETYPE_PNG=>'png', IMAGETYPE_GIF=>'gif');
+  if($image_info===false || !isset($types[$image_info[2]]))
+  { $error='the file is not a valid JPEG, PNG or GIF image.'; return ''; }
+  $slug=trim(preg_replace('/[^a-z0-9]+/','_',strtolower((string)$label)),'_');
+  if($slug==='') $slug='image';
+  $dir='img/global_images/';
+  if(!is_dir($dir) || !is_writable($dir))
+  { $error='the image folder is not writable.'; return ''; }
+  $new_file_name='payroll_'.$slug.'_cover_'.date('YmdHis').'_'.bin2hex(random_bytes(4)).'.'.$types[$image_info[2]];
+  if(!move_uploaded_file($f['tmp_name'][$i], $dir.$new_file_name))
+  { $error='the file could not be saved.'; return ''; }
+  return $new_file_name;
+}
+}
+
 if($_SERVER['REQUEST_METHOD']=='POST')
 {
 /*** F5 ****/
@@ -20,56 +57,44 @@ if($_SERVER['REQUEST_METHOD']=='POST')
   {
 
        $id=$_POST['id'];
-       $r_hd_banner_image=$_POST['hd_banner_image'];
+       $upload_errors=array();
+       // Upload field: banner_image[] (one file input per payroll_cover_page row; the row's banner_name - Front/Back - identifies it).
+       // A row is only updated after its new image was validated and saved, so a bad/failed upload never blanks the stored image.
        for($i=0;$i<sizeof($id);$i++)
        {
-      $attach_file_1='';
-       $attach_condition = $_FILES['banner_image']['name'][$i];
-      /*********************Upload Condition One*********************/
-      if($attach_condition !="")
-      {
-      $path_info = pathinfo($_FILES['i_logo']['name'][$i]);
-      if (!in_array(strtolower($path_info['extension']),array('jpeg','gif','jpg','png')))//array('jpeg','gif','jpg')
-      {
-      $fileName = $_FILES['banner_image']['name'][$i];
-      // if(!get_magic_quotes_gpc())
-      // {
-      $fileName = addslashes($fileName);
-      //}
-      //generate random number
-      $random_digit=rand(0000,9999);
-      $new_file_name=$random_digit.$fileName;
-      $path= "img/global_images/".$new_file_name;
-      // ***********************************
-      if(copy($_FILES['banner_image']['tmp_name'][$i], $path))
-      { $attach_file_1 =str_replace(" ","%20",$new_file_name); }
-      }
-      }
-      else // attachment condition
-      {
-      $attach_file_1 =$r_hd_banner_image[$i];
-      }
+      $row_id=(int)$id[$i];
+      if(!$row_id || !isset($_FILES['banner_image']['name'][$i]) || $_FILES['banner_image']['name'][$i]==='' || $_FILES['banner_image']['error'][$i]===UPLOAD_ERR_NO_FILE)
+      { continue; } // no new image chosen for this row: leave it unchanged
+      $row_cover=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], 'SELECT banner_name FROM payroll_cover_page WHERE del=1 AND id="'.$row_id.'"'));
+      if(!$row_cover)
+      { $upload_errors[]='Cover image row '.$row_id.' was not found.'; continue; }
+      $cover_label=stripslashes($row_cover['banner_name']);
+      $attach_file_1=payroll_cover_save_upload($i,$cover_label,$upload_error);
+      if($attach_file_1==='')
+      { $upload_errors[]=$cover_label.': '.$upload_error; continue; }
 
-       if($id[$i])
-       {
             $sql_query='UPDATE payroll_cover_page SET
-            banner_image= "'.$attach_file_1.'",
+            banner_image= "'.mysqli_real_escape_string($GLOBALS["__CIS_MYSQLI"], $attach_file_1).'",
             updated_by= "'.$a_username.'",
             updated_ip= "'.$a_user_ip.'",
             updated_dt = "'.$a_user_dt.'"
-            where id ="'.$id[$i].'"';
-            $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_query);
+            where id ="'.$row_id.'"';
+            if(!mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_query))
+            { $upload_errors[]=$cover_label.': the image could not be saved.'; }
        }
 
-
-       }
-
-       if($result)
+       if(sizeof($upload_errors)==0)
        {
 
         $log_object=array($url_ref,'Update','Successful','',$a_user_dt,$a_user_ip,$a_user_os,$a_username);
         insert_log($log_object);
           $report='<div class="alert alert-success fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button><strong>Success!</strong> Your details are updated...</div>';
+       }
+       else
+       {
+        $log_object=array($url_ref,'Update','Unsuccessful',implode(' | ',$upload_errors),$a_user_dt,$a_user_ip,$a_user_os,$a_username);
+        insert_log($log_object);
+          $report='<div class="alert alert-block alert-danger fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button><strong>Wrong!</strong> '.htmlspecialchars(implode(' ',$upload_errors),ENT_QUOTES).' The existing image was not changed.</div>';
        }
 
 

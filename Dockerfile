@@ -78,6 +78,13 @@ WORKDIR /var/www/html
 # step here - composer.json/composer.lock are not modified by this phase).
 COPY --chown=www-data:www-data . /var/www/html
 
+# img/global_images holds the committed default images (payroll front/back covers, logos) AND receives runtime uploads
+# (payroll cover images, institution logos). A pod-local directory loses uploads on restart and is invisible to the other
+# replicas, so it is replaced at container start by a symlink into the shared storage volume (storage-setup.sh). The
+# committed defaults are kept here as a seed and copied into the volume only where missing - never overwritten.
+RUN mkdir -p /usr/local/share/cis-seed \
+    && mv /var/www/html/img/global_images /usr/local/share/cis-seed/global_images
+
 # config/.htaccess denies HTTP access to config/ (Phase 2B); PHP include/require
 # still works because that is filesystem access, not an HTTP request.
 
