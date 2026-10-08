@@ -6,6 +6,7 @@ exit;
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/payroll_statutory_lib.php');
 require_once(dirname(__FILE__) . '/payroll_period_lib.php');   // resignation eligibility by payroll period
 
 if($_SERVER['REQUEST_METHOD']=='POST'){
@@ -284,6 +285,7 @@ $row_per_page=27;
            $ptarray[$id_1]['pf_percentage']=$rows_cat['pf_percentage'];
            $ptarray[$id_1]['salary_limit']=$rows_cat['salary_limit'];
            $ptarray[$id_1]['pf_amount']=$rows_cat['pf_amount'];
+           $ptarray[$id_1]['statutory_basis']=cis_statutory_basis($rows_cat['statutory_basis'] ?? 'GROSS');   // Payroll Setup: Statutory Calculation Basis
            $ptarray[$id_1]['esi_calculation']=$rows_cat['esi_calculation'];
            $ptarray[$id_1]['esi_limit']=$rows_cat['esi_limit'];
            $ptarray[$id_1]['esi_amount']=$rows_cat['esi_amount'];
@@ -643,6 +645,7 @@ $g_c_allowance=floatval($sql_sal[6]);
          $src_esi_percentage=$ptarray[$acat]['esi_amount'];
          $src_payroll_start=$ptarray[$acat]['payroll_start'];
          $src_payroll_day_type=$ptarray[$acat]['day_type'];
+         $src_statutory_basis=cis_statutory_basis($ptarray[$acat]['statutory_basis'] ?? 'GROSS');
 
 
          $g_total_amount=0;
@@ -820,23 +823,26 @@ if($f_lop === null || $f_lop === '') {
          $total_salary_sum1+=$salary_arrear;
          
          $pf_calc=$esi_calc=0;
+         // Statutory Calculation Basis (Payroll Setup): the figure the PF/ESI limits and percentages use. GROSS = the earned salary above (unchanged),
+         // BASIC_DA = its Basic Pay + DA share. Gross wages, LOP, arrears and every other amount are not affected.
+         $statutory_base=cis_statutory_earned_base(array('basic_pay'=>$g_basic_pay,'d_allowance'=>$g_d_allowance,'total_amount'=>$g_total_amount), $src_statutory_basis, $total_salary_sum1);
          /////////PF Calculation/////////
          if($src_pf_calculation==1 && $g_pf_calculation==1)
          {
              $pf_calc=1; 
-             if($total_salary_sum1>=$src_salary_limit)
+             if($statutory_base>=$src_salary_limit)
              $pf_amount=$src_pf_amount;
              else
-             $pf_amount=round((($total_salary_sum1/100)*$src_pf_percentage),0);
+             $pf_amount=round((($statutory_base/100)*$src_pf_percentage),0);
          }
          /////////ESI Calculation/////////
          if($src_esi_calculation==1 && $g_esi_calculation==1)
          {
            
-             if($total_salary_sum1<=$src_esi_limit){
+             if($statutory_base<=$src_esi_limit){
                  $esi_calc=1;
-                 if($total_salary_sum1>$f_esi_min)
-                 $esi_amount=round((($total_salary_sum1/100)*$src_esi_percentage),0);
+                 if($statutory_base>$f_esi_min)
+                 $esi_amount=round((($statutory_base/100)*$src_esi_percentage),0);
              }
              else
                  $esi_calc=2;
@@ -1147,6 +1153,13 @@ if($f_lop === null || $f_lop === '') {
                updated_ip='".$a_user_ip."',
                updated_by='".$a_username."'
                WHERE id='".$pcal_id."'");
+          }
+          // Remember which figure the PF/ESI of this month were calculated on, so the EPF reports of this (closed) month stay the same if the setting changes later.
+          if(cis_statutory_columns_exist()['payroll'])
+          {
+               $sb_row_id=($pcal_id!='') ? $pcal_id : mysqli_insert_id($GLOBALS["__CIS_MYSQLI"]);
+               if((int)$sb_row_id>0)
+               mysqli_query($GLOBALS["__CIS_MYSQLI"], "UPDATE staff_payroll_tb SET statutory_base='".round((float)$statutory_base,2)."' WHERE id='".(int)$sb_row_id."'");
           }
          $bgcolor='';
          $bgcolor1='bgcolor="#F4F4F4"';

@@ -6,6 +6,7 @@ exit;
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/payroll_statutory_lib.php');
 require_once(dirname(__FILE__) . '/page_gate.php');
 cis_admin_page_gate(basename(__FILE__)); // deny before any POST/write below runs
 
@@ -240,6 +241,11 @@ if($_SERVER['REQUEST_METHOD']=='POST')
          
 
     }
+    // Statutory Calculation Basis (BASIC_DA | GROSS). Saved on its own so this page still works before database_updates/004 has been applied.
+    if($result && isset($_POST['statutory_basis']) && is_numeric($payroll_type_ref) && cis_statutory_columns_exist()['policy'])
+    {
+    mysqli_query($GLOBALS["__CIS_MYSQLI"], 'UPDATE basic_setup_payroll_tb SET statutory_basis="'.cis_statutory_basis($_POST['statutory_basis']).'" WHERE id="'.(int)$payroll_type_ref.'"');
+    }
     if($result)
     {
     ////////////Update Log///////////////
@@ -338,6 +344,7 @@ insert_log($log_object);
           			$ptStr['pf_percentage']=$rows_cat['pf_percentage'];
           			$ptStr['salary_limit']=$rows_cat['salary_limit'];
           			$ptStr['pf_amount']=$rows_cat['pf_amount'];
+			$ptStr['statutory_basis']=cis_statutory_basis($rows_cat['statutory_basis'] ?? 'GROSS');
           			$ptStr['live_attendance']=$rows_cat['live_attendance'];
           			$ptStr['live_att_photo']=$rows_cat['live_att_photo'];
           			$ptStr['staff_id']=$rows_cat['staff_id'];
@@ -587,6 +594,13 @@ insert_log($log_object);
 <h3>Tax Calculations</h3>
      <div class="form-group "> <label for="tds_limit" class="control-label col-sm-2">Minimum Salary for Tax Deducted at Source (TDS)</label> <div class="col-sm-2">
           <input name="tds_limit" type="text" class="form-control" onkeyup="validateamount(this)" id="tds_limit" size="5" value="<?PHP echo stripslashes($ptStr['tds_limit']??'') ?>" />
+     </div></div>
+<h3>Statutory Calculation Basis</h3>
+     <div class="form-group "> <label class="control-label col-sm-2">Statutory Calculation Basis </label> <div class="col-sm-6">
+      <label> <input name="statutory_basis" type="radio" value="BASIC_DA" <?PHP if(($ptStr['statutory_basis']??'GROSS')=='BASIC_DA') echo 'checked'  ?> /> Basic + DA </label> &nbsp;&nbsp;&nbsp;
+      <label> <input name="statutory_basis" type="radio" value="GROSS" <?PHP if(($ptStr['statutory_basis']??'GROSS')!='BASIC_DA') echo 'checked'  ?> /> Gross Salary </label>
+      <p class="help-block">Select whether statutory/slab-based salary limits should be calculated using Basic + DA or Gross Salary.</p>
+      <?PHP if(!cis_statutory_columns_exist()['policy']) echo '<p class="text-danger">Database update 004_statutory_calculation_basis.sql has not been applied yet - this setting cannot be saved until it is.</p>'; ?>
      </div></div>
 <h3>Employees' Provident Fund (EPF) Calculations</h3>
      <div class="form-group "> <label for="paryroll_calculation" class="control-label col-sm-2">EPF Contribution </label> <div class="col-sm-2"><input name="paryroll_calculation" type="checkbox" value="1" <?PHP if($ptStr['pf_calculation']==1) echo 'checked'  ?> /> Yes</div></div>

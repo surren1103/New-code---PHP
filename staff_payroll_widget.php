@@ -1,5 +1,6 @@
 <?PHP 
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
+require_once(dirname(__FILE__) . '/payroll_statutory_lib.php');
 //$row_per_page=30;
 function getBankPayment($s_input)
 {
@@ -936,7 +937,7 @@ function getPFPayment($s_input)
 //AND B.pf_amount>0
 
     require_once(dirname(__FILE__) . '/payroll_period_lib.php');   // resignation eligibility by payroll period
-    $sql="SELECT DISTINCT(A.id), A.staff_id, A.staff_title, A.staff_name, A.staff_initial, A.att_category, A.pf_uan, A.joined_date,  B.designation, B.gross_pay,  B.pf_amount, A.pf_ac_no FROM 
+    $sql="SELECT DISTINCT(A.id), A.staff_id, A.staff_title, A.staff_name, A.staff_initial, A.att_category, A.pf_uan, A.joined_date,  B.designation, B.gross_pay,  B.pf_amount, A.pf_ac_no".cis_statutory_base_select('B')." FROM
     staff_profile_tb AS A INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND ".cis_resign_eligible_sql($payroll_month_ref)['eligible']." AND B.del=1  $search_category_ref $fstr  AND B.payroll_month='$payroll_month_ref' AND B.pf_amount>0  ORDER BY SUBSTRING(A.pf_ac_no FROM 5) ASC,  A.pf_ac_no ASC,  A.pf_uan  ASC  ";
 
 
@@ -960,6 +961,7 @@ function getPFPayment($s_input)
         $g_net_pay=$rows[9]+0;
         $g_pf_amount=$rows[10]+0;
         $g_pf_ac_no=$rows[11];
+        $g_net_pay=cis_statutory_report_wages($rows[12] ?? '', $g_net_pay);   // EPF wages: the figure PF was calculated on (Payroll Setup: Statutory Calculation Basis); gross pay for older rows
 
         if($g_staff_doj && $g_staff_doj!='0000-00-00')
         $g_staff_doj=date('d-m-Y',strtotime($g_staff_doj));
