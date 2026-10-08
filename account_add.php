@@ -71,7 +71,7 @@ $insert_data = array(
     'acc_gender' => '',
     'access_type' => 'Limit',
     'created_dt' => $a_user_dt,
-    'created_ip' => $a_user_ip,
+    'created_ip' => (string)$a_user_ip,   // $a_user_ip is not set on most requests (see widget.php); created_ip is NOT NULL, so send '' (kept as '' by preserve_empty), never NULL
     'created_by' => $a_username
 );
 $result = safe_insert('web_account_setup', $insert_data, true);
@@ -82,7 +82,7 @@ $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
 $row=mysqli_fetch_array($result);
 $member_id=$row[0];
 
-mysqli_query($GLOBALS["__CIS_MYSQLI"], "INSERT INTO access_tb(user_id, random_id, random_id_1, random_id_2, random_id_3, random_id_4, date_base, day_base, allow_day, allow_from_time, allow_to_time, created_dt, created_ip, created_by, updated_ip, updated_by) VALUES ('$member_id', NULL, '', '', '', '', 0, 1, '1,2,3,4,5,6,7', '00:00:00', '23:59:00', '$a_user_dt', '$a_user_ip', '$a_username', '$a_user_ip', '$a_username')");
+mysqli_query($GLOBALS["__CIS_MYSQLI"], "INSERT INTO access_tb(user_id, random_id, random_id_1, random_id_2, random_id_3, random_id_4, date_base, day_base, allow_day, allow_from_time, allow_to_time, created_dt, created_ip, created_by, updated_ip, updated_by) VALUES ('$member_id', '', '', '', '', '', 0, 1, '1,2,3,4,5,6,7', '00:00:00', '23:59:00', '$a_user_dt', '$a_user_ip', '$a_username', '$a_user_ip', '$a_username')");
 
 $report='<div class="alert alert-success fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button><strong>Success!</strong> Your details are updated...</div>';
 ///////////////Update Log////////////////
