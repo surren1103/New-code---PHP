@@ -35,6 +35,9 @@ pipeline {
   options {
     timestamps()
     buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '10'))
+    // Builds share one Docker daemon and the mutable tags (latest, <VERSION>); the cleanup of one build must never run
+    // while another build is between "Docker Build" and "Push to GHCR".
+    disableConcurrentBuilds()
   }
 
   // githubPush() requires GitHub to deliver a webhook to this Jenkins
@@ -211,6 +214,16 @@ pipeline {
               sh "docker tag ${env.IMAGE}:${env.PRIMARY_TAG} ${env.IMAGE}:${tag}"
             }
           }
+
+          // Record the immutable ID of the image THIS run built. Every later stage verifies that this exact image is
+          // still present (and that all tags still point to it) before relying on it.
+          sh 'mkdir -p reports'
+          def builtImageId = sh(returnStdout: true,
+            script: "docker image inspect -f '{{.Id}}' '${env.IMAGE}:${env.PRIMARY_TAG}'").trim()
+          writeFile file: 'reports/build-image-id.txt', text: builtImageId + '\n'
+          env.BUILD_IMAGE_ID = builtImageId
+          echo "Built image ID:\n${builtImageId}"
+          verifyBuildImage('Docker Build')
         }
       }
     }
@@ -294,6 +307,7 @@ pipeline {
             error "Regression suite found ${newFailures.size()} NEW, unexpected failure(s) beyond the known baseline (route-/widget/, 1-login, 2-db-connectivity): ${newFailures}. Investigate before proceeding."
           }
           echo "Regression suite: only known baseline failures present (route-/widget/ app defect; 1-login/2-db-connectivity expected until a CI test database is wired up). No new regressions."
+          verifyBuildImage('Regression Suite')
         }
       }
     }
@@ -303,60 +317,44 @@ pipeline {
       steps {
         script {
           sh 'mkdir -p reports'
-          def imageExists = sh(returnStatus: true,
-            script: "docker image inspect ${env.IMAGE}:${env.PRIMARY_TAG} >/dev/null 2>&1") == 0
-          if (!imageExists) {
-            error "Image ${env.IMAGE}:${env.PRIMARY_TAG} not found. Cannot scan."
-          }
+          // Fails with a clear message if the Docker daemon is down or the image built by this run is gone.
+          verifyBuildImage('Trivy Image Scan (before scan)')
           def trivyExists = sh(returnStatus: true, script: 'command -v trivy >/dev/null 2>&1') == 0
           def hasIgnoreFile = fileExists('.trivyignore')
-          def ignoreFlag = hasIgnoreFile ? '--ignorefile .trivyignore' : ''
+          def ignoreFlag = (trivyExists && hasIgnoreFile) ? '--ignorefile .trivyignore' : ''
+          def target = "${env.IMAGE}:${env.PRIMARY_TAG}"
+          def trivyCmd = trivyExists ? 'trivy' :
+            "docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v ${env.WORKSPACE}:/workspace aquasec/trivy:latest"
+          def jsonOut = trivyExists ? 'reports/trivy-image.json' : '/workspace/reports/trivy-image.json'
 
-          if (trivyExists) {
-            sh """
-              trivy image --no-progress --skip-version-check \
-                --severity ${env.TRIVY_SEVERITY_REPORT} --exit-code 0 \
-                --format table ${ignoreFlag} \
-                ${env.IMAGE}:${env.PRIMARY_TAG} \
-                > reports/trivy-image-summary.txt 2>&1 || true
-              trivy image --no-progress --skip-version-check \
-                --severity ${env.TRIVY_SEVERITY_FAIL} --exit-code 0 \
-                --format json -o reports/trivy-image.json ${ignoreFlag} \
-                ${env.IMAGE}:${env.PRIMARY_TAG} \
-                > reports/trivy-console.txt 2>&1 || true
-            """
-          } else {
-            sh """
-              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v \${WORKSPACE}:/workspace \
-                aquasec/trivy:latest image --no-progress --skip-version-check \
-                --severity ${env.TRIVY_SEVERITY_REPORT} --exit-code 0 --format table \
-                ${env.IMAGE}:${env.PRIMARY_TAG} \
-                > \${WORKSPACE}/reports/trivy-image-summary.txt 2>&1 || true
-              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v \${WORKSPACE}:/workspace \
-                aquasec/trivy:latest image --no-progress --skip-version-check \
-                --severity ${env.TRIVY_SEVERITY_FAIL} --exit-code 0 --format json \
-                -o /workspace/reports/trivy-image.json \
-                ${env.IMAGE}:${env.PRIMARY_TAG} \
-                > \${WORKSPACE}/reports/trivy-console.txt 2>&1 || true
-            """
-          }
+          sh 'rm -f reports/trivy-image.json reports/trivy-image-summary.txt reports/trivy-console.txt'
+          // A scanner failure (e.g. "unexpected EOF" while reading a layer) must never look like "no CRITICAL findings":
+          // each scan is retried once, and if it still fails the stage fails before anything is pushed.
+          def summaryOk = runTrivyWithRetry('summary table',
+            "${trivyCmd} image --no-progress --skip-version-check --severity ${env.TRIVY_SEVERITY_REPORT} --exit-code 0 --format table ${ignoreFlag} ${target}",
+            'reports/trivy-image-summary.txt')
+          def jsonOk = runTrivyWithRetry('CRITICAL json',
+            "${trivyCmd} image --no-progress --skip-version-check --severity ${env.TRIVY_SEVERITY_FAIL} --exit-code 0 --format json -o ${jsonOut} ${ignoreFlag} ${target}",
+            'reports/trivy-console.txt')
 
           archiveArtifacts artifacts: 'reports/*', allowEmptyArchive: true
-          if (fileExists('reports/trivy-image-summary.txt')) {
-            echo "=== Trivy Vulnerability Summary (${env.TRIVY_SEVERITY_REPORT}) ==="
-            sh 'cat reports/trivy-image-summary.txt || true'
+          if (!summaryOk || !jsonOk) {
+            error "Trivy image scan FAILED twice (summary ok: ${summaryOk}, json ok: ${jsonOk}). Vulnerability results are unavailable/untrusted - this is NOT 'no CRITICAL vulnerabilities'. Stopping before the GHCR push. See reports/trivy-console.txt, reports/trivy-image-summary.txt and the per-attempt logs."
           }
 
-          def criticalCount = 0
-          if (fileExists('reports/trivy-image.json')) {
-            def s = sh(returnStdout: true,
-              script: "grep -o '\"Severity\":\"CRITICAL\"' reports/trivy-image.json 2>/dev/null | wc -l || echo 0").trim()
-            criticalCount = s.isInteger() ? s.toInteger() : 0
-          }
+          echo "=== Trivy Vulnerability Summary (${env.TRIVY_SEVERITY_REPORT}) ==="
+          sh 'cat reports/trivy-image-summary.txt || true'
+
+          // Trivy's JSON is pretty-printed ("Severity": "CRITICAL"), so allow optional whitespace after the colon.
+          def s = sh(returnStdout: true,
+            script: "grep -Eo '\"Severity\": *\"CRITICAL\"' reports/trivy-image.json 2>/dev/null | wc -l").trim()
+          def criticalCount = s.isInteger() ? s.toInteger() : 0
+
+          verifyBuildImage('Trivy Image Scan (after scan)')
           if (criticalCount > 0) {
             error "Trivy found ${criticalCount} CRITICAL vulnerabilities in ${env.IMAGE}:${env.PRIMARY_TAG}. Check reports/trivy-image.json"
           } else {
-            echo "Trivy Scan Passed: no CRITICAL vulnerabilities. HIGH findings (if any) are reported in reports/trivy-image-summary.txt, not blocking."
+            echo "Trivy Scan Passed: the scan completed and found no CRITICAL vulnerabilities. HIGH findings (if any) are reported in reports/trivy-image-summary.txt, not blocking."
           }
         }
       }
@@ -369,6 +367,11 @@ pipeline {
           if (env.GH_NAMESPACE.startsWith('TODO') || env.GIT_CRED_ID.startsWith('TODO')) {
             error "GH_NAMESPACE / GIT_CRED_ID are still TODO placeholders. Set them before this stage can run. Not pushing."
           }
+          // Before anything is pushed: the daemon must be reachable and the image this run built must still exist.
+          verifyBuildImage('Push to GHCR')
+          echo '=== Relevant HRMS images ==='
+          sh "docker images --no-trunc | grep '${env.IMAGE}' || true"
+          def expectedImageId = readFile('reports/build-image-id.txt').trim()
           withCredentials([usernamePassword(
             credentialsId: env.GIT_CRED_ID,
             usernameVariable: 'GH_USER',
@@ -401,8 +404,16 @@ pipeline {
               def logFile = "reports/push-${tag}.log"
               sh "rm -f '${logFile}'"
 
-              if (sh(returnStatus: true, script: "docker image inspect '${ref}' >/dev/null 2>&1") != 0) {
-                echo "FAILED: local image ${ref} does not exist - not pushing"
+              // Never push a tag that does not point to the image this run built. The reason is reported as it is:
+              // a daemon/API problem is not "image does not exist".
+              def pushProblem = ''
+              if (sh(returnStatus: true, script: 'docker info >/dev/null 2>&1') != 0) {
+                pushProblem = 'ERROR: Docker daemon is unavailable'
+              } else {
+                pushProblem = tagProblem(ref, expectedImageId)
+              }
+              if (pushProblem) {
+                echo "FAILED: not pushing ${ref} - ${pushProblem}"
                 failedTags.add(ref)
                 continue
               }
@@ -470,4 +481,110 @@ pipeline {
 
   // Pipeline intentionally stops here. GitOps/Argo CD/K3s deployment stages
   // are NOT part of this Jenkinsfile - they are a later phase, per Phase 7A.
+}
+
+
+/* ---------- Docker image lifecycle helpers ---------- */
+
+// Classifies the error text of a failed `docker image inspect`, so a daemon/API problem is never reported as "image does not exist".
+def dockerInspectProblem(String err) {
+  def e = (err ?: '').trim()
+  def lower = e.toLowerCase()
+  if (lower.contains('no such image') || lower.contains('no such object')) {
+    return "image does not exist locally (${e})"
+  }
+  if (lower.contains('cannot connect to the docker daemon') || lower.contains('error during connect') ||
+      lower.contains('connection refused') || lower.contains('is the docker daemon running') || lower.contains('daemon is not running')) {
+    return "Docker daemon is unreachable (${e})"
+  }
+  return "Docker returned an error (${e ?: 'no error text'})"
+}
+
+def dockerDiagnostics() {
+  echo '=== Docker daemon status ==='
+  sh 'docker info || true'
+  echo '=== Relevant HRMS images ==='
+  sh "docker images --no-trunc | grep '${env.IMAGE}' || true"
+  echo '=== Expected build image ID ==='
+  sh 'cat reports/build-image-id.txt || true'
+  echo '=== Build image inspection ==='
+  sh "docker image inspect '${env.IMAGE}:${env.PRIMARY_TAG}' || true"
+}
+
+// '' when `ref` exists and points to the recorded image, otherwise the reason.
+def tagProblem(String ref, String expectedId) {
+  def rc = sh(returnStatus: true,
+    script: "docker image inspect -f '{{.Id}}' '${ref}' > reports/tag-out.txt 2> reports/tag-err.txt")
+  if (rc != 0) {
+    return dockerInspectProblem(readFile('reports/tag-err.txt'))
+  }
+  def id = readFile('reports/tag-out.txt').trim()
+  return (id == expectedId) ? '' : "tag ${ref} points to a different image (${id}, expected ${expectedId})"
+}
+
+// Verifies, at a given point of the pipeline, that the Docker daemon works and the image built by THIS run (recorded in
+// reports/build-image-id.txt) still exists with all its tags. Missing tags are recreated from the recorded image ID only;
+// nothing is ever pulled from GHCR or taken from an older image. If the image ID itself is gone, the build fails.
+def verifyBuildImage(String where) {
+  sh 'mkdir -p reports'
+  echo "=== Image lifecycle check: ${where} ==="
+  if (sh(returnStatus: true, script: 'docker info > reports/docker-info.txt 2>&1') != 0) {
+    sh 'cat reports/docker-info.txt || true'
+    error "ERROR: Docker daemon is unavailable (${where}). This is a daemon/connection problem, not proof that the image is gone."
+  }
+  if (!fileExists('reports/build-image-id.txt')) {
+    error "Image lifecycle check (${where}): reports/build-image-id.txt is missing - the build image ID was not recorded."
+  }
+  def expectedId = readFile('reports/build-image-id.txt').trim()
+  def idRc = sh(returnStatus: true,
+    script: "docker image inspect -f '{{.Id}}' '${expectedId}' > reports/inspect-out.txt 2> reports/inspect-err.txt")
+  if (idRc != 0) {
+    def problem = dockerInspectProblem(readFile('reports/inspect-err.txt'))
+    dockerDiagnostics()
+    if (problem.startsWith('image does not exist')) {
+      error "The image built by this run (${expectedId}) no longer exists on this Docker daemon (${where}). It disappeared after the build; it is NOT replaced from GHCR or from an older image. Failing the build."
+    }
+    error "Docker problem while checking the build image (${where}): ${problem}"
+  }
+  for (t in env.TAGS.split(',')) {
+    def tag = t.trim()
+    if (!tag) { continue }
+    def ref = "${env.IMAGE}:${tag}"
+    def problem = tagProblem(ref, expectedId)
+    if (problem.startsWith('image does not exist')) {
+      echo "WARNING: tag ${ref} is missing but image ${expectedId} still exists - recreating the tag from the recorded image ID."
+      sh "docker tag '${expectedId}' '${ref}'"
+      problem = tagProblem(ref, expectedId)
+    }
+    if (problem) {
+      dockerDiagnostics()
+      error "Image lifecycle check failed (${where}): ${problem}"
+    }
+  }
+  echo "OK (${where}): image ${expectedId} present; tags ${env.TAGS} all point to it."
+}
+
+// Runs one Trivy command (output to logFile) with one retry. True only if Trivy itself succeeded (exit 0, and for the JSON scan
+// a non-empty report). A scanner failure is never treated as a clean scan.
+def runTrivyWithRetry(String name, String cmd, String logFile) {
+  for (int attempt = 1; attempt <= 2; attempt++) {
+    if (attempt > 1) {
+      echo "RETRYING Trivy (${name}) in 5 seconds after a scanner/daemon failure..."
+      sleep time: 5, unit: 'SECONDS'
+      verifyBuildImage("Trivy retry (${name})")
+    }
+    def rc = sh(returnStatus: true, script: "${cmd} > ${logFile} 2>&1")
+    def usable = (rc == 0)
+    if (usable && name.contains('json')) {
+      usable = sh(returnStatus: true, script: 'test -s reports/trivy-image.json') == 0
+    }
+    if (usable) {
+      if (attempt > 1) { echo "Trivy (${name}): the first attempt FAILED, the retry succeeded." }
+      return true
+    }
+    echo "WARNING: Trivy (${name}) attempt ${attempt}/2 failed (exit code ${rc}). Last output:"
+    sh "tail -n 30 '${logFile}' || true"
+    sh "cp '${logFile}' '${logFile}.attempt${attempt}.txt' || true"
+  }
+  return false
 }
