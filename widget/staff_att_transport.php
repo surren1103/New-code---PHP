@@ -7,6 +7,21 @@ ini_set('max_execution_time', 5 );
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
 
+/*
+ * Canonical staff list for staff_att_transport_tb.arrival_staff / departure_staff: split on commas, spaces, tabs and line breaks,
+ * trim, drop empty entries and duplicates (first occurrence kept) and join with exactly one comma ("100005,100006").
+ * Attendance matches a staff id inside this text with exact "id" / "id,%" / "%,id" / "%,id,%" patterns, so any stray space or
+ * line break in the saved text makes that staff member invisible to Attendance.
+ */
+if(!function_exists('cis_transport_normalize_staff_list'))
+{
+function cis_transport_normalize_staff_list($raw)
+{
+	$tokens=preg_split('/[\s,]+/', (string)$raw, -1, PREG_SPLIT_NO_EMPTY);
+	return implode(',', array_values(array_unique($tokens)));
+}
+}
+
 if($_SERVER['REQUEST_METHOD']=='POST')
 {
 $form_reset=$_POST['form_reset'];
@@ -29,33 +44,79 @@ $staff_tran_id=$_POST['staff_tran_id'];
 	if($attendance_date)
 	{
 	$attendance_date=date('Y-m-d',strtotime($attendance_date));
+	$db_link=$GLOBALS["__CIS_MYSQLI"];
+	if(!is_array($transport_number)) $transport_number=array();
+	$save_errors=array();
+	$dup_warnings=array();
+	$arrival_clean=array();
+	$departure_clean=array();
 	for($i=0;$i<sizeof($transport_number);$i++)
 	{
+	$arrival_clean[$i]=cis_transport_normalize_staff_list($arrival_staff[$i]);
+	$departure_clean[$i]=cis_transport_normalize_staff_list($departure_staff[$i]);
+	}
+
+	// Warn (do not change anything) when the same staff id is listed in more than one vehicle for this date: Attendance uses the
+	// first matching row, so the other vehicle's time would silently be ignored.
+	foreach(array('Arrival'=>$arrival_clean,'Departure'=>$departure_clean) as $leg=>$leg_lists)
+	{
+		$staff_vehicles=array();
+		for($i=0;$i<sizeof($transport_number);$i++)
+		{
+			foreach(explode(',',$leg_lists[$i]) as $dup_sid)
+			{
+				if($dup_sid==='') continue;
+				$staff_vehicles[$dup_sid][$transport_number[$i]]=1;
+			}
+		}
+		foreach($staff_vehicles as $dup_sid=>$dup_vehicles)
+		{
+			if(count($dup_vehicles)>1)
+			$dup_warnings[]='Staff '.$dup_sid.' is listed under '.$leg.' in more than one vehicle on '.date('d-m-Y',strtotime($attendance_date)).': '.implode(', ',array_keys($dup_vehicles)).'. Attendance uses only one of them.';
+		}
+	}
+
+	for($i=0;$i<sizeof($transport_number);$i++)
+	{
+	$e_tn=mysqli_real_escape_string($db_link,(string)$transport_number[$i]);
+	$e_at=mysqli_real_escape_string($db_link,(string)$arrival_time[$i]);
+	$e_ad=mysqli_real_escape_string($db_link,(string)$arrival_driver[$i]);
+	$e_as=mysqli_real_escape_string($db_link,$arrival_clean[$i]);
+	$e_dt=mysqli_real_escape_string($db_link,(string)$departure_time[$i]);
+	$e_dd=mysqli_real_escape_string($db_link,(string)$departure_driver[$i]);
+	$e_ds=mysqli_real_escape_string($db_link,$departure_clean[$i]);
 	if($staff_tran_id[$i]=='')
 	{
-	$sql_insert="INSERT INTO staff_att_transport_tb(attendance_date, transport_number,  arrival_time, arrival_driver,  arrival_staff, departure_time, departure_driver, departure_staff, created_dt, created_ip, created_by) VALUES ('$attendance_date', '$transport_number[$i]',    '$arrival_time[$i]', '$arrival_driver[$i]', '$arrival_staff[$i]', '$departure_time[$i]','$departure_driver[$i]','$departure_staff[$i]', '$a_user_dt', '$a_user_ip', '$a_username' )";
+	$sql_insert="INSERT INTO staff_att_transport_tb(attendance_date, transport_number,  arrival_time, arrival_driver,  arrival_staff, departure_time, departure_driver, departure_staff, created_dt, created_ip, created_by) VALUES ('$attendance_date', '$e_tn',    '$e_at', '$e_ad', '$e_as', '$e_dt','$e_dd','$e_ds', '$a_user_dt', '$a_user_ip', '$a_username' )";
 	}
 	else
 	{
 	$sql_insert="UPDATE staff_att_transport_tb SET
-	arrival_time='$arrival_time[$i]',
-	arrival_driver='$arrival_driver[$i]',
-	arrival_staff='$arrival_staff[$i]',
-	departure_time='$departure_time[$i]',
-	departure_driver='$departure_driver[$i]',
-	departure_staff='$departure_staff[$i]',
+	arrival_time='$e_at',
+	arrival_driver='$e_ad',
+	arrival_staff='$e_as',
+	departure_time='$e_dt',
+	departure_driver='$e_dd',
+	departure_staff='$e_ds',
 	del=1,
 	updated_dt='$a_user_dt',
 	updated_ip='$a_user_ip',
 	updated_by='$a_username'
 	WHERE
-	id='".$staff_tran_id[$i]."'";
+	id='".mysqli_real_escape_string($db_link,(string)$staff_tran_id[$i])."'";
 	}
-	$result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_insert);
-
-
+	// Every vehicle is tracked on its own: an earlier failure can no longer be hidden by a later successful save.
+	try
+	{
+		$row_saved=mysqli_query($db_link, $sql_insert);
+		if(!$row_saved) $save_errors[]=$transport_number[$i].': '.mysqli_error($db_link);
 	}
-	if($result)
+	catch(mysqli_sql_exception $save_exception)
+	{
+		$save_errors[]=$transport_number[$i].': '.$save_exception->getMessage();
+	}
+	}
+	if(sizeof($save_errors)==0)
 	{
   $report='<div class="alert alert-success fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button><strong>Success!</strong> Updated...</div>';
 	$log_object=array($url_ref,'Update','Successful',$update_log_details,$a_user_dt,$a_user_ip,$a_user_os,$a_username);
@@ -63,11 +124,13 @@ $staff_tran_id=$_POST['staff_tran_id'];
 	}
   else
   {
-  $report='<div class="alert alert-block alert-danger fade in" id="f_status"> <button data-dismiss="alert" class="close close-sm" type="button"> <i class="icon-remove"></i> </button> <strong>Wrong!</strong> Please try again...</div>';
+  $report='<div class="alert alert-block alert-danger fade in" id="f_status"> <button data-dismiss="alert" class="close close-sm" type="button"> <i class="icon-remove"></i> </button> <strong>Wrong!</strong> Not saved for: '.htmlspecialchars(implode(' | ',$save_errors),ENT_QUOTES).'. Please try again...</div>';
   ///////////////Update Log////////////////
-  $log_object=array($url_ref,'Update','Unsuccessful',$update_log_details,$a_user_dt,$a_user_ip,$a_user_os,$a_username);
+  $log_object=array($url_ref,'Update','Unsuccessful',addslashes(implode(' | ',$save_errors)),$a_user_dt,$a_user_ip,$a_user_os,$a_username);
   insert_log($log_object);
   }
+	if(sizeof($dup_warnings)>0)
+	$report.='<div class="alert alert-warning fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button><strong>Warning!</strong> '.htmlspecialchars(implode(' ',$dup_warnings),ENT_QUOTES).'</div>';
 
 	}
 }
