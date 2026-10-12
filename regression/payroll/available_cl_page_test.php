@@ -329,5 +329,135 @@ pg($tk + array('action' => 'clear', 'preview_token' => $cc['token']));
 t('clear still works after the reset feature: EL removed for both, CL and OD kept', cols($A)['comp_el'] === '' && cols($A)['comp_cl'] === '5' && cols($A)['comp_od'] === '5' && cols($B)['comp_el'] === '' && cols($B)['comp_cl'] === '4');
 reset_rows();
 
+/* ========== 8. Bulk fill of one opening column (staged by the browser, stored by Save) ========== */
+reset_rows();
+$catA = (int)one("SELECT job_category FROM staff_profile_tb WHERE id=$A");
+$ACTIVE = "del=1 AND (releaving_date > DATE(NOW()) OR releaving_date='0000-00-00')";
+$cand = array_map('intval', array_column(rowsOf("SELECT id FROM staff_profile_tb WHERE $ACTIVE AND job_category=$catA AND id NOT IN ($A,$B) ORDER BY staff_id ASC LIMIT 2"), 'id'));
+$X = $cand[0]; $Y = $cand[1];
+q("DELETE FROM staff_att_cl WHERE staff_id IN ($X,$Y)");
+$hist8 = history();
+$vals = function ($pk) { return one("SELECT CONCAT_WS('/',comp_cl,comp_el,comp_od) FROM staff_att_cl WHERE staff_id=$pk AND del=1 ORDER BY id LIMIT 1"); };
+$nrows8 = (int)one('SELECT COUNT(*) FROM staff_att_cl');
+$jsonOf = function ($col, $val, $scope, $items, $total = null) { return json_encode(array('col' => $col, 'val' => $val, 'scope' => $scope, 'total' => $total, 'items' => $items)); };
+$filt = array('f_cat' => array((string)$catA), 'f_fs' => array((string)$A, (string)$X, (string)$Y));
+
+/* the read-only scope endpoint: nothing is written */
+$j = js(pg(null, array('bulk_scope' => '1', 'type' => 'CL', 'scope' => 'filter', 'cat' => array((string)$catA), 'fs' => array((string)$A, (string)$X, (string)$Y))));
+t('bulk scope: the filter\'s employees with the current value of that ONE column, counts of records / no record', ($j['ok'] ?? false) && $j['count'] === 3 && $j['with_record'] === 1 && $j['without_record'] === 2 && count($j['items']) === 3 && in_array(array($A, '5'), $j['items'], true) && in_array(array($X, ''), $j['items'], true), $j);
+$j = js(pg(null, array('bulk_scope' => '1', 'type' => 'EL', 'scope' => 'filter', 'cat' => array((string)$catA), 'fs' => array((string)$A, (string)$X))));
+t('bulk scope: EL reads the EL column (8), not CL', ($j['ok'] ?? false) && in_array(array($A, '8'), $j['items'], true), $j);
+$j = js(pg(null, array('bulk_scope' => '1', 'type' => 'OD', 'scope' => 'system')));
+t('bulk scope: the entire system lists every active employee and says how many there are', ($j['ok'] ?? false) && $j['count'] === (int)one("SELECT COUNT(*) FROM staff_profile_tb WHERE $ACTIVE") && $j['total_active'] === $j['count'], array($j['count'] ?? null));
+foreach (array('no filter' => array('bulk_scope' => '1', 'type' => 'CL', 'scope' => 'filter'), 'bad filter' => array('bulk_scope' => '1', 'type' => 'CL', 'scope' => 'filter', 'cat' => array('x')), 'bad type' => array('bulk_scope' => '1', 'type' => 'XX', 'scope' => 'system'), 'no scope' => array('bulk_scope' => '1', 'type' => 'CL'), 'bad scope' => array('bulk_scope' => '1', 'type' => 'CL', 'scope' => 'everything')) as $label => $g) {
+    $j = js(pg(null, $g));
+    t("bulk scope: $label is refused (never returns everybody)", ($j['ok'] ?? true) === false && !isset($j['items']), $j);
+}
+$nobody8 = array('empusername_login' => 'nobody', 'empuserauth_login' => 'Staff', 'empuserid_login' => '999999', 'stclgusername_session_id' => 'clel');
+$un = pg(null, array('bulk_scope' => '1', 'type' => 'CL', 'scope' => 'system'), $nobody8);
+t('bulk scope: without the page right nothing is returned', strpos($un, '"items"') === false);
+t('bulk scope and the staff list wrote nothing', (int)one('SELECT COUNT(*) FROM staff_att_cl') === $nrows8 && $vals($A) === '5/8/5');
+
+/* Save with a staged filter-scope fill of CL: only comp_cl, only the 3 employees */
+$items = array(array($A, '5'), array($X, ''), array($Y, ''));
+$out = pg($tk + array('action' => 'save', 'return_page' => '1', 'bulk_json' => $jsonOf('comp_cl', '7', 'filter', $items)) + $filt);
+$out = pg();
+t('bulk save: CL becomes 7 for the 3 employees; the existing EL / OD stay as they were', $vals($A) === '7/8/5' && $vals($X) === '7//' && $vals($Y) === '7//', array($vals($A), $vals($X), $vals($Y)));
+t('bulk save: an employee outside the scope (B) is untouched', $vals($B) === '4/4/4');
+t('bulk save: records were created only for the two employees that had none (the explicit Save behaviour), no other rows', (int)one('SELECT COUNT(*) FROM staff_att_cl') === $nrows8 + 2);
+t('bulk save: the report says 3 stored, 2 new records', strpos($out, 'stored 3 employee(s)') !== false && strpos($out, '2 new record(s)') !== false && strpos($out, 'Success!') !== false, substr(strip_tags($out), 0, 300));
+$log = one("SELECT log_description FROM log_tb WHERE log_page LIKE 'staff_cl_el%' AND log_operation='Update' ORDER BY id DESC LIMIT 1");
+t('bulk save: the audit row names column, previous and new value of each employee', strpos($log, "$A:comp_cl:5->7(bulk)") !== false && strpos($log, "$X:comp_cl:new->7(bulk)") !== false, $log);
+t('bulk save: leave, post-leave, permission, payroll and transport data identical', history() === $hist8);
+t('bulk save: the page that follows Save tells the browser to forget the staged fill (and the flag is one-shot)', strpos($out, 'RESET_STAGED = true') !== false && strpos(pg(), 'RESET_STAGED = true') === false);
+
+/* EL and OD columns, blank value, no-record handling */
+$out = pg($tk + array('action' => 'save', 'return_page' => '1', 'bulk_json' => $jsonOf('comp_el', '9', 'filter', array(array($A, '8'), array($X, ''), array($Y, '')))) + $filt);
+t('bulk EL: only comp_el changes (CL stays 7, OD stays as it was)', $vals($A) === '7/9/5' && $vals($X) === '7/9/' && $vals($Y) === '7/9/', array($vals($A), $vals($X), $vals($Y)));
+pg($tk + array('action' => 'save', 'return_page' => '1', 'bulk_json' => $jsonOf('comp_od', '2', 'filter', array(array($A, '5'), array($X, ''), array($Y, '')))) + $filt);
+t('bulk OD: only comp_od changes', $vals($A) === '7/9/2' && $vals($X) === '7/9/2' && $vals($Y) === '7/9/2');
+pg($tk + array('action' => 'save', 'return_page' => '1', 'bulk_json' => $jsonOf('comp_cl', '', 'filter', array(array($A, '7'), array($X, '7')))) + $filt);
+t('bulk blank value: allowed - the CL override is removed for employees that have one, EL and OD stay', $vals($A) === '/9/2' && $vals($X) === '/9/2', array($vals($A), $vals($X)));
+q("DELETE FROM staff_att_cl WHERE staff_id=$Y");
+pg($tk + array('action' => 'save', 'return_page' => '1', 'bulk_json' => $jsonOf('comp_cl', '', 'filter', array(array($Y, '')))) + $filt);
+t('bulk blank value: an employee without a record is not given an empty record', (int)one("SELECT COUNT(*) FROM staff_att_cl WHERE staff_id=$Y") === 0);
+
+/* stale protection */
+q("UPDATE staff_att_cl SET comp_cl='5', comp_el='8', comp_od='5' WHERE staff_id=$A"); q("UPDATE staff_att_cl SET comp_cl='3' WHERE staff_id=$X");
+$out = pg($tk + array('action' => 'save', 'return_page' => '1', 'bulk_json' => $jsonOf('comp_cl', '6', 'filter', array(array($A, '5'), array($X, ''), array($Y, '')))) + $filt);
+$out = pg();
+t('stale: an employee whose value changed after the fill was prepared is skipped and reported; the others are filled', $vals($X) === '3/9/2' && $vals($A) === '6/8/5' && strpos($out, 'changed by someone else meanwhile') !== false && strpos($out, 'Saved with problems.') !== false, array($vals($A), $vals($X), $vals($Y)));
+q("DELETE FROM staff_att_cl WHERE staff_id=$Y");
+q("INSERT INTO staff_att_cl(staff_id, comp_cl, updated_dt) VALUES ($Y, '1', NOW())");
+$out = pg($tk + array('action' => 'save', 'return_page' => '1', 'bulk_json' => $jsonOf('comp_cl', '6', 'filter', array(array($Y, '')))) + $filt);
+t('stale: a record that appeared after the preview (expected none) is not overwritten', $vals($Y) === '1//', $vals($Y));
+q("DELETE FROM staff_att_cl WHERE staff_id=$Y");
+$out = pg($tk + array('action' => 'save', 'return_page' => '1', 'bulk_json' => $jsonOf('comp_cl', '6', 'filter', array(array($Y, '4')))) + $filt);
+t('stale: a record that disappeared after the preview is not re-created', (int)one("SELECT COUNT(*) FROM staff_att_cl WHERE staff_id=$Y") === 0);
+
+/* the saved page's own rows win; bulk skips them */
+reset_rows();
+q("DELETE FROM staff_att_cl WHERE staff_id IN ($X,$Y)");
+$rid = (int)one("SELECT id FROM staff_att_cl WHERE staff_id=$A");
+$out = pg($tk + array('action' => 'save', 'return_page' => '1', 's_id' => array((string)$A), 'r_id' => array((string)$rid), 'comp_cl' => array('11'), 'comp_el' => array('8'), 'comp_od' => array('5'), 'o_cl' => array('5'), 'o_el' => array('8'), 'o_od' => array('5'),
+    'bulk_json' => $jsonOf('comp_cl', '7', 'filter', array(array($A, '5'), array($X, ''))))  + $filt);
+t('page rows and bulk together: the value typed on the page wins for that employee, the bulk fill covers the others', $vals($A) === '11/8/5' && $vals($X) === '7//', array($vals($A), $vals($X)));
+
+/* invalid bulk requests: refused as a whole, page rows still saved, nothing else written */
+reset_rows();
+q("DELETE FROM staff_att_cl WHERE staff_id IN ($X,$Y)");
+$snap8 = rowsOf('SELECT * FROM staff_att_cl ORDER BY id');
+$goodItems = array(array($A, '5'), array($X, ''));
+$bad = array(
+  'not JSON' => 'not-json',
+  'unknown column' => $jsonOf('comp_pf', '7', 'filter', $goodItems),
+  'column with SQL' => $jsonOf('comp_cl=1,comp_el', '7', 'filter', $goodItems),
+  'non-numeric value' => $jsonOf('comp_cl', 'abc', 'filter', $goodItems),
+  'value too large' => $jsonOf('comp_cl', '1000', 'filter', $goodItems),
+  'value with SQL' => $jsonOf('comp_cl', "5' OR '1'='1", 'filter', $goodItems),
+  'unknown scope' => $jsonOf('comp_cl', '7', 'everything', $goodItems),
+  'empty items' => $jsonOf('comp_cl', '7', 'filter', array()),
+  'bad item shape' => $jsonOf('comp_cl', '7', 'filter', array(array($A))),
+  'text id' => $jsonOf('comp_cl', '7', 'filter', array(array('abc', ''))),
+  'negative id' => $jsonOf('comp_cl', '7', 'filter', array(array(-5, ''))),
+  'inactive id' => $jsonOf('comp_cl', '7', 'filter', array(array($inactive, ''))),
+  'unknown id' => $jsonOf('comp_cl', '7', 'filter', array(array(99999999, ''))),
+  'bad previous value' => $jsonOf('comp_cl', '7', 'filter', array(array($A, 'x'))),
+  'employee outside the filter' => $jsonOf('comp_cl', '7', 'filter', array(array($A, '5'), array($B, '4'))),
+  'system without acknowledgement' => $jsonOf('comp_cl', '7', 'system', $goodItems, (int)one("SELECT COUNT(*) FROM staff_profile_tb WHERE $ACTIVE")),
+);
+foreach ($bad as $label => $bj) {
+    $out = pg($tk + array('action' => 'save', 'return_page' => '1', 'bulk_json' => $bj) + $filt);
+    $out = pg();
+    t("bulk refused ($label): nothing written, reported as not applied", rowsOf('SELECT * FROM staff_att_cl ORDER BY id') == $snap8 && strpos($out, 'bulk fill not applied') !== false, substr(strip_tags($out), 0, 200));
+}
+$out = pg($tk + array('action' => 'save', 'return_page' => '1', 'bulk_ack' => '1', 'bulk_json' => $jsonOf('comp_cl', '7', 'system', $goodItems, 1)));
+$out = pg();
+t('bulk refused (system with a wrong employee total): nothing written', rowsOf('SELECT * FROM staff_att_cl ORDER BY id') == $snap8 && strpos($out, 'changed since the bulk fill was prepared') !== false);
+$out = pg($tk + array('action' => 'save', 'return_page' => '1', 'bulk_json' => $jsonOf('comp_cl', '7', 'filter', $goodItems)));   // no filter posted at all
+$out = pg();
+t('bulk refused (filter scope but the page has no filter): nothing written', rowsOf('SELECT * FROM staff_att_cl ORDER BY id') == $snap8 && strpos($out, 'no longer active') !== false);
+// a refused bulk fill does not stop the typed page rows from being saved
+$out = pg($tk + array('action' => 'save', 'return_page' => '1', 's_id' => array((string)$A), 'r_id' => array((string)$rid), 'comp_cl' => array('12'), 'comp_el' => array('8'), 'comp_od' => array('5'), 'o_cl' => array('5'), 'o_el' => array('8'), 'o_od' => array('5'), 'bulk_json' => 'not-json'));
+t('a refused bulk fill still lets the typed page row be saved (and says which part was not applied)', $vals($A) === '12/8/5' && $vals($X) === '' || (int)one("SELECT COUNT(*) FROM staff_att_cl WHERE staff_id=$X") === 0);
+reset_rows();
+
+/* the entire-system fill, accepted ONLY with the acknowledgement and the exact total; run on the real list (restored afterwards) */
+$sysItems = cis_clel_bulk_items($app, 'comp_od', 'system', null);
+$out = pg($tk + array('action' => 'save', 'return_page' => '1', 'bulk_ack' => '1', 'bulk_json' => $jsonOf('comp_od', '3', 'system', $sysItems['items'], count($sysItems['ids']))));
+t('system bulk: with the acknowledgement and the exact total every active employee gets OD 3 and nothing else changes (CL/EL kept; records created only for those without)', (int)one("SELECT COUNT(*) FROM staff_att_cl WHERE del=1 AND comp_od='3'") === count($sysItems['ids']) && $vals($A) === '5/8/3' && $vals($B) === '4/4/3', array($vals($A), $vals($B)));
+t('system bulk: no employee outside the active list received a record', (int)one("SELECT COUNT(*) FROM staff_att_cl WHERE staff_id NOT IN (SELECT id FROM staff_profile_tb WHERE $ACTIVE)") === 0);
+reset_rows(); q("DELETE FROM staff_att_cl WHERE staff_id NOT IN ($A,$B)");
+
+/* Staff drop-down data: Staff ID and name, internal value = database id */
+$h8 = pg();
+t('staff options: every option shows the Staff ID and the name as the table does, its value is the database id (not the Staff ID)', preg_match('~<option value="' . $A . '">10024 - Ms?r?\.? ~', $h8) === 1 || preg_match('~<option value="' . $A . '">10024 - ~', $h8) === 1);
+preg_match('~<option value="(\d+)">(\d+) - ([^<]+)</option>~', $h8, $mo);
+t('staff options: value (database id) differs from the visible Staff ID', $mo && $mo[1] !== $mo[2] && (string)one("SELECT staff_id FROM staff_profile_tb WHERE id=" . (int)$mo[1]) === $mo[2], $mo);
+$tbl = rowsOf("SELECT staff_title, staff_initial, staff_name FROM staff_profile_tb WHERE id=$A");
+$expect = trim(preg_replace('/\s+/', ' ', ($tbl[0]['staff_title'] !== '' ? trim($tbl[0]['staff_title']) . '.' : '') . ' ' . $tbl[0]['staff_initial'] . ' ' . $tbl[0]['staff_name']));
+t('staff options: the name reads like the table (title with a full stop), so a name typed as shown is found', strpos($h8, '<option value="' . $A . '">10024 - ' . htmlspecialchars($expect, ENT_QUOTES) . '</option>') !== false, $expect);
+t('staff options: with no category the list holds every active employee (searchable by Staff ID)', substr_count(substr($h8, strpos($h8, 'id="cl_staff"'), 400000), '<option value=') >= (int)one("SELECT COUNT(*) FROM staff_profile_tb WHERE $ACTIVE"));
+
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

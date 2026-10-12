@@ -50,7 +50,7 @@ t('no filter: "Showing 1 to 50 of N" counts every active employee', shown_of($h)
 $h2 = pg(null, array('page' => '2'));
 t('no filter: page 2 is the next 50', rows_on($h2) === array_slice($all, 50, 50));
 t('no filter: no "Filter on" note and no error', strpos($h, 'clel_filterinfo') === false);
-t('no filter: the all-staff menu entry names every active employee and does not mention a filter', strpos($h, 'Select ALL staff in the system (' . count($all) . ' employees)') !== false && strpos($h, 'ignores the filter') === false && strpos($h, 'id="clel_sel_filter"') === false);
+t('no filter: the all-staff menu entry names every active employee and does not mention a filter', strpos($h, 'id="clel_sel_all" class="clel-danger">Select ALL staff in the system (' . count($all) . ' employees)</a>') !== false && strpos($h, 'id="clel_sel_filter"') === false);
 t('no filter: the three Clear buttons start disabled, as before', substr_count($h, 'class="btn btn-warning clel-clear"') === 3);
 
 /* ---- 2. category list and staff list ---- */
@@ -60,7 +60,10 @@ t('categories: same source as Reports Month (categories with active staff)', cou
 preg_match('~<select name="cat\[\]" id="cl_category".*?</select>~s', $h, $m);
 t('categories: every one is an option of the Category drop-down', substr_count($m[0] ?? '', '<option') === count($cats));
 t('page: the Filter panel has Category and Staff side by side (same markup as Reports Month) and Go / Reset', preg_match('~name="cat\[\]" id="cl_category".*?</select>.*?Staff</label>.*?name="fs\[\]" id="cl_staff" multiple~s', $h) === 1 && strpos($h, 'id="clel_filter_go"') !== false && strpos($h, 'id="clel_filter_reset"') !== false);
-t('page: before a category is chosen the Staff list is empty with an instruction', strpos($h, 'Choose a category to list staff.') !== false && !preg_match('~id="cl_staff"[^>]*>\s*<option~', $h));
+$optsAll = substr_count(substr($h, strpos($h, 'id="cl_staff"')), '<option value=');
+t('page: before a category is chosen the Staff list holds every active employee (a Staff ID can be searched straight away), with a search hint', $optsAll === count($all) && strpos($h, 'Type a Staff ID or a name to search.') !== false, $optsAll);
+preg_match('~<option value="(\d+)">([^ ]+) - ([^<]+)</option>~', substr($h, strpos($h, 'id="cl_staff"')), $mo);
+t('page: each Staff option shows Staff ID and name; its value is the database id, not the Staff ID', $mo && $mo[1] !== $mo[2] && (string)one('SELECT staff_id FROM staff_profile_tb WHERE id=' . (int)$mo[1]) === $mo[2], $mo);
 $base1 = ids_of("SELECT id FROM staff_profile_tb WHERE $ACT AND job_category=$c1 ORDER BY staff_id ASC");
 $base2 = ids_of("SELECT id FROM staff_profile_tb WHERE $ACT AND job_category=$c2 ORDER BY staff_id ASC");
 $j = js(pg(null, array('staff_list' => '1', 'cat' => array((string)$c1))));
@@ -69,7 +72,7 @@ $j = js(pg(null, array('staff_list' => '1', 'cat' => array((string)$c1, (string)
 t('staff list: two categories give both', ($j['ok'] ?? false) && count($j['staff']) === count($base1) + count($base2));
 foreach (array('no category' => array('staff_list' => '1'), 'empty list' => array('staff_list' => '1', 'cat' => array())) as $label => $g) {
     $j = js(pg(null, $g));
-    t("staff list: $label gives an empty list, never everybody", ($j['ok'] ?? false) && $j['staff'] === array(), $j);
+    t("staff list: $label lists every active employee as OPTIONS to choose from (never a selection), each with Staff ID and name", ($j['ok'] ?? false) && array_column($j['staff'], 'id') === $all && isset($j['staff'][0]['code'], $j['staff'][0]['name']) && (string)$j['staff'][0]['code'] !== (string)$j['staff'][0]['id'], count($j['staff'] ?? array()));
 }
 foreach (array('text' => 'abc', 'sql' => '253 OR 1=1', 'unknown id' => '999999', 'negative' => '-1') as $label => $bad) {
     $r = pg(null, array('staff_list' => '1', 'cat' => array($bad)));

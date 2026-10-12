@@ -119,7 +119,8 @@ function cis_clel_eligible($db, $cats)
     $res = cis_clel_run($db, $sql, $types, $params);
     $rows = array();
     while ($res && ($x = mysqli_fetch_assoc($res))) {
-        $rows[] = array('id' => (int)$x['id'], 'code' => (string)$x['staff_id'], 'name' => trim(trim((string)$x['staff_title']) . ' ' . trim((string)$x['staff_initial']) . ' ' . trim((string)$x['staff_name'])));
+        $title = trim((string)$x['staff_title']);
+        $rows[] = array('id' => (int)$x['id'], 'code' => (string)$x['staff_id'], 'name' => trim(preg_replace('/\s+/', ' ', ($title !== '' ? $title . '.' : '') . ' ' . trim((string)$x['staff_initial']) . ' ' . trim((string)$x['staff_name']))));
     }
     return $rows;
 }
@@ -278,6 +279,119 @@ function cis_clel_preview($db, $type, $ids)
         }
     }
     return array('ok' => true, 'type' => $type, 'column' => $col, 'rows' => $rows, 'snapshot' => $snapshot, 'requested' => count($ids), 'changing' => $changing, 'unchanged' => count($rows) - $changing);
+}
+
+/* ------------------------------------------------------------ bulk-fill of an opening-balance column */
+/*
+ * Bulk-fill copies ONE value into ONE opening-balance column (comp_cl, comp_el or comp_od) of many employees. In the browser it only fills form fields; nothing is
+ * written until Save. For employees that are not on the current page the browser stages the fill and Save submits it as one JSON field ("bulk_json"):
+ *   {col, val, scope: filter|system, total, items: [[staff pk, value of that column when the fill was prepared], ...]}
+ * Save then applies, per employee under the table lock and only for the ONE column: update guarded by the prepared value (a column changed by someone
+ * else meanwhile is skipped and reported); an employee without a record gets one (Save already did that for a typed value) only if there still is none.
+ */
+
+/** column of an opening-balance leave type ('CL' => 'comp_cl'), or null */
+function cis_clel_col_of($type) { $t = cis_clel_types(); return isset($t[$type]) ? $t[$type] : null; }
+
+/**
+ * The staged items of a scope: array('ids'=>int[] , 'items'=>[[pk, old], ...], 'with_record'=>n, 'without_record'=>n). Read-only, prepared statements.
+ * $filter = a validated filter (cis_clel_filter) for scope 'filter'; scope 'system' = every active employee.
+ */
+function cis_clel_bulk_items($db, $col, $scope, $filter)
+{
+    $ids = $scope === 'system' ? cis_clel_all_ids($db) : cis_clel_filter_ids($db, $filter);
+    $ov = cis_clel_overrides($db, $ids);
+    $items = array(); $with = 0;
+    foreach ($ids as $pk) {
+        $old = isset($ov[$pk]) ? $ov[$pk][$col] : '';
+        if (isset($ov[$pk])) $with++;
+        $items[] = array($pk, $old);
+    }
+    return array('ids' => $ids, 'items' => $items, 'with_record' => $with, 'without_record' => count($ids) - $with);
+}
+
+/**
+ * Validates the staged bulk-fill submitted with Save. Returns array('ok'=>bool, 'error'=>string, 'bulk'=>array|null).
+ * Everything the browser sends is re-checked: column whitelist, value rule, ids positive integers of ACTIVE employees, scope inside the page's filter
+ * (filter scope) or the explicit acknowledgement + the exact current employee total (system scope).
+ */
+function cis_clel_bulk_parse($db, $json, $post)
+{
+    $fail = function ($m) { return array('ok' => false, 'error' => $m, 'bulk' => null); };
+    if (!is_string($json) || $json === '') return array('ok' => true, 'error' => '', 'bulk' => null);
+    if (strlen($json) > 400000) return $fail('The bulk fill is too large.');
+    $d = json_decode($json, true);
+    if (!is_array($d)) return $fail('The bulk fill is not valid.');
+    $cols = cis_clel_types();
+    if (!is_string($d['col'] ?? null) || !in_array($d['col'], $cols, true)) return $fail('The bulk fill names an unknown column.');
+    $val = $d['val'] ?? null;
+    if (!is_string($val)) return $fail('The bulk-fill value is not valid.');
+    $val = trim($val);
+    if (!cis_clel_valid_amount($val)) return $fail('The bulk-fill value is not a number up to 999.99 (or blank).');
+    $scope = $d['scope'] ?? '';
+    if (!in_array($scope, array('filter', 'system'), true)) return $fail('The bulk fill has no valid scope.');
+    $items = $d['items'] ?? null;
+    if (!is_array($items) || count($items) === 0 || count($items) > 5000) return $fail('The bulk fill has no employees (or too many).');
+    $pairs = array(); $raw = array();
+    foreach ($items as $it) {
+        if (!is_array($it) || count($it) !== 2) return $fail('The bulk fill contains an invalid entry.');
+        list($pk, $old) = array_values($it);
+        if (!((is_int($pk) && $pk > 0) || (is_string($pk) && ctype_digit($pk) && strlen($pk) <= 9 && (int)$pk > 0))) return $fail('The bulk fill contains an invalid employee id.');
+        if (!is_string($old) || !cis_clel_valid_amount(trim($old))) return $fail('The bulk fill contains an invalid previous value.');
+        $pairs[(int)$pk] = trim($old);
+        $raw[] = (string)(int)$pk;
+    }
+    $v = cis_clel_validate_ids($db, array_values(array_unique($raw)));
+    if (!$v['ok']) return $fail('The bulk fill names employees that are unknown or no longer active.');
+    if ($scope === 'filter') {
+        $pf = cis_clel_filter($db, $post['f_cat'] ?? null, $post['f_fs'] ?? null);
+        if ($pf['error'] !== '') return $fail('The filter is not valid: ' . $pf['error']);
+        if (!$pf['active']) return $fail('The bulk fill was prepared for a filter that is no longer active.');
+        $inside = array_flip(cis_clel_filter_ids($db, $pf));
+        foreach ($pairs as $pk => $_) if (!isset($inside[$pk])) return $fail('The bulk fill includes employees outside the current filter.');
+    } else {
+        if (($post['bulk_ack'] ?? '') !== '1') return $fail('Filling the entire system was not confirmed.');
+        if ((int)($d['total'] ?? -1) !== cis_clel_active_count($db)) return $fail('The number of active employees changed since the bulk fill was prepared. Prepare it again.');
+    }
+    return array('ok' => true, 'error' => '', 'bulk' => array('col' => $d['col'], 'val' => $val, 'scope' => $scope, 'pairs' => $pairs));
+}
+
+/**
+ * Applies a validated bulk fill to the employees that are NOT on the saved page ($skip = pk => true). Call it inside the LOCK TABLES staff_att_cl block
+ * (it touches only that table). Returns array('saved'=>[pk=>'old->new'], 'created'=>int, 'skipped'=>int, 'problems'=>string[]).
+ */
+function cis_clel_apply_bulk($db, $bulk, $skip, $user, $ip, $now)
+{
+    $col = $bulk['col'];
+    $out = array('saved' => array(), 'created' => 0, 'skipped' => 0, 'problems' => array());
+    $pks = array();
+    foreach ($bulk['pairs'] as $pk => $old) if (!isset($skip[$pk])) $pks[] = $pk;
+    if (!$pks) return $out;
+    $ov = cis_clel_overrides($db, $pks);
+    $upd = mysqli_prepare($db, "UPDATE staff_att_cl SET $col=?, updated_dt=?, updated_ip=?, updated_by=? WHERE id=? AND staff_id=? AND del=1 AND $col=?");
+    $ins = mysqli_prepare($db, "INSERT INTO staff_att_cl(staff_id, $col, created_dt, created_ip, created_by, updated_dt, updated_ip, updated_by) VALUES (?,?,?,?,?,?,?,?)");
+    foreach ($pks as $pk) {
+        $old = $bulk['pairs'][$pk];
+        if (isset($ov[$pk])) {
+            $cur = $ov[$pk][$col];
+            if ($cur === $bulk['val']) { $out['skipped']++; continue; }
+            if ($cur !== $old) { $out['problems'][] = 'staff #' . $pk . ': changed by someone else meanwhile - not filled'; continue; }
+            $rid = (int)$ov[$pk]['row_id'];
+            mysqli_stmt_bind_param($upd, 'ssssiis', $bulk['val'], $now, $ip, $user, $rid, $pk, $old);
+            mysqli_stmt_execute($upd);
+            if (mysqli_stmt_affected_rows($upd) >= 1) $out['saved'][$pk] = $old . '->' . $bulk['val'];
+            else $out['problems'][] = 'staff #' . $pk . ': changed by someone else meanwhile - not filled';
+        } else {
+            if ($old !== '') { $out['problems'][] = 'staff #' . $pk . ': the record was removed meanwhile - not filled'; continue; }
+            if ($bulk['val'] === '') { $out['skipped']++; continue; }       // a blank value for an employee without a record is nothing to store
+            mysqli_stmt_bind_param($ins, 'isssssss', $pk, $bulk['val'], $now, $ip, $user, $now, $ip, $user);
+            mysqli_stmt_execute($ins);
+            $out['saved'][$pk] = 'new->' . $bulk['val'];
+            $out['created']++;
+        }
+    }
+    mysqli_stmt_close($upd); mysqli_stmt_close($ins);
+    return $out;
 }
 
 /* ----------------------------------------------------- scope of an operation */

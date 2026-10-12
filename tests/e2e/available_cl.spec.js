@@ -237,12 +237,13 @@ const pickCategory = (page, id) => page.evaluate((v) => { $('#cl_category').mult
 const applyFilter = (page) => Promise.all([page.waitForURL(/cat/), page.locator('#clel_filter_go').click()]);
 const showing = (page) => page.locator('.clel-meta');
 
-test('filter panel: Category and Staff side by side with the staff list empty until a category is chosen; choosing a category loads its staff', async ({ page }) => {
+test('filter panel: Category and Staff side by side; the Staff list holds every active employee until a category is chosen, then only that category', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 800 });
   await fresh(page);
   await expect(page.locator('.panel-heading', { hasText: 'Filter' }).first()).toBeVisible();
-  await expect(page.locator('#cl_staff_info')).toContainText('Choose a category to list staff');
-  expect(await page.locator('#cl_staff option').count()).toBe(0);
+  const ALL_ACTIVE = parseInt(sql("SELECT COUNT(*) FROM staff_profile_tb WHERE del=1 AND (releaving_date>DATE(NOW()) OR releaving_date='0000-00-00')"), 10);
+  await expect(page.locator('#cl_staff_info')).toContainText('Search by Staff ID or name');
+  expect(await page.locator('#cl_staff option').count()).toBe(ALL_ACTIVE);      // a Staff ID can be searched without choosing a category first
   const tops = await page.evaluate(() => ['#cl_category + .ms-parent', '#cl_staff + .ms-parent'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)));
   expect(tops[0]).toBe(tops[1]);                                               // same row on desktop
   await pickCategory(page, CAT);
@@ -431,4 +432,209 @@ test('Reset to Zero under a filter: confirm sets 0/0/0 for the ticked employee o
     sql(`UPDATE staff_att_cl SET comp_cl='${cl}', comp_el='${el}', comp_od='${od}', updated_dt='${udt}', updated_ip='${uip}', updated_by='${uby}' WHERE id=${rid}`);
     sql(`DELETE FROM log_tb WHERE id>${maxLog} AND log_page LIKE 'staff_cl_el%' AND log_operation LIKE 'Reset%'`);
   }
+});
+
+// ---------- Staff search (Staff ID / name) and the select-all actions ----------
+const staffUi = (page) => page.locator('#cl_staff + .ms-parent');
+const openStaff = async (page) => { await staffUi(page).locator('button.ms-choice').click(); };
+const search = async (page, q) => { const i = staffUi(page).locator('.ms-search input'); await i.fill(''); await i.press('Backspace'); await i.pressSequentially(q); await page.waitForTimeout(120); };
+const visibleStaff = (page) => staffUi(page).locator('.ms-drop ul > li:not(.ms-select-all):not(.ms-no-results):visible');
+const selectedStaff = (page) => page.evaluate(() => $('#cl_staff').multipleSelect('getSelects'));
+
+test('Staff search: exact and partial Staff ID, name (also with the title as shown in the table); the selected value is the database id', async ({ page }) => {
+  await fresh(page);
+  await openStaff(page);
+  await search(page, FIXTURE_CODE);
+  await expect(visibleStaff(page)).toHaveCount(1);
+  await expect(visibleStaff(page).first()).toContainText(FIXTURE_CODE + ' - ');
+  await search(page, FIXTURE_CODE.slice(0, 4));                                 // partial Staff ID
+  const partial = await visibleStaff(page).count();
+  expect(partial).toBeGreaterThan(1);
+  expect(partial).toBe(parseInt(sql(`SELECT COUNT(*) FROM staff_profile_tb WHERE staff_id LIKE '${FIXTURE_CODE.slice(0, 4)}%' AND del=1 AND (releaving_date>DATE(NOW()) OR releaving_date='0000-00-00')`), 10));
+  const nameInfo = sql(`SELECT concat(trim(staff_name)) FROM staff_profile_tb WHERE staff_id='${FIXTURE_CODE}' AND del=1 LIMIT 1`);
+  await search(page, nameInfo.split(' ')[0]);                                  // name
+  expect(await visibleStaff(page).count()).toBeGreaterThan(0);
+  await search(page, 'Mr. ');                                                    // the title as the table shows it ("Mr. ...")
+  expect(await visibleStaff(page).count()).toBeGreaterThan(5);
+  await search(page, 'zzzzqq');
+  await expect(staffUi(page).locator('.ms-no-results')).toBeVisible();
+  await search(page, FIXTURE_CODE);
+  await visibleStaff(page).first().locator('input').check();
+  const sel = await selectedStaff(page);
+  const pk = sql(`SELECT id FROM staff_profile_tb WHERE staff_id='${FIXTURE_CODE}' AND del=1 LIMIT 1`);
+  expect(sel).toEqual([pk]);                                                     // internal value = database id
+  expect(pk).not.toBe(FIXTURE_CODE);
+  await page.mouse.click(700, 140);
+  await Promise.all([page.waitForURL(/fs/), page.locator('#clel_filter_go').click()]);
+  expect(await page.locator('.clel-sel').evaluateAll((els) => els.map((e) => e.value))).toEqual([pk]);
+  await expect(rowOf(page, FIXTURE_CODE)).toBeVisible();
+});
+
+test('Staff select-all actions: results of the search vs everybody in the list vs clear; unique ids; the count is shown', async ({ page }) => {
+  await fresh(page);
+  await pickCategory(page, CAT);
+  await expect.poll(() => page.locator('#cl_staff option').count()).toBe(CAT_COUNT);
+  await openStaff(page);
+  const acts = staffUi(page).locator('.clel-ms-actions');
+  await expect(acts.locator('[data-act=results]')).toHaveClass(/disabled/);       // no search yet: nothing to take "results" of
+  await search(page, FIXTURE_CODE.slice(0, 4));
+  const res = await visibleStaff(page).count();
+  await expect(acts.locator('.n-res')).toHaveText(String(res));
+  await acts.locator('[data-act=results]').click();
+  await expect(acts.locator('.clel-ms-count')).toHaveText(`${res} selected`);
+  await acts.locator('[data-act=results]').click();                              // again: still unique
+  expect((await selectedStaff(page)).length).toBe(res);
+  expect(new Set(await selectedStaff(page)).size).toBe(res);
+  await search(page, 'ashok');                                                    // adding another search adds to the selection
+  await acts.locator('[data-act=results]').click();
+  expect((await selectedStaff(page)).length).toBeGreaterThanOrEqual(res);
+  await acts.locator('[data-act=all]').click();                                   // everybody in the category list, whatever the search shows
+  await expect(acts.locator('.clel-ms-count')).toHaveText(`${CAT_COUNT} selected`);
+  await acts.locator('[data-act=none]').click();
+  await expect(acts.locator('.clel-ms-count')).toHaveText('0 selected');
+  expect((await selectedStaff(page)).length).toBe(0);
+  // choosing staff by search is a FILTER, never the dangerous all-staff mode and never a selection of table rows
+  await acts.locator('[data-act=results]').click().catch(() => {});
+  const stored = await page.evaluate(() => JSON.parse(sessionStorage.getItem('clel_selection_v1') || '{}'));
+  expect(stored.all === true).toBe(false);
+});
+
+test('changing the category drops chosen staff that do not belong to it, with a notice; no staff chosen never means everybody is chosen', async ({ page }) => {
+  await fresh(page);
+  await pickCategory(page, CAT);
+  await expect.poll(() => page.locator('#cl_staff option').count()).toBe(CAT_COUNT);
+  const keep = await page.evaluate(() => [$('#cl_staff option').eq(1).val(), $('#cl_staff option').eq(2).val()]);
+  await page.evaluate((v) => { $('#cl_staff').multipleSelect('setSelects', v); }, keep);
+  const other = sql(`SELECT job_category FROM staff_profile_tb WHERE job_category<>${CAT} AND del=1 AND (releaving_date>DATE(NOW()) OR releaving_date='0000-00-00') GROUP BY job_category ORDER BY COUNT(*) DESC LIMIT 1`);
+  await pickCategory(page, other);
+  await expect(page.locator('#cl_staff_info')).toContainText('were removed because they are not in the chosen category');
+  expect((await selectedStaff(page)).length).toBe(0);
+  await Promise.all([page.waitForURL(/cat/), page.locator('#clel_filter_go').click()]);
+  const rows = await page.locator('.clel-sel').count();
+  expect(rows).toBeGreaterThan(0);                                              // the category's employees, not an empty / invalid result
+  expect(sql(`SELECT COUNT(*) FROM staff_profile_tb WHERE id IN (${(await page.locator('.clel-sel').evaluateAll((e) => e.map((x) => x.value))).join(',')}) AND job_category<>${other}`)).toBe('0');
+});
+
+// ---------- Bulk fill ----------
+const inputsOf = (page, col) => page.locator(`input[name="comp_${col}[]"]`);
+const allRows = () => sql('SELECT group_concat(concat(id,":",staff_id,":",comp_cl,"/",comp_el,"/",comp_od) order by id) FROM staff_att_cl');
+const colValues = (page, col) => inputsOf(page, col).evaluateAll((els) => els.map((e) => e.value));
+const fillOpen = async (page, col) => { await page.locator(`.clel-fill-col[data-col="${col}"]`).click(); await expect(page.locator('#clel_fill_modal')).toBeVisible(); };
+
+test('bulk fill, current page: CL / EL / OD each fill only their own column, nothing is written before Save, an invalid value is refused', async ({ page }) => {
+  const before = allRows();
+  await fresh(page);
+  const orig = { cl: await colValues(page, 'cl'), el: await colValues(page, 'el'), od: await colValues(page, 'od') };
+  const n = orig.cl.length;
+  // type 5 in one employee's Opening CL, then use the column's Fill link: the value is offered
+  await inputsOf(page, 'cl').nth(2).fill('5');
+  await fillOpen(page, 'CL');
+  await expect(page.locator('#clel_fill_val')).toHaveValue('5');
+  await expect(page.locator('#clel_fill_src')).toContainText('last edited');
+  await expect(page.locator('input[name=clel_fill_scope][value=page]')).toBeChecked();   // the default scope is the visible page
+  await expect(page.locator('#clel_fill_filter_row')).toBeHidden();                      // no filter: only page / entire system
+  await page.locator('#clel_fill_val').fill('abc');
+  await page.locator('#clel_fill_apply').click();
+  await expect(page.locator('#clel_fill_err')).toContainText('number up to 999.99');
+  expect(await colValues(page, 'cl')).toEqual(orig.cl.map((v, i) => (i === 2 ? '5' : v)));   // nothing filled by the refused value
+  await page.locator('#clel_fill_val').fill('5');
+  await page.locator('#clel_fill_apply').click();
+  await expect(page.locator('#clel_fillmsg')).toContainText(`Opening CL set to 5 in ${n} fields`);
+  expect(await colValues(page, 'cl')).toEqual(Array(n).fill('5'));
+  expect(await colValues(page, 'el')).toEqual(orig.el);                                       // other columns untouched
+  expect(await colValues(page, 'od')).toEqual(orig.od);
+  expect(allRows()).toBe(before);                                                              // the database was not written
+  await fillOpen(page, 'EL'); await page.locator('#clel_fill_val').fill('8'); await page.locator('#clel_fill_apply').click();
+  expect(await colValues(page, 'el')).toEqual(Array(n).fill('8'));
+  expect(await colValues(page, 'od')).toEqual(orig.od);
+  await fillOpen(page, 'OD'); await page.locator('#clel_fill_val').fill('3'); await page.locator('#clel_fill_apply').click();
+  expect(await colValues(page, 'od')).toEqual(Array(n).fill('3'));
+  expect(await colValues(page, 'cl')).toEqual(Array(n).fill('5'));
+  expect(allRows()).toBe(before);
+  await page.reload();                                                                         // leaving without Save: nothing was stored
+  expect(await colValues(page, 'cl')).toEqual(orig.cl);
+  expect(allRows()).toBe(before);
+});
+
+test('bulk fill, filtered results across pages: staged, shown on every page, stored only by Save, other columns and other categories untouched; then restored', async ({ page }) => {
+  const nextId = sql("SELECT AUTO_INCREMENT FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='staff_att_cl'");
+  const maxLog = parseInt(sql('SELECT COALESCE(MAX(id),0) FROM log_tb'), 10);
+  sql('DROP TABLE IF EXISTS zz_clel_bak'); sql('CREATE TABLE zz_clel_bak AS SELECT * FROM staff_att_cl');
+  const inCat = `SELECT id FROM staff_profile_tb WHERE job_category=${CAT} AND del=1 AND (releaving_date>DATE(NOW()) OR releaving_date='0000-00-00')`;
+  const elOdBefore = sql(`SELECT group_concat(concat(staff_id,":",comp_el,"/",comp_od) order by id) FROM staff_att_cl WHERE staff_id IN (${inCat})`);
+  const outsideBefore = sql(`SELECT group_concat(concat(id,":",comp_cl,"/",comp_el,"/",comp_od) order by id) FROM staff_att_cl WHERE staff_id NOT IN (${inCat})`);
+  try {
+    await page.goto('/staff_cl_el.php?cat%5B%5D=' + CAT);
+    await page.evaluate(() => { sessionStorage.clear(); }); await page.reload();
+    await fillOpen(page, 'CL');
+    await page.locator('#clel_fill_val').fill('6');
+    await expect(page.locator('#clel_fill_n_filter')).toHaveText(String(CAT_COUNT));
+    await page.locator('input[name=clel_fill_scope][value=filter]').check();
+    await expect(page.locator('#clel_fill_info')).toContainText(`${CAT_COUNT}`);
+    await expect(page.locator('#clel_fill_info')).toContainText('Nothing is stored until Save');
+    const snapBefore = allRows();
+    await page.locator('#clel_fill_apply').click();
+    await expect(page.locator('#clel_staged')).toContainText('Staged bulk fill');
+    await expect(page.locator('#clel_staged')).toContainText(`${CAT_COUNT}`);
+    expect(await colValues(page, 'cl')).toEqual(Array(50).fill('6'));
+    expect(allRows()).toBe(snapBefore);                                                       // staged only: no database write
+    if (CAT_COUNT > 50) {
+      await page.locator('.pagination a', { hasText: '2' }).first().click();
+      await expect(page.locator('#clel_staged')).toContainText('Staged bulk fill');       // the staged fill follows the filter across pages
+      expect((await colValues(page, 'cl')).every((v) => v === '6')).toBe(true);
+    }
+    await Promise.all([page.waitForURL('**/staff_cl_el.php**'), page.locator('#clel_save').click()]);
+    await expect(page.locator('.alert-success, .alert-danger').first()).toContainText('The bulk fill of CL');
+    expect(sql(`SELECT COUNT(*) FROM staff_att_cl WHERE del=1 AND staff_id IN (${inCat}) AND comp_cl='6'`)).toBe(String(CAT_COUNT));
+    expect(sql(`SELECT group_concat(concat(staff_id,":",comp_el,"/",comp_od) order by id) FROM staff_att_cl WHERE staff_id IN (${inCat}) AND id<=${parseInt(nextId, 10) - 1}`)).toBe(elOdBefore);   // EL / OD of existing records untouched
+    expect(sql(`SELECT group_concat(concat(id,":",comp_cl,"/",comp_el,"/",comp_od) order by id) FROM staff_att_cl WHERE staff_id NOT IN (${inCat})`)).toBe(outsideBefore);   // other categories untouched
+    expect(await page.evaluate(() => sessionStorage.getItem('clel_staged_v1'))).toBeNull();   // the staged fill was forgotten after Save
+    await expect(page.locator('#clel_staged')).toBeHidden();
+  } finally {
+    sql('DELETE FROM staff_att_cl'); sql('INSERT INTO staff_att_cl SELECT * FROM zz_clel_bak'); sql('DROP TABLE zz_clel_bak');
+    sql(`ALTER TABLE staff_att_cl AUTO_INCREMENT=${nextId}`);
+    sql(`DELETE FROM log_tb WHERE id>${maxLog} AND log_page LIKE 'staff_cl_el%'`);
+  }
+});
+
+test('bulk fill, entire system: a separate option, the total is shown, an explicit confirmation is required, Discard puts the fields back, nothing is written', async ({ page }) => {
+  const before = allRows();
+  const TOTAL_ACTIVE = sql("SELECT COUNT(*) FROM staff_profile_tb WHERE del=1 AND (releaving_date>DATE(NOW()) OR releaving_date='0000-00-00')");
+  await fresh(page);
+  const orig = await colValues(page, 'od');
+  await fillOpen(page, 'OD');
+  await page.locator('#clel_fill_val').fill('4');
+  await expect(page.locator('input[name=clel_fill_scope][value=page]')).toBeChecked();
+  await expect(page.locator('#clel_fill_ack_row')).toBeHidden();
+  await page.locator('input[name=clel_fill_scope][value=system]').check();
+  await expect(page.locator('#clel_fill_modal')).toContainText(TOTAL_ACTIVE);
+  await expect(page.locator('#clel_fill_ack_row')).toBeVisible();
+  await expect(page.locator('#clel_fill_ack_row')).toContainText(`ALL ${TOTAL_ACTIVE}`);
+  await expect(page.locator('#clel_fill_apply')).toBeDisabled();                           // not without the confirmation
+  await page.locator('#clel_fill_ack').check();
+  await expect(page.locator('#clel_fill_apply')).toBeEnabled();
+  await page.locator('#clel_fill_apply').click();
+  await expect(page.locator('#clel_staged')).toContainText('the entire system');
+  await expect(page.locator('#clel_staged')).toContainText(TOTAL_ACTIVE);
+  expect(await colValues(page, 'od')).toEqual(Array(orig.length).fill('4'));
+  expect(allRows()).toBe(before);                                                           // still only form fields
+  await page.locator('#clel_staged_discard').click();
+  expect(await colValues(page, 'od')).toEqual(orig);
+  await expect(page.locator('#clel_staged')).toBeHidden();
+  expect(await page.evaluate(() => sessionStorage.getItem('clel_staged_v1'))).toBeNull();
+  expect(allRows()).toBe(before);
+});
+
+test('a staged bulk fill is discarded when the filter changes, with a notice', async ({ page }) => {
+  await fresh(page);
+  await page.goto('/staff_cl_el.php?cat%5B%5D=' + CAT);
+  await fillOpen(page, 'EL');
+  await page.locator('#clel_fill_val').fill('2');
+  await page.locator('input[name=clel_fill_scope][value=filter]').check();
+  await page.locator('#clel_fill_apply').click();
+  await expect(page.locator('#clel_staged')).toContainText('Staged bulk fill');
+  await page.goto('/staff_cl_el.php');                                                      // a different (no) filter
+  await expect(page.locator('#clel_staged')).toContainText('The filter changed');
+  await expect(page.locator('#clel_staged')).not.toContainText('Staged bulk fill');
+  expect(await page.locator('#clel_bulk_json').inputValue()).toBe('');
 });

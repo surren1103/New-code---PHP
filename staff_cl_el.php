@@ -18,6 +18,7 @@ $cl_csrf=cis_clel_csrf_token();
 $report='';
 if(!empty($_SESSION['cis_clel_flash'])){ $report=$_SESSION['cis_clel_flash']; unset($_SESSION['cis_clel_flash']); }
 $cl_reset_sel=!empty($_SESSION['cis_clel_reset_sel']); unset($_SESSION['cis_clel_reset_sel']);
+$cl_reset_staged=!empty($_SESSION['cis_clel_reset_staged']); unset($_SESSION['cis_clel_reset_staged']);   // a finished Save / Clear / Reset forgets a staged bulk fill
 
 function cis_clel_json($data,$status=200){ http_response_code($status); header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); echo json_encode($data); exit; }
 function cis_clel_back($html){
@@ -30,14 +31,33 @@ function cis_clel_back($html){
 }
 
 /* Filter helpers for the Category / Staff drop-downs (read-only JSON; same page gate as the page itself). */
-if($_SERVER['REQUEST_METHOD']=='GET' && (($_GET['staff_list'] ?? '')==='1' || ($_GET['scope_ids'] ?? '')==='1'))
+if($_SERVER['REQUEST_METHOD']=='GET' && (($_GET['staff_list'] ?? '')==='1' || ($_GET['scope_ids'] ?? '')==='1' || ($_GET['bulk_scope'] ?? '')==='1'))
 {
   if(($_GET['staff_list'] ?? '')==='1')
   {
-    // the employees of the chosen categories for the Staff drop-down; no category = an empty list, never "everybody"
+    // the OPTIONS of the Staff drop-down: the active employees of the chosen categories, or every active employee when no category is chosen
+    // (so a Staff ID can be searched straight away). This is a list to choose from, never a selection.
     $cl_f=cis_clel_filter($cl_db,$_GET['cat'] ?? null,null);
     if($cl_f['error']!=='') cis_clel_json(array('ok'=>false,'error'=>$cl_f['error']),422);
-    cis_clel_json(array('ok'=>true,'staff'=>$cl_f['cats'] ? $cl_f['eligible'] : array()));
+    cis_clel_json(array('ok'=>true,'staff'=>$cl_f['eligible']));
+  }
+  if(($_GET['bulk_scope'] ?? '')==='1')
+  {
+    // read-only: the employees (and the current value of ONE opening column) a bulk fill would cover, so Save can protect against stale values
+    $cl_col=cis_clel_col_of($_GET['type'] ?? '');
+    $cl_bs=$_GET['scope'] ?? '';
+    if($cl_col===null) cis_clel_json(array('ok'=>false,'error'=>'Choose CL, EL or OD.'),422);
+    if($cl_bs==='filter')
+    {
+      $cl_f=cis_clel_filter($cl_db,$_GET['cat'] ?? null,$_GET['fs'] ?? null);
+      if($cl_f['error']!=='') cis_clel_json(array('ok'=>false,'error'=>$cl_f['error']),422);
+      if(!$cl_f['active']) cis_clel_json(array('ok'=>false,'error'=>'No filter is active.'),422);
+    }
+    elseif($cl_bs==='system') $cl_f=null;
+    else cis_clel_json(array('ok'=>false,'error'=>'Choose the scope first.'),422);
+    $cl_b=cis_clel_bulk_items($cl_db,$cl_col,$cl_bs,$cl_f);
+    if(count($cl_b['ids'])==0) cis_clel_json(array('ok'=>false,'error'=>'No employees match.'),422);
+    cis_clel_json(array('ok'=>true,'count'=>count($cl_b['ids']),'with_record'=>$cl_b['with_record'],'without_record'=>$cl_b['without_record'],'total_active'=>cis_clel_active_count($cl_db),'items'=>$cl_b['items']));
   }
   // every employee id the current filter matches ("select all matching the filter"); refuses when no filter is active so it can never mean "everybody"
   $cl_f=cis_clel_filter($cl_db,$_GET['cat'] ?? null,$_GET['fs'] ?? null);
@@ -122,7 +142,7 @@ if($_SERVER['REQUEST_METHOD']=='POST')
       foreach($cl_res['failed'] as $cl_pk=>$cl_why){ if(++$cl_i>20){ $cl_msg.='<li>… and '.($cl_failc-20).' more (see the audit log)</li>'; break; } $cl_msg.='<li>staff #'.(int)$cl_pk.': '.htmlspecialchars($cl_why,ENT_QUOTES).'</li>'; }
       $cl_msg.='</ul>';
     }
-    $_SESSION['cis_clel_reset_sel']=1;     // the operation ran: the page then forgets the remembered selection so a stale one cannot be cleared again by accident
+    $_SESSION['cis_clel_reset_sel']=1; $_SESSION['cis_clel_reset_staged']=1;     // the operation ran: the page then forgets the remembered selection so a stale one cannot be cleared again by accident
     cis_clel_back(cis_clel_alert($cl_failc==0 && $cl_res['error']=='' ? 'ok' : 'err',$cl_msg));
   }
 
@@ -189,7 +209,7 @@ if($_SERVER['REQUEST_METHOD']=='POST')
       foreach($cl_res['failed'] as $cl_pk=>$cl_why){ if(++$cl_i>20){ $cl_msg.='<li>&hellip; and '.($cl_failc-20).' more (see the audit log)</li>'; break; } $cl_msg.='<li>staff #'.(int)$cl_pk.': '.htmlspecialchars($cl_why,ENT_QUOTES).'</li>'; }
       $cl_msg.='</ul>';
     }
-    $_SESSION['cis_clel_reset_sel']=1;
+    $_SESSION['cis_clel_reset_sel']=1; $_SESSION['cis_clel_reset_staged']=1;
     cis_clel_back(cis_clel_alert($cl_failc==0 && $cl_res['error']=='' ? 'ok' : 'err',$cl_msg));
   }
 
@@ -200,6 +220,12 @@ if($_SERVER['REQUEST_METHOD']=='POST')
     $cl_n=array('comp_cl'=>$_POST['comp_cl'] ?? array(),'comp_el'=>$_POST['comp_el'] ?? array(),'comp_od'=>$_POST['comp_od'] ?? array());
     $cl_o=array('comp_cl'=>$_POST['o_cl'] ?? array(),'comp_el'=>$_POST['o_el'] ?? array(),'comp_od'=>$_POST['o_od'] ?? array());
     $cl_saved=array(); $cl_problems=array();
+    // a staged bulk fill (employees on other pages): validated first, with the other tables, before the table lock below
+    $cl_bp=cis_clel_bulk_parse($cl_db,$_POST['bulk_json'] ?? '',$_POST);
+    $cl_bulk=$cl_bp['bulk'];
+    if(!$cl_bp['ok']) $cl_problems[]='bulk fill not applied: '.$cl_bp['error'];
+    $cl_page_pks=array(); foreach((array)$cl_s as $cl_sv) if(is_string($cl_sv) && ctype_digit($cl_sv)) $cl_page_pks[(int)$cl_sv]=true;
+    $cl_bulk_res=null;
     $cl_locked=false;
     try
     {
@@ -237,6 +263,13 @@ if($_SERVER['REQUEST_METHOD']=='POST')
           $cl_saved[]=$pk.':new->'.implode('/',$new);
         }
       }
+      if($cl_bulk)
+      {
+        // employees on the saved page were handled by the loop above (their fields carry the filled value); the rest, one column only, guarded by the prepared old value
+        $cl_bulk_res=cis_clel_apply_bulk($cl_db,$cl_bulk,$cl_page_pks,$cl_user,$cl_ip,$cl_dt);
+        foreach($cl_bulk_res['saved'] as $cl_bpk=>$cl_bchg) $cl_saved[]=$cl_bpk.':'.$cl_bulk['col'].':'.$cl_bchg.'(bulk)';
+        foreach($cl_bulk_res['problems'] as $cl_bpr) $cl_problems[]=$cl_bpr;
+      }
     }
     catch(Throwable $e)
     {
@@ -246,7 +279,9 @@ if($_SERVER['REQUEST_METHOD']=='POST')
     finally { if($cl_locked){ try{ mysqli_query($cl_db,'UNLOCK TABLES'); }catch(Throwable $e){} } }
     insert_log(array($url_ref,'Update',count($cl_problems)==0 ? 'Successful' : 'Unsuccessful','saved[staff_pk:old(cl/el/od)->new]='.implode(', ',$cl_saved).(count($cl_problems) ? ' problems='.implode(' | ',$cl_problems) : ''),$cl_dt,$cl_ip,$cl_os,$cl_user));
     $cl_msg='<strong>'.(count($cl_problems)==0 ? 'Success!' : 'Saved with problems.').'</strong> '.count($cl_saved).' row(s) saved.';
+    if($cl_bulk_res) $cl_msg.=' The bulk fill of <strong>'.htmlspecialchars(strtoupper(substr($cl_bulk['col'],5)),ENT_QUOTES).'</strong> (value '.($cl_bulk['val']==='' ? 'blank' : htmlspecialchars($cl_bulk['val'],ENT_QUOTES)).') stored '.count($cl_bulk_res['saved']).' employee(s) on other pages ('.(int)$cl_bulk_res['created'].' new record(s)); '.(int)$cl_bulk_res['skipped'].' already had that value.';
     if(count($cl_problems)){ $cl_msg.='<ul>'; foreach($cl_problems as $cl_p) $cl_msg.='<li>'.htmlspecialchars($cl_p,ENT_QUOTES).'</li>'; $cl_msg.='</ul>'; }
+    $_SESSION['cis_clel_reset_staged']=1;      // whatever was staged has now been saved (or refused): the page starts clean
     cis_clel_back(cis_clel_alert(count($cl_problems)==0 ? 'ok' : 'err',$cl_msg));
   }
 }
@@ -279,6 +314,14 @@ insert_log($log_object);
       #sample_1 > tbody > tr > td, #sample_1 > thead > tr > th { vertical-align:middle; }
       #sample_1 > thead > tr > th { white-space:normal; }
       #sample_1 input.form-control { min-width:52px; height:32px; padding:4px 8px; }
+      .clel-ms-actions { padding:6px 10px; border-bottom:1px solid #e5eaf0; font-size:12px; }
+      .clel-ms-actions a { margin-right:12px; white-space:nowrap; }
+      .clel-ms-actions a.disabled { color:#a0aab4; pointer-events:none; }
+      .clel-ms-count { color:#526273; font-weight:600; display:block; margin-top:2px; }
+      #clel_modal .modal-dialog, #clel_reset_modal .modal-dialog, #clel_fill_modal .modal-dialog { margin-top:90px; }   /* below the fixed RIT header */
+      #sample_1 .clel-fill-col { font-size:11px; font-weight:400; text-transform:none; }
+      #sample_1 input.clel-staged { background-color:#fff8e1 !important; }
+      #clel_staged, #clel_fillmsg { margin:0 0 12px; }
       .clel-bal { white-space:nowrap; font-weight:600; }
       .clel-na { color:#a94442; font-weight:400; }
       #clel_modal_rows { max-height:260px; overflow:auto; }
@@ -333,12 +376,11 @@ insert_log($log_object);
                       <select name="fs[]" id="cl_staff" multiple class="form-control">
                       <?PHP
                       // rebuilt for the chosen categories with the ticked staff kept; the script fills it when the category changes
-                      if($cl_filter['cats'])
                       foreach($cl_filter['eligible'] as $cl_e)
                       echo '<option value="'.(int)$cl_e['id'].'"'.(isset($cl_picked[$cl_e['id']]) ? ' selected' : '').'>'.htmlspecialchars($cl_e['code'].' - '.$cl_e['name'],ENT_QUOTES).'</option>';
                       ?>
                       </select>
-                      <span class="help-block" id="cl_staff_info" style="margin-bottom:0;">Choose a category to list staff.</span>
+                      <span class="help-block" id="cl_staff_info" style="margin-bottom:0;">Type a Staff ID or a name to search.</span>
                     </div>
                   </div>
                   <div class="form-group ">
@@ -383,6 +425,7 @@ insert_log($log_object);
                 <button type="button" class="btn btn-warning clel-clear" data-type="EL" disabled>Clear EL</button>
                 <button type="button" class="btn btn-warning clel-clear" data-type="OD" disabled>Clear OD</button>
                 <button type="button" class="btn btn-danger clel-reset" id="clel_reset_btn" disabled title="Stores 0 as the opening CL, EL and OD of the selected employees (existing records only)">Reset to Zero</button>
+                <button type="button" class="btn btn-default" id="clel_fill_btn" title="Copy one opening value into the Opening CL, EL or OD fields of many employees (form only - Save stores it)"><i class="fa fa-clone"></i> Bulk fill</button>
                 <a class="btn btn-default" href="<?PHP $cl_rq=$cl_link.($page>1 ? 'page='.(int)$page : ''); echo htmlspecialchars(strtok($_SERVER['REQUEST_URI'],'?').($cl_rq!=='' ? '?'.rtrim($cl_rq,'&') : ''),ENT_QUOTES); ?>"><i class="fa fa-refresh"></i> Refresh</a>
             </div>
             <?PHP
@@ -401,11 +444,15 @@ insert_log($log_object);
             <form class="cmxform form-horizontal tasi-form" id="signupForm" method="post" >
               <input type="hidden" name="csrf_token" value="<?PHP echo htmlspecialchars($cl_csrf,ENT_QUOTES); ?>" />
               <input type="hidden" name="action" value="save" />
+              <input type="hidden" name="bulk_json" id="clel_bulk_json" value="" />
+              <input type="hidden" name="bulk_ack" id="clel_bulk_ack" value="" />
               <input type="hidden" name="return_page" value="<?PHP echo (int)$page; ?>" />
               <?PHP foreach($cl_filter['cats'] as $cl_hc) echo '<input type="hidden" name="f_cat[]" value="'.(int)$cl_hc.'" />'; foreach($cl_filter['staff'] as $cl_hs) echo '<input type="hidden" name="f_fs[]" value="'.(int)$cl_hs.'" />'; ?>
 
                  <div class="form-group ">
                          <div  class="col-sm-12">
+                         <div id="clel_fillmsg" class="alert alert-info" style="display:none;" role="status"></div>
+                         <div id="clel_staged" class="alert alert-warning" style="display:none;" role="status"></div>
                          <div class="clel-meta text-muted">
                          <?PHP
                       if($total_pages>0)
@@ -431,9 +478,9 @@ insert_log($log_object);
                                   <th nowrap width="8%">Available CL</th>
                                   <th nowrap width="8%">Available EL</th>
                                   <th nowrap width="8%">Available OD</th>
-                                  <th nowrap width="8%" title="Manual opening balance (blank = none)">Opening CL</th>
-                                  <th nowrap width="8%" title="Manual opening balance (blank = none)">Opening EL</th>
-                                  <th nowrap width="8%" title="Manual opening balance (blank = none)">Opening OD</th>
+                                  <th nowrap width="8%" title="Manual opening balance (blank = none)">Opening CL <a href="#" class="clel-fill-col" data-col="CL" title="Fill Opening CL for many employees (form only)">Fill</a></th>
+                                  <th nowrap width="8%" title="Manual opening balance (blank = none)">Opening EL <a href="#" class="clel-fill-col" data-col="EL" title="Fill Opening EL for many employees (form only)">Fill</a></th>
+                                  <th nowrap width="8%" title="Manual opening balance (blank = none)">Opening OD <a href="#" class="clel-fill-col" data-col="OD" title="Fill Opening OD for many employees (form only)">Fill</a></th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -574,10 +621,40 @@ insert_log($log_object);
       </div></div>
     </div>
 
+    <!-- Bulk fill: copies ONE value into ONE opening column of the chosen employees. Form fields only; Save stores. -->
+    <div class="modal fade" id="clel_fill_modal" tabindex="-1" role="dialog" aria-labelledby="clel_fill_title">
+      <div class="modal-dialog" role="document"><div class="modal-content">
+        <div class="modal-header"><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+          <h4 class="modal-title" id="clel_fill_title">Bulk fill an opening balance</h4></div>
+        <div class="modal-body">
+          <p class="text-muted">This only fills the form fields. <strong>Nothing is stored until you press &ldquo;Save opening balances&rdquo;.</strong> Only the chosen column is filled; the other columns and the calculated Available values are not touched.</p>
+          <div class="form-group"><label>Column</label><br />
+            <label class="radio-inline"><input type="radio" name="clel_fill_col" value="CL" checked /> Opening CL</label>
+            <label class="radio-inline"><input type="radio" name="clel_fill_col" value="EL" /> Opening EL</label>
+            <label class="radio-inline"><input type="radio" name="clel_fill_col" value="OD" /> Opening OD</label></div>
+          <div class="form-group"><label for="clel_fill_val">Value</label>
+            <input type="text" id="clel_fill_val" class="form-control" maxlength="6" autocomplete="off" style="max-width:160px;" />
+            <span class="help-block" id="clel_fill_src"></span></div>
+          <div class="form-group"><label>Apply to</label>
+            <div class="radio"><label><input type="radio" name="clel_fill_scope" value="page" checked /> This page &mdash; <span id="clel_fill_n_page"></span> employees (the rows you see)</label></div>
+            <div class="radio" id="clel_fill_filter_row" style="display:none;"><label><input type="radio" name="clel_fill_scope" value="filter" /> All filtered results &mdash; <span id="clel_fill_n_filter"></span> employees on all pages</label></div>
+            <div class="radio"><label class="text-danger"><input type="radio" name="clel_fill_scope" value="system" /> The entire system &mdash; <strong><?PHP echo (int)$cl_system_total; ?></strong> active employees (ignores the filter)</label></div>
+          </div>
+          <div id="clel_fill_info" class="alert alert-info" style="display:none;"></div>
+          <div class="checkbox" id="clel_fill_ack_row" style="display:none;"><label><input type="checkbox" id="clel_fill_ack" /> I confirm: fill <span id="clel_fill_ack_col"></span> with <strong id="clel_fill_ack_val"></strong> for <strong>ALL <?PHP echo (int)$cl_system_total; ?></strong> active employees in the system.</label></div>
+          <div id="clel_fill_err" class="text-danger" style="display:none;"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-info" id="clel_fill_apply">Fill the form fields</button>
+        </div>
+      </div></div>
+    </div>
+
   <span id="update_script">  </span> <?PHP   echo $basic_js_details_array['basic'].$basic_js_details_array['drop_down'] ?>
    <script>
    (function(){
-     var CSRF = <?PHP echo json_encode($cl_csrf); ?>, TOTAL = <?PHP echo (int)$cl_system_total; ?>, KEY = 'clel_selection_v1', SIG = <?PHP echo json_encode($cl_sig); ?>, FILTER = <?PHP echo json_encode(array('active'=>($cl_filter['active'] && $cl_filter['error']===''),'cat'=>$cl_filter['cats'],'fs'=>$cl_filter['staff'])); ?>, RESET = <?PHP echo $cl_reset_sel ? 'true' : 'false'; ?>;
+     var CSRF = <?PHP echo json_encode($cl_csrf); ?>, TOTAL = <?PHP echo (int)$cl_system_total; ?>, KEY = 'clel_selection_v1', SIG = <?PHP echo json_encode($cl_sig); ?>, FILTER = <?PHP echo json_encode(array('active'=>($cl_filter['active'] && $cl_filter['error']===''),'cat'=>$cl_filter['cats'],'fs'=>$cl_filter['staff'])); ?>, RESET = <?PHP echo $cl_reset_sel ? 'true' : 'false'; ?>, RESET_STAGED = <?PHP echo $cl_reset_staged ? 'true' : 'false'; ?>;
      // ONE source of truth: sel (employee id -> 1, so an id can never be counted twice) and allMode. Everything on screen is drawn from it by render().
      var sel = {}, allMode = false, busy = false, pendingPhrase = '', notice = '';
      if (!RESET) {
@@ -693,30 +770,172 @@ insert_log($log_object);
      $('#signupForm').on('submit', function(){ $('#clel_save').prop('disabled', true); });
      render();
 
-     // ---- Category / Staff filter drop-downs (same multipleSelect component and behaviour as Reports Month) ----
-     var staffTimer = null, staffKeep = {};
+     // ---- Category / Staff filter drop-downs (same multipleSelect component as Reports Month) ----
+     var staffTimer = null, STAFF_ALL = $('#cl_staff option').length;
+     function staffVals(){ return $('#cl_staff').multipleSelect('getSelects') || []; }
+     function visibleStaffValues(){ var v = []; $('#cl_staff + .ms-parent .ms-drop ul > li:not(.ms-select-all) input[type=checkbox]').filter(':visible').each(function(){ v.push(this.value); }); return v; }   // the plugin hides the label of a non-matching item
+     function searchText(){ return $.trim($('#cl_staff + .ms-parent .ms-search input').val() || ''); }
+     var staffNotice = '';
      function staffInfo(){
-       var total = $('#cl_staff option').length, n = ($('#cl_staff').multipleSelect('getSelects') || []).length;
-       $('#cl_staff_info').text(($('#cl_category').val() || []).length === 0 ? 'Choose a category to list staff.' : (total === 0 ? 'No staff in the chosen category.' : (n === 0 || n === total ? 'All ' + total + ' staff of the chosen category will be listed.' : n + ' of ' + total + ' staff chosen: only these will be listed.')));
+       var total = $('#cl_staff option').length, n = staffVals().length, cats = $('#cl_category').val() || [];
+       var scope = cats.length ? 'the chosen category' : 'all active staff';
+       var t = total === 0 ? 'No staff to list.' : (n === 0 || n === total ? 'All ' + total + ' staff of ' + scope + ' will be listed. (Search by Staff ID or name.)' : n + ' of ' + total + ' staff chosen: only these will be listed.');
+       $('#cl_staff_info').text(t + (staffNotice ? ' ' + staffNotice : ''));
+       staffActionsRefresh();
+     }
+     // Select all in the drop-down: three separate, labelled actions (the plugin's own select-all is switched off so it cannot mean different things)
+     function staffDecorate(){
+       var $drop = $('#cl_staff + .ms-parent .ms-drop');
+       if (!$drop.length || $drop.find('.clel-ms-actions').length) return;
+       $drop.find('.ms-search').after('<div class="clel-ms-actions"><a href="#" data-act="results">Select all results (<span class="n-res">0</span>)</a><a href="#" data-act="all">Select all <span class="n-all"></span></a><a href="#" data-act="none">Clear</a><span class="clel-ms-count"></span></div>');
+       $drop.find('.ms-search input').on('input keyup', function(){
+         var inst = $('#cl_staff').data('multipleSelect'); if (inst) inst.filter();      // a pasted search filters too (the plugin only listens to key-up)
+         staffActionsRefresh();
+       });
+     }
+     function staffActionsRefresh(){
+       var $a = $('#cl_staff + .ms-parent .clel-ms-actions'); if (!$a.length) return;
+       var searching = searchText() !== '', res = searching ? visibleStaffValues().length : 0, total = $('#cl_staff option').length;
+       $a.find('.n-res').text(res);
+       $a.find('[data-act=results]').toggleClass('disabled', !searching || res === 0).attr('title', searching ? 'Add every employee matching the search to the selection' : 'Type a search first: this adds only the employees matching it');
+       $a.find('.n-all').text('(' + total + ($('#cl_category').val() && $('#cl_category').val().length ? ' in the category)' : ' staff)'));
+       $a.find('[data-act=all]').attr('title', 'Select every employee in this list (the whole category), whatever the search says');
+       $a.find('.clel-ms-count').text(staffVals().length + ' selected');
+     }
+     $(document).on('click', '.clel-ms-actions a', function(e){
+       e.preventDefault(); e.stopPropagation();
+       if ($(this).hasClass('disabled')) return;
+       var act = $(this).data('act'), cur = staffVals(), next;
+       if (act === 'results') { var seen = {}; next = []; $.each(cur.concat(visibleStaffValues()), function(i, v){ if (!seen[v]) { seen[v] = 1; next.push(v); } }); }   // unique ids
+       else if (act === 'all') { next = $('#cl_staff option').map(function(){ return this.value; }).get(); }
+       else { next = []; }
+       $('#cl_staff').multipleSelect('setSelects', next);
+       staffNotice = ''; staffInfo();
+     });
+     function staffInit(){
+       $('#cl_staff').multipleSelect({ filter: true, selectAll: false, placeholder: 'All staff (none selected)', countSelected: '# of % staff selected', minimumCountSelected: 2, onClose: staffInfo, onOpen: function(){ staffDecorate(); staffActionsRefresh(); } });
+       staffDecorate();
      }
      function loadStaff(){
        var cats = $('#cl_category').val() || [];
-       var keep = {}; ($('#cl_staff').multipleSelect('getSelects') || []).forEach(function(v){ keep[v] = 1; });
-       $.each(staffKeep, function(k){ keep[k] = 1; }); staffKeep = {};
-       if (cats.length === 0) { $('#cl_staff').empty().multipleSelect('refresh'); staffInfo(); return; }
+       var keep = {}; staffVals().forEach(function(v){ keep[v] = 1; });
+       var before = staffVals().length;
        $.getJSON(location.pathname, { staff_list: 1, 'cat[]': cats }).done(function(r){
-         var s = $('#cl_staff').empty();
+         var s = $('#cl_staff').empty(), kept = 0;
          // staff who are not in the new category list are dropped here: an incompatible choice cannot survive a category change
-         $.each(r.staff || [], function(i, e){ s.append($('<option>').val(e.id).text(e.code + ' - ' + e.name).prop('selected', !!keep[e.id])); });
-         s.multipleSelect('refresh'); staffInfo();
-       }).fail(function(){ $('#cl_staff').empty().multipleSelect('refresh'); $('#cl_staff_info').text('The staff list could not be loaded. Press Go to list every employee of the chosen category.'); });
+         $.each(r.staff || [], function(i, e){ var on = !!keep[e.id]; if (on) kept++; s.append($('<option>').val(e.id).text(e.code + ' - ' + e.name).prop('selected', on)); });
+         staffNotice = before > kept ? (before - kept) + ' chosen staff were removed because they are not in the chosen category.' : '';
+         s.multipleSelect('refresh'); staffDecorate(); staffInfo();
+       }).fail(function(){ $('#cl_staff').empty().multipleSelect('refresh'); staffDecorate(); $('#cl_staff_info').text('The staff list could not be loaded. Press Go to list every employee of the chosen category.'); });
      }
      $('#cl_category').multipleSelect({ filter: true, placeholder: 'All categories (none selected)' });
-     $('#cl_staff option:selected').each(function(){ staffKeep[this.value] = 1; });
-     $('#cl_staff').multipleSelect({ filter: true, selectAll: true, placeholder: 'All staff (none selected)', selectAllText: 'Select all staff', allSelected: 'All staff selected', countSelected: '# of % staff selected', minimumCountSelected: 2, onClose: staffInfo, onCheckAll: staffInfo, onUncheckAll: staffInfo });
-     staffKeep = {};
+     staffInit();
      staffInfo();
      $('#cl_category').on('change', function(){ clearTimeout(staffTimer); staffTimer = setTimeout(loadStaff, 300); });
+
+     // ---- Bulk fill of one opening column: fills form fields only; Save stores ----
+     var COLS = { CL: 'comp_cl', EL: 'comp_el', OD: 'comp_od' }, STAGED_KEY = 'clel_staged_v1', staged = null, lastEdit = {}, scopeCache = {};
+     var FILTER_N = <?PHP echo (int)$total_pages; ?>, FILTER_ON = FILTER.active;
+     function validAmount(v){ return v === '' || (v.length <= 5 && /^\d{1,3}(\.\d{1,2})?$/.test(v)); }
+     function colInputs(type){ return $('input[name="' + COLS[type] + '[]"]'); }
+     function pkOfRow($tr){ return $tr.find('input[name="s_id[]"]').val(); }
+     function loadStaged(){
+       if (RESET_STAGED) { try { sessionStorage.removeItem(STAGED_KEY); } catch (e) {} return; }
+       try {
+         var s = JSON.parse(sessionStorage.getItem(STAGED_KEY) || 'null');
+         if (!s || !s.items || !COLS[s.type]) return;
+         if (s.sig !== SIG) { sessionStorage.removeItem(STAGED_KEY); stagedGone = 'The filter changed, so the staged bulk fill was discarded.'; return; }
+         staged = s;
+       } catch (e) {}
+     }
+     var stagedGone = '';
+     function saveStaged(){ try { if (staged) sessionStorage.setItem(STAGED_KEY, JSON.stringify(staged)); else sessionStorage.removeItem(STAGED_KEY); } catch (e) {} }
+     function stagedBanner(){
+       var $b = $('#clel_staged');
+       if (!staged) { $b.hide().empty(); $('#clel_bulk_json').val(''); $('#clel_bulk_ack').val(''); if (stagedGone) { $b.attr('class', 'alert alert-info').text(stagedGone).show(); } return; }
+       $b.attr('class', 'alert alert-warning').html('<strong>Staged bulk fill:</strong> Opening ' + staged.type + ' = <strong>' + (staged.val === '' ? '(blank)' : $('<i>').text(staged.val).html()) + '</strong> for <strong>' + staged.count + '</strong> employee(s) ('
+         + (staged.scope === 'system' ? 'the entire system' : 'all filtered results') + '). The fields on this page are filled; employees on other pages are filled when you open them. <strong>Nothing is stored until you press Save opening balances.</strong> '
+         + '<a href="#" id="clel_staged_discard" class="btn btn-xs btn-default">Discard bulk fill</a>').show();
+       $('#clel_bulk_json').val(JSON.stringify({ col: COLS[staged.type], val: staged.val, scope: staged.scope, total: staged.total, items: staged.items }));
+       $('#clel_bulk_ack').val(staged.scope === 'system' ? '1' : '');
+     }
+     function applyStaged(){
+       if (!staged) return;
+       var map = {}; $.each(staged.items, function(i, it){ map[String(it[0])] = 1; });
+       colInputs(staged.type).each(function(){ var $tr = $(this).closest('tr'); if (map[pkOfRow($tr)]) { $(this).val(staged.val).addClass('clel-staged'); } });
+     }
+     $(document).on('click', '#clel_staged_discard', function(e){
+       e.preventDefault();
+       if (!staged) return;
+       var col = COLS[staged.type], val = staged.val;
+       // put back the value each field had when the page was loaded (only fields still holding the staged value)
+       colInputs(staged.type).filter('.clel-staged').each(function(){ if ($(this).val() === val) { var $tr = $(this).closest('tr'); $(this).val($tr.find('input[name="' + col.replace('comp_', 'o_') + '[]"]').val()); } $(this).removeClass('clel-staged'); });
+       staged = null; stagedGone = ''; saveStaged(); stagedBanner();
+     });
+     $(document).on('input', 'input[name="comp_cl[]"], input[name="comp_el[]"], input[name="comp_od[]"]', function(){
+       var type = this.name.indexOf('comp_cl') === 0 ? 'CL' : (this.name.indexOf('comp_el') === 0 ? 'EL' : 'OD');
+       lastEdit[type] = { val: $.trim(this.value), code: $(this).closest('tr').find('td').eq(2).clone().children().remove().end().text().trim() };
+       $(this).removeClass('clel-staged');
+     });
+     function fillScope(){ return $('input[name=clel_fill_scope]:checked').val(); }
+     function fillType(){ return $('input[name=clel_fill_col]:checked').val(); }
+     function fillRefresh(){
+       var type = fillType(), scope = fillScope(), val = $.trim($('#clel_fill_val').val()), $info = $('#clel_fill_info');
+       $('#clel_fill_err').hide();
+       $('#clel_fill_ack_row').toggle(scope === 'system');
+       $('#clel_fill_ack_col').text('Opening ' + type); $('#clel_fill_ack_val').text(val === '' ? '(blank)' : val);
+       $('#clel_fill_apply').prop('disabled', scope === 'system' && !$('#clel_fill_ack').prop('checked'));
+       if (scope === 'page') {
+         var noRec = $('input[name="r_id[]"]').filter(function(){ return this.value === ''; }).length;
+         $info.html('Fills Opening ' + type + ' of the <strong>' + $('.clel-sel').length + '</strong> employees on this page' + (noRec ? '; ' + noRec + ' of them have no opening-balance record yet (Save creates it, as it does when you type a value).' : '.') + (val === '' ? ' A blank value means "no manual balance - follow the policy".' : '')).show();
+         return;
+       }
+       var key = type + '|' + scope;
+       var show = function(r){ $info.html('Prepares Opening ' + type + ' = <strong>' + (val === '' ? '(blank)' : val) + '</strong> for <strong>' + r.count + '</strong> employee(s) ' + (scope === 'system' ? 'in the entire system' : 'matching the filter') + ': ' + r.with_record + ' have a record, <strong>' + r.without_record + '</strong> have none (Save creates one for them). Nothing is stored until Save.').show(); };
+       if (scopeCache[key]) { show(scopeCache[key]); return; }
+       $info.text('Counting...').show();
+       $.getJSON(location.pathname, { bulk_scope: 1, type: type, scope: scope, 'cat[]': FILTER.cat, 'fs[]': FILTER.fs }).done(function(r){ if (r.ok) { scopeCache[key] = r; show(r); } else $info.text(r.error || 'The employees could not be counted.').show(); })
+         .fail(function(x){ var m = 'The employees could not be counted.'; try { m = JSON.parse(x.responseText).error || m; } catch (e) {} $info.text(m).show(); });
+     }
+     function fillOpen(type){
+       scopeCache = {};
+       $('input[name=clel_fill_col][value=' + type + ']').prop('checked', true);
+       $('input[name=clel_fill_scope][value=page]').prop('checked', true);
+       $('#clel_fill_n_page').text($('.clel-sel').length); $('#clel_fill_n_filter').text(FILTER_N);
+       $('#clel_fill_filter_row').toggle(FILTER_ON && FILTER_N > 0);
+       $('#clel_fill_ack').prop('checked', false);
+       var le = lastEdit[type];
+       $('#clel_fill_val').val(le ? le.val : '');
+       $('#clel_fill_src').text(le ? 'Taken from the field you last edited (' + le.code + '); change it here if needed. Leave empty to fill with "no manual balance".' : 'Type the value, or edit one employee\'s field first and it is offered here.');
+       fillRefresh();
+       $('#clel_fill_modal').modal('show');
+     }
+     $('#clel_fill_btn').on('click', function(){ var t = 'CL'; $.each(lastEdit, function(k){ t = k; }); fillOpen(t); });
+     $(document).on('click', '.clel-fill-col', function(e){ e.preventDefault(); fillOpen($(this).data('col')); });
+     $('input[name=clel_fill_col], input[name=clel_fill_scope]').on('change', function(){ if (this.name === 'clel_fill_col') { var le = lastEdit[fillType()]; $('#clel_fill_val').val(le ? le.val : $('#clel_fill_val').val()); } fillRefresh(); });
+     $('#clel_fill_val').on('input', fillRefresh);
+     $('#clel_fill_ack').on('change', fillRefresh);
+     $('#clel_fill_apply').on('click', function(){
+       var type = fillType(), scope = fillScope(), val = $.trim($('#clel_fill_val').val());
+       if (!validAmount(val)) { $('#clel_fill_err').text('Enter a number up to 999.99 with at most 2 decimals, or leave the value empty.').show(); return; }
+       if (scope === 'system' && !$('#clel_fill_ack').prop('checked')) { $('#clel_fill_err').text('Confirm the entire-system fill first.').show(); return; }
+       if (scope === 'page') {
+         var n = 0; colInputs(type).each(function(){ $(this).val(val).addClass('clel-staged'); n++; });
+         $('#clel_fillmsg').text('Opening ' + type + ' set to ' + (val === '' ? '(blank)' : val) + ' in ' + n + ' fields on this page. Review them, then press Save opening balances. Nothing is stored yet.').show();
+         $('#clel_fill_modal').modal('hide');
+         return;
+       }
+       var $btn = $(this).prop('disabled', true);
+       $.getJSON(location.pathname, { bulk_scope: 1, type: type, scope: scope, 'cat[]': FILTER.cat, 'fs[]': FILTER.fs }).done(function(r){
+         $btn.prop('disabled', false);
+         if (!r.ok) { $('#clel_fill_err').text(r.error || 'The employees could not be loaded.').show(); return; }
+         staged = { sig: SIG, type: type, val: val, scope: scope, total: r.total_active, count: r.count, items: r.items };
+         stagedGone = ''; saveStaged(); applyStaged(); stagedBanner();
+         $('#clel_fillmsg').hide();
+         $('#clel_fill_modal').modal('hide');
+       }).fail(function(x){ $btn.prop('disabled', false); var m = 'The employees could not be loaded.'; try { m = JSON.parse(x.responseText).error || m; } catch (e) {} $('#clel_fill_err').text(m).show(); });
+     });
+     loadStaged(); applyStaged(); stagedBanner();
    })();
    </script>
 
