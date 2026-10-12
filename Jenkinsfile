@@ -456,6 +456,162 @@ pipeline {
       }
     }
 
+    /* ---------- 8) GitHub Package Status (read-only) ---------- */
+    // Asks the GitHub Packages REST API for the container package (ID, visibility) and asks GHCR whether every tag pushed by THIS build
+    // exists and resolves to one digest equal to the one `docker push` recorded. Nothing is changed, pushed or deleted here.
+    // Credential: the same "github-pat-mani" (GIT_CRED_ID) as the push; a classic PAT needs read:packages (write:packages includes it).
+    // If a check fails the stage is FAILED and the build UNSTABLE (visible, never reported as verified); the push is not undone.
+    stage('GitHub Package Status') {
+      steps {
+        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+          withCredentials([usernamePassword(
+            credentialsId: env.GIT_CRED_ID,
+            usernameVariable: 'GH_USER',
+            passwordVariable: 'GH_PAT'
+          )]) {
+            sh '''
+            set +x
+            # Jenkins starts sh steps with -e: this script reports its own failures (FAIL flag), a grep that finds nothing must not abort it
+            set +e
+            set -u
+            mkdir -p reports
+            # Everything that could hold a registry token or response headers lives in a private temp directory OUTSIDE the workspace (never archived),
+            # and is removed on every exit path, including a failure or an abort.
+            TMPD=$(mktemp -d) || { echo "FAILED: cannot create a temporary directory"; exit 1; }
+            chmod 700 "$TMPD"
+            trap 'rm -rf "$TMPD"' EXIT
+            REPORT=reports/ghcr-package-status.txt
+            : > "$REPORT"
+            say() { echo "$*" | tee -a "$REPORT"; }
+            FAIL=0
+            fail() { say "FAILED: $*"; FAIL=1; }
+            # Secrets: the token is handed to curl on stdin as a curl config line, so it is never on a command line or in a process list,
+            # and it is never written to a file or echoed. Jenkins also masks the credential values in the console log.
+            bearer_cfg() { echo 'header = "Authorization: Bearer '"$1"'"'; }
+            basic_cfg() { echo 'user = "'"$GH_USER"':'"$GH_PAT"'"'; }
+
+            REG_HOST="${IMAGE%%/*}"
+            REPO_PATH="${IMAGE#*/}"
+            PKG_OWNER="${REPO_PATH%%/*}"
+            PKG_NAME="${REPO_PATH#*/}"
+            GIT_URL=$(git config --get remote.origin.url 2>/dev/null || echo unknown)
+            GH_REPO=$(echo "$GIT_URL" | sed -E 's#^(https://|git@)github[.]com[:/]##; s#[.]git$##')
+
+            say "=== GitHub Package Status ==="
+            say "Registry hostname : $REG_HOST"
+            say "GitHub repository : $GH_REPO"
+            say "Image             : $IMAGE"
+            say "Image tag (build) : $PRIMARY_TAG   (all tags of this build: $TAGS)"
+
+            if [ "$PKG_OWNER" != "$(echo "$GH_OWNER" | tr 'A-Z' 'a-z')" ]; then
+              fail "image owner '$PKG_OWNER' does not match the configured GitHub owner '$GH_OWNER'"
+            fi
+
+            # ---------- 1) GitHub Packages REST API ----------
+            api_get() {
+              # $1 = URL, $2 = output file; prints the HTTP status (000 when the request itself failed)
+              bearer_cfg "$GH_PAT" | curl -sS --connect-timeout 10 --max-time 30 -K - -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' -o "$2" -w '%{http_code}' "$1" 2>/dev/null || echo 000
+            }
+            OWNER_TYPE=$(api_get "https://api.github.com/users/$PKG_OWNER" reports/ghcr-owner.json >/dev/null; grep -m1 -Eo '"type": *"[A-Za-z]+"' reports/ghcr-owner.json 2>/dev/null | cut -d'"' -f4)
+            case "$OWNER_TYPE" in
+              Organization) API_PATH="orgs/$PKG_OWNER/packages/container/$PKG_NAME" ;;
+              User)         API_PATH="users/$PKG_OWNER/packages/container/$PKG_NAME" ;;
+              *)            API_PATH="users/$PKG_OWNER/packages/container/$PKG_NAME"; say "NOTE: could not determine whether '$PKG_OWNER' is a user or an organization; using the user endpoint" ;;
+            esac
+            say "GitHub API       : GET /$API_PATH   (owner type: ${OWNER_TYPE:-unknown})"
+
+            PKG_JSON=reports/ghcr-package.json
+            code=$(api_get "https://api.github.com/$API_PATH" "$PKG_JSON")
+            PKG_ID=""
+            case "$code" in
+              200)
+                PKG_ID=$(grep -m1 -Eo '"id": *[0-9]+' "$PKG_JSON" | grep -Eo '[0-9]+')
+                API_NAME=$(grep -m1 -Eo '"name": *"[^"]*"' "$PKG_JSON" | cut -d'"' -f4)
+                API_TYPE=$(grep -m1 -Eo '"package_type": *"[^"]*"' "$PKG_JSON" | cut -d'"' -f4)
+                API_VIS=$(grep -m1 -Eo '"visibility": *"[^"]*"' "$PKG_JSON" | cut -d'"' -f4)
+                API_REPO=$(grep -m1 -Eo '"full_name": *"[^"]*"' "$PKG_JSON" | cut -d'"' -f4)
+                API_VERS=$(grep -m1 -Eo '"version_count": *[0-9]+' "$PKG_JSON" | grep -Eo '[0-9]+')
+                say "GitHub API HTTP  : 200 OK"
+                say "GHCR package name: ${API_NAME:-?}"
+                say "GitHub package ID: ${PKG_ID:-?}"
+                say "Package type     : ${API_TYPE:-?}"
+                say "Visibility       : ${API_VIS:-(not returned)}"
+                say "Linked repository: ${API_REPO:-(package is not linked to a repository)}"
+                say "Versions (tags/digests stored): ${API_VERS:-?}"
+                [ -n "$PKG_ID" ] || fail "the API answered 200 but no package ID was found in the response"
+                [ "$API_NAME" = "$PKG_NAME" ] || fail "the API returned package '${API_NAME:-?}' but this build published '$PKG_NAME'"
+                [ "$API_TYPE" = "container" ] || fail "the API returned package type '${API_TYPE:-?}', expected 'container'"
+                ;;
+              401|403) fail "GitHub API HTTP $code: authentication or permission problem. The Jenkins credential '${GIT_CRED_ID:-?}' needs a classic personal access token with read:packages (write:packages includes it), owned by a user who can see this package." ;;
+              404)     fail "GitHub API HTTP 404: package '$PKG_NAME' of '$PKG_OWNER' was not found or this token cannot access it (check the package name and owner, and read:packages)." ;;
+              000)     fail "GitHub API request failed before any HTTP answer (network/DNS/TLS problem from this Jenkins agent to api.github.com)." ;;
+              *)       fail "GitHub API HTTP $code (unexpected). See the status line of $PKG_JSON on the agent; no secrets are logged." ;;
+            esac
+
+            # ---------- 2) is the tag published by THIS build really in GHCR? ----------
+            say "--- Registry check (manifest per tag, via https://$REG_HOST/v2/$REPO_PATH/manifests/<tag>) ---"
+            tcode=$(basic_cfg | curl -sS --connect-timeout 10 --max-time 30 -K - -o "$TMPD/token" -w '%{http_code}' "https://$REG_HOST/token?service=$REG_HOST&scope=repository:$REPO_PATH:pull" 2>/dev/null || echo 000)
+            REG_TOKEN=""
+            if [ "$tcode" = "200" ]; then REG_TOKEN=$(grep -m1 -Eo '"token": *"[^"]*"' "$TMPD/token" | cut -d'"' -f4); fi
+            rm -f "$TMPD/token"
+            if [ -z "$REG_TOKEN" ]; then
+              case "$tcode" in
+                401|403) fail "GHCR token request HTTP $tcode: the credential was refused by the registry (authentication or permission problem)." ;;
+                000)     fail "GHCR token request failed before any HTTP answer (network problem from this agent to $REG_HOST)." ;;
+                *)       fail "GHCR token request HTTP $tcode: no registry token received; tags could not be verified." ;;
+              esac
+            else
+              ACCEPT='Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json'
+              PRIMARY_DIGEST=""
+              for tag in $(echo "$TAGS" | tr ',' ' '); do
+                [ -n "$tag" ] || continue
+                hc=$(bearer_cfg "$REG_TOKEN" | curl -sS -I --connect-timeout 10 --max-time 30 -K - -H "$ACCEPT" -D "$TMPD/headers" -o /dev/null -w '%{http_code}' "https://$REG_HOST/v2/$REPO_PATH/manifests/$tag" 2>/dev/null || echo 000)
+                dg=$(grep -i '^docker-content-digest:' "$TMPD/headers" 2>/dev/null | tr -d '[:cntrl:]' | sed -E 's/^[^:]*: *//')
+                rm -f "$TMPD/headers"
+                if [ "$hc" = "200" ] && [ -n "$dg" ]; then
+                  say "  tag $tag : present, digest $dg"
+                  [ "$tag" = "$PRIMARY_TAG" ] && PRIMARY_DIGEST="$dg"
+                  echo "$tag $dg" >> "$TMPD/digests"
+                else
+                  case "$hc" in
+                    404) fail "tag '$tag' was NOT found in $IMAGE (HTTP 404) although the push step reported success" ;;
+                    401|403) fail "tag '$tag': registry HTTP $hc (authentication or permission problem)" ;;
+                    *) fail "tag '$tag' could not be verified (registry HTTP $hc)" ;;
+                  esac
+                fi
+              done
+              # every tag of this build is the same image: all digests must be equal, and equal to the digest docker recorded when it pushed
+              if [ -f "$TMPD/digests" ]; then
+                NDIG=$(awk '{print $2}' "$TMPD/digests" | sort -u | wc -l | tr -d ' ')
+                [ "$NDIG" = "1" ] || fail "the tags of this build point to $NDIG different digests in GHCR (they must all be the same image)"
+                rm -f "$TMPD/digests"
+              fi
+              LOCAL_DIGEST=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE:$PRIMARY_TAG" 2>/dev/null | grep "^$IMAGE@" | head -n 1 | sed -E 's/^[^@]*@//')
+              if [ -n "$PRIMARY_DIGEST" ] && [ -n "$LOCAL_DIGEST" ]; then
+                if [ "$PRIMARY_DIGEST" = "$LOCAL_DIGEST" ]; then say "Digest check      : GHCR digest of $IMAGE:$PRIMARY_TAG equals the digest recorded by docker push ($LOCAL_DIGEST)"
+                else fail "GHCR digest of $IMAGE:$PRIMARY_TAG ($PRIMARY_DIGEST) differs from the digest recorded by docker push ($LOCAL_DIGEST)"; fi
+              else
+                say "Digest check      : skipped (local push digest not available on this agent); tag presence was still verified above"
+              fi
+            fi
+
+            if [ "$FAIL" = "0" ]; then
+              say "VERIFICATION RESULT: SUCCESS - package ${PKG_NAME} (ID ${PKG_ID}) exists on GitHub and every tag of this build (${TAGS}) is present in $REG_HOST with the same digest."
+            else
+              say "VERIFICATION RESULT: FAILED - see the FAILED lines above. The image push itself is not changed or undone by this stage."
+              exit 1
+            fi
+            '''
+          }
+        }
+      }
+      post {
+        always {
+          archiveArtifacts artifacts: 'reports/ghcr-package-status.txt, reports/ghcr-package.json', allowEmptyArchive: true
+        }
+      }
+    }
+
   }
 
   post {
