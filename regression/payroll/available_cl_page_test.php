@@ -130,7 +130,7 @@ t('page: shows Available CL / EL / OD, Opening columns, selection menu, the thre
 $active = (int)one("SELECT COUNT(*) FROM staff_profile_tb WHERE del=1 AND (releaving_date > DATE(NOW()) OR releaving_date='0000-00-00')");
 t('page: one checkbox per employee on the page (50 per page), a select-this-page control and an explicit all-staff entry that names the total', substr_count($html, 'class="clel-sel"') === min(50, $active) && strpos($html, 'clel_check_page') !== false && strpos($html, "Select ALL staff in the system ($active employees)") !== false, array(substr_count($html, 'class="clel-sel"'), $active));
 t('page: the Clear buttons start disabled (nothing selected)', substr_count($html, 'class="btn btn-warning clel-clear"') === 3 && substr_count($html, 'disabled') >= 3);
-preg_match('~<tr class="odd gradeX" >\s*<td><input type="checkbox" class="clel-sel" value="' . $A . '" />.*?</tr>~s', $html, $row);
+preg_match('~<tr class="odd gradeX" >\s*<td class="clel-selcell"><input type="checkbox" class="clel-sel" value="' . $A . '"[^>]*/>.*?</tr>~s', $html, $row);
 t('page: the row of an employee with a manual opening balance shows the value in the Opening input and a calculated number in Available', isset($row[0]) && strpos($row[0], 'value="5"') !== false && preg_match('~class="clel-bal">[0-9.]+|class="clel-bal">Unlimited~', $row[0]) === 1, $row[0] ?? null);
 
 $un = pg(null, null, array('empusername_login' => 'nobody', 'empuserauth_login' => 'Staff', 'empuserid_login' => '999999', 'stclgusername_session_id' => 'clel'));

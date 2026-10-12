@@ -17,6 +17,7 @@ $cl_dt=(string)($a_user_dt ?? date('Y-m-d H:i:s')); $cl_ip=(string)($a_user_ip ?
 $cl_csrf=cis_clel_csrf_token();
 $report='';
 if(!empty($_SESSION['cis_clel_flash'])){ $report=$_SESSION['cis_clel_flash']; unset($_SESSION['cis_clel_flash']); }
+$cl_reset_sel=!empty($_SESSION['cis_clel_reset_sel']); unset($_SESSION['cis_clel_reset_sel']);
 
 function cis_clel_json($data,$status=200){ http_response_code($status); header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); echo json_encode($data); exit; }
 function cis_clel_back($html){ $_SESSION['cis_clel_flash']=$html; header('Location: '.strtok($_SERVER['REQUEST_URI'],'?').(isset($_POST['return_page']) && ctype_digit((string)$_POST['return_page']) && (int)$_POST['return_page']>1 ? '?page='.(int)$_POST['return_page'] : '')); exit; }
@@ -105,6 +106,7 @@ if($_SERVER['REQUEST_METHOD']=='POST')
       foreach($cl_res['failed'] as $cl_pk=>$cl_why){ if(++$cl_i>20){ $cl_msg.='<li>… and '.($cl_failc-20).' more (see the audit log)</li>'; break; } $cl_msg.='<li>staff #'.(int)$cl_pk.': '.htmlspecialchars($cl_why,ENT_QUOTES).'</li>'; }
       $cl_msg.='</ul>';
     }
+    $_SESSION['cis_clel_reset_sel']=1;     // the operation ran: the page then forgets the remembered selection so a stale one cannot be cleared again by accident
     cis_clel_back(cis_clel_alert($cl_failc==0 && $cl_res['error']=='' ? 'ok' : 'err',$cl_msg));
   }
 
@@ -181,9 +183,19 @@ insert_log($log_object);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<?PHP   echo $basic_style_details_array['basic'].$basic_style_details_array['date_picker']; ?>
     <style>
-      .clel-toolbar { margin-bottom:12px; }
-      .clel-toolbar .btn-group, .clel-toolbar .btn { margin-left:4px; }
-      #clel_selinfo { margin:8px 0; min-height:22px; }
+      /* only spacing / layout; colours, borders, buttons and table styles come from the shared RIT theme (erp-modern.css) */
+      .clel-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:12px; }
+      .clel-toolbar .btn, .clel-toolbar .btn-group { margin:0; }
+      .clel-toolbar .dropdown-menu > li > a.clel-danger { color:#a94442; font-weight:600; }
+      #clel_selinfo { margin:0 0 12px; padding:9px 14px; min-height:40px; }
+      .clel-tablewrap { overflow-x:auto; max-width:100%; border:0; }
+      #sample_1 { min-width:760px; }
+      .clel-meta { text-align:right; margin:0 0 6px; }
+      .clel-selcell { cursor:pointer; width:34px; }
+      .clel-selcell input { cursor:pointer; }
+      #sample_1 > tbody > tr > td, #sample_1 > thead > tr > th { vertical-align:middle; }
+      #sample_1 > thead > tr > th { white-space:normal; }
+      #sample_1 input.form-control { min-width:52px; height:32px; padding:4px 8px; }
       .clel-bal { white-space:nowrap; font-weight:600; }
       .clel-na { color:#a94442; font-weight:400; }
       #clel_modal_rows { max-height:260px; overflow:auto; }
@@ -211,6 +223,7 @@ insert_log($log_object);
            <div id="top_notification"><div class="top_notification_message"><?PHP echo $report; ?></div></div>
                     <div class="col-lg-12">
             <section class="panel">
+              <header class="panel-heading">Available CL / EL / OD</header>
                         <div class="panel-body">
 
             <?PHP
@@ -225,25 +238,22 @@ insert_log($log_object);
             if(($start+$limit)>$total_pages) $current_count=$total_pages; else $current_count=($start+$limit);
             ?>
 
-            <div class="row clel-toolbar">
-              <div class="col-sm-5"><h4 style="margin-top:6px;">Available CL / EL / OD</h4></div>
-              <div class="col-sm-7 text-right">
+            <div class="clel-toolbar">
                 <div class="btn-group">
-                  <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown" id="clel_select_menu">Select Staff <span class="caret"></span></button>
+                  <button type="button" class="btn btn-info dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" id="clel_select_menu"><i class="fa fa-check-square-o"></i> Select Staff <span class="caret"></span></button>
                   <ul class="dropdown-menu" role="menu">
                     <li><a href="#" id="clel_sel_page">Select this page (<span id="clel_page_n"><?PHP echo max(0,$current_count-$start); ?></span> employees)</a></li>
-                    <li><a href="#" id="clel_sel_all">Select ALL staff in the system (<?PHP echo (int)$total_pages; ?> employees)</a></li>
-                    <li class="divider"></li>
                     <li><a href="#" id="clel_sel_none">Clear selection</a></li>
+                    <li class="divider"></li>
+                    <li><a href="#" id="clel_sel_all" class="clel-danger">Select ALL staff in the system (<?PHP echo (int)$total_pages; ?> employees)</a></li>
                   </ul>
                 </div>
                 <button type="button" class="btn btn-warning clel-clear" data-type="CL" disabled>Clear CL</button>
                 <button type="button" class="btn btn-warning clel-clear" data-type="EL" disabled>Clear EL</button>
                 <button type="button" class="btn btn-warning clel-clear" data-type="OD" disabled>Clear OD</button>
-                <a class="btn btn-default" href="<?PHP echo htmlspecialchars(strtok($_SERVER['REQUEST_URI'],'?').($page>1 ? '?page='.(int)$page : ''),ENT_QUOTES); ?>">Refresh</a>
-              </div>
+                <a class="btn btn-default" href="<?PHP echo htmlspecialchars(strtok($_SERVER['REQUEST_URI'],'?').($page>1 ? '?page='.(int)$page : ''),ENT_QUOTES); ?>"><i class="fa fa-refresh"></i> Refresh</a>
             </div>
-            <div id="clel_selinfo" class="text-muted">No employee selected.</div>
+            <div id="clel_selinfo" class="alert alert-info" role="status" aria-live="polite">No employee selected.</div>
             <p class="help-block">"Available" is calculated by the leave rules (policy + opening balance - leave taken). The <strong>Opening</strong> columns are the manual opening balances kept in the table; a blank means "none - follow the policy". <strong>Clear</strong> removes only that one manual opening balance for the selected employees; leave requests, attendance and payroll are never changed.</p>
 
             <form class="cmxform form-horizontal tasi-form" id="signupForm" method="post" >
@@ -253,23 +263,24 @@ insert_log($log_object);
 
                  <div class="form-group ">
                          <div  class="col-sm-12">
-                         <ul class="pagination pagination-sm pull-right">
+                         <div class="clel-meta text-muted">
                          <?PHP
                       if($total_pages>0)
                       echo 'Showing '.($start+1).' to '.($current_count).' of '.$total_pages.' entries';
                       else
                       echo 'Showing 0 to 0 of 0 entries';
                                       ?>
-                      </ul>
+                      </div>
                                   </div>
                                  </div>
 
     <div class="form-group ">
                                <div class="col-sm-12">
+                            <div class="table-responsive clel-tablewrap">
                             <table class="table table-hover" id="sample_1">
                               <thead>
                                 <tr>
-                                  <th nowrap width="3%"><input type="checkbox" id="clel_check_page" title="Select / unselect every employee on this page" /></th>
+                                  <th nowrap width="3%"><input type="checkbox" id="clel_check_page" title="Select / unselect every employee on this page" aria-label="Select every employee on this page" /></th>
                                   <th nowrap width="4%">#</th>
                                   <th nowrap width="9%">Staff ID </th>
                                   <th nowrap width="25%">Staff Name </th>
@@ -315,7 +326,7 @@ insert_log($log_object);
   $cell=function($v){ return $v==='n/a' ? '<span class="clel-na" title="The balance could not be calculated for this employee">n/a</span>' : htmlspecialchars($v,ENT_QUOTES); };
 
   echo '<tr class="odd gradeX" >
-  <td><input type="checkbox" class="clel-sel" value="'.(int)$s_id.'" /></td>
+  <td class="clel-selcell"><input type="checkbox" class="clel-sel" value="'.(int)$s_id.'" aria-label="Select '.htmlspecialchars($staff_id,ENT_QUOTES).'" /></td>
   <td>'.(++$counter).'</td>
   <td>'.htmlspecialchars($staff_id,ENT_QUOTES).'
   <input name="s_id[]" type="hidden" value="'.(int)$s_id.'" />
@@ -343,6 +354,7 @@ insert_log($log_object);
 
                               </tbody>
                             </table>
+                            </div>
                           </div>
                           </div>
                           <div class="form-group ">
@@ -398,31 +410,59 @@ insert_log($log_object);
   <span id="update_script">  </span> <?PHP   echo $basic_js_details_array['basic'] ?>
    <script>
    (function(){
-     var CSRF = <?PHP echo json_encode($cl_csrf); ?>, TOTAL = <?PHP echo (int)$total_pages; ?>, KEY = 'clel_selection_v1';
-     var sel = {}, allMode = false, busy = false, pendingPhrase = '';
-     try { var s = JSON.parse(sessionStorage.getItem(KEY) || '{}'); sel = s.ids || {}; allMode = !!s.all; } catch (e) {}
+     var CSRF = <?PHP echo json_encode($cl_csrf); ?>, TOTAL = <?PHP echo (int)$total_pages; ?>, KEY = 'clel_selection_v1', RESET = <?PHP echo $cl_reset_sel ? 'true' : 'false'; ?>;
+     // ONE source of truth: sel (employee id -> 1, so an id can never be counted twice) and allMode. Everything on screen is drawn from it by render().
+     var sel = {}, allMode = false, busy = false, pendingPhrase = '', notice = '';
+     if (!RESET) {
+       try {
+         var s = JSON.parse(sessionStorage.getItem(KEY) || '{}');
+         allMode = s.all === true;
+         if (s.ids && typeof s.ids === 'object' && !Array.isArray(s.ids)) { for (var k in s.ids) { if (/^[1-9][0-9]{0,8}$/.test(k) && s.ids[k]) sel[k] = 1; } }
+       } catch (e) {}
+     }
      function persist(){ try { sessionStorage.setItem(KEY, JSON.stringify({ids: sel, all: allMode})); } catch (e) {} }
-     function count(){ return allMode ? TOTAL : Object.keys(sel).length; }
+     function ids(){ return Object.keys(sel); }
+     function count(){ return allMode ? TOTAL : ids().length; }
+     function pageIds(){ return $('.clel-sel').map(function(){ return this.value; }).get(); }
      function render(){
-       var n = count();
-       $('.clel-sel').each(function(){ $(this).prop('checked', allMode || !!sel[this.value]).prop('disabled', allMode); });
-       var pageBoxes = $('.clel-sel'); $('#clel_check_page').prop('checked', pageBoxes.length > 0 && pageBoxes.filter(':checked').length === pageBoxes.length).prop('disabled', allMode);
+       var n = count(), boxes = $('.clel-sel');
+       boxes.each(function(){ this.checked = allMode || !!sel[this.value]; });                 // rows stay clickable in every mode
+       var on = boxes.filter(':checked').length, hdr = document.getElementById('clel_check_page');
+       if (hdr) { hdr.checked = boxes.length > 0 && on === boxes.length; hdr.indeterminate = on > 0 && on < boxes.length; }
        $('.clel-clear').prop('disabled', n === 0 || busy);
-       $('#clel_selinfo').html(allMode ? '<span class="label label-danger">ALL STAFF</span> All <strong>' + TOTAL + '</strong> employees in the system are selected (not only this page).'
-         : (n === 0 ? 'No employee selected.' : '<strong>' + n + '</strong> employee(s) selected' + ($('.clel-sel:checked').length !== n ? ' (' + $('.clel-sel:checked').length + ' on this page, the rest on other pages)' : '') + '.'));
+       var box = $('#clel_selinfo'), html;
+       if (allMode) {
+         box.attr('class', 'alert alert-danger');
+         html = '<span class="label label-danger">ALL STAFF</span> All <strong>' + TOTAL + '</strong> employees in the system are selected (not only this page). Clicking a row, Select this page or Clear selection ends all-staff mode.';
+       } else {
+         box.attr('class', 'alert ' + (n === 0 ? 'alert-info' : 'alert-success'));
+         html = n === 0 ? 'No employee selected.' : '<strong>' + n + '</strong> employee(s) selected' + (on !== n ? ' (' + on + ' on this page, ' + (n - on) + ' on other pages)' : '') + '.';
+       }
+       box.html(html + (notice ? ' <em>' + notice + '</em>' : ''));
        persist();
      }
-     $(document).on('change', '.clel-sel', function(){ if (this.checked) sel[this.value] = 1; else delete sel[this.value]; render(); });
-     $('#clel_check_page').on('change', function(){ var on = this.checked; $('.clel-sel').each(function(){ if (on) sel[this.value] = 1; else delete sel[this.value]; }); render(); });
-     $('#clel_sel_page').on('click', function(e){ e.preventDefault(); allMode = false; $('.clel-sel').each(function(){ sel[this.value] = 1; }); render(); });
-     $('#clel_sel_all').on('click', function(e){ e.preventDefault(); allMode = true; render(); });
-     $('#clel_sel_none').on('click', function(e){ e.preventDefault(); sel = {}; allMode = false; render(); });
+     // leaving all-staff mode never expands or guesses: the individual selection starts empty, and the page says so
+     function leaveAll(){ if (allMode) { allMode = false; sel = {}; notice = 'All-staff mode ended; individual selection started.'; return true; } notice = ''; return false; }
+     $(document).on('change', '.clel-sel', function(){
+       if (!leaveAll()) { if (this.checked) sel[this.value] = 1; else delete sel[this.value]; }
+       else if (this.checked) sel[this.value] = 1;
+       render();
+     });
+     $(document).on('click', 'td.clel-selcell', function(e){ if (e.target.tagName !== 'INPUT') $(this).find('.clel-sel').trigger('click'); });   // the whole cell is a click target
+     $('#clel_check_page').on('change', function(){
+       var on = this.checked, wasAll = leaveAll();
+       if (!wasAll || on) { $.each(pageIds(), function(i, v){ if (on) sel[v] = 1; else delete sel[v]; }); }
+       render();
+     });
+     $('#clel_sel_page').on('click', function(e){ e.preventDefault(); leaveAll(); $.each(pageIds(), function(i, v){ sel[v] = 1; }); render(); });
+     $('#clel_sel_all').on('click', function(e){ e.preventDefault(); sel = {}; allMode = true; notice = ''; render(); });
+     $('#clel_sel_none').on('click', function(e){ e.preventDefault(); sel = {}; allMode = false; notice = ''; render(); });
 
      $('.clel-clear').on('click', function(){
-       if (busy || count() === 0) return;
+       if (busy || count() === 0 || (!allMode && ids().length === 0)) return;
        var type = $(this).data('type'); busy = true; render();
        var data = { csrf_token: CSRF, action: 'preview', leave_type: type, scope: allMode ? 'all' : 'selected' };
-       if (!allMode) data['staff[]'] = Object.keys(sel);
+       if (!allMode) data['staff[]'] = ids();
        $.ajax({ type: 'POST', url: location.pathname, data: data, dataType: 'json' }).done(function(r){
          busy = false; render();
          if (!r.ok) { alert(r.error || 'The request could not be prepared.'); return; }
