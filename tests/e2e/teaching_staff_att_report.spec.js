@@ -81,6 +81,13 @@ for (const rtype of ['Overall', 'Monthly']) {
     const rows = await reportRowCounters(page);
     expect(rows.length).toBe(expected);
     expect(new Set(rows).size).toBe(expected); // no entry twice
+    // every generated row lines up with the header (the Over All rows used to have one month cell too few for a cross-month range)
+    const shape = await page.evaluate(() => {
+      const head = Array.from(document.querySelectorAll('table#payroll tr')).find((tr) => tr.querySelector('th') && tr.cells.length > 10);
+      const row = Array.from(document.querySelectorAll('table#payroll tr')).find((tr) => tr.cells.length > 8 && /^\d+$/.test(tr.cells[0].textContent.trim()));
+      return { headerCells: head ? head.cells.length : -1, rowCells: row ? row.cells.length : -2 };
+    });
+    expect(shape.rowCells, 'row cells vs header cells').toBe(shape.headerCells);
     expect(seen.endpoint.length).toBe(expected);
     expect(seen.endpoint.filter((e) => e.status !== 200)).toEqual([]);
     expect(seen.endpoint.every((e) => /json|html|text/.test(e.type || ''))).toBeTruthy();

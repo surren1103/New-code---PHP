@@ -42,5 +42,31 @@ t('repeating the same request (the page\'s Retry) gives the identical row and wr
 list($none, $jn) = row('abc', 'Overall');
 t('a non-numeric employee id is refused with an empty row, not an error', is_array($jn) && ($jn[0] ?? 'x') === '');
 
+
+/* ---- Over All vs Monthly ----
+ * The "Over All" mode used to evaluate every day as the first date of the month, and stopped after the first month of a cross-month range such as the
+ * payroll period 26-08 .. 25-09 (no September cell, so the row no longer lined up with the header). For the same employees and dates its summary columns
+ * must equal the Monthly ones, and it must have one cell per calendar month. */
+$sample = array();
+foreach (rowsOf("SELECT DISTINCT p.id FROM staff_profile_tb p JOIN punchtimedetails_20262 t ON (t.tktno=p.staff_bio_id OR t.tktno=CONCAT('0',p.staff_bio_id)) WHERE p.del=1 AND p.staff_bio_id<>'' AND p.job_category IN (253,255) AND p.releaving_date='0000-00-00' AND (p.joined_date='0000-00-00' OR p.joined_date<='2026-07-15') AND t.p_date>='2026-08-26' AND t.p_date<'2026-09-01' ORDER BY p.id LIMIT 4") as $r) $sample[] = $r['id'];
+t('Over All fixture: employees with punches in the range exist', count($sample) >= 3, count($sample));
+function months_between($f, $t) { return ((int)date('Y', strtotime($t)) - (int)date('Y', strtotime($f))) * 12 + (int)date('n', strtotime($t)) - (int)date('n', strtotime($f)) + 1; }
+function row_cells($pk, $rt, $f, $t) { $o = json_decode(page('teaching_staff_att_report_more.php', array('fmonth' => strtotime($f), 'tmonth' => strtotime($t), 'rtype' => $rt, 'id' => 0, 's_staff' => $pk, 'flag' => 1)), true); preg_match_all('~<td[^>]*>(.*?)</td>~s', $o[0] ?? '', $m); return array_map(function ($c) { return trim(strip_tags(str_replace('<small', ' <small', $c))); }, $m[1]); }
+foreach (array('single month' => array('2026-08-01', '2026-08-31'), 'payroll period across two months' => array('2026-08-26', '2026-09-25'), 'mid month' => array('2026-09-10', '2026-09-20'), 'three months' => array('2026-07-15', '2026-09-10'), 'one day (first day of a range)' => array('2026-08-26', '2026-08-26'), 'one day (last day of a range)' => array('2026-09-25', '2026-09-25')) as $label => $rg) {
+    $okCells = true; $okSum = true; $okAdd = true; $detail = array();
+    foreach ($sample as $pk) {
+        $o = row_cells($pk, 'Overall', $rg[0], $rg[1]); $m = row_cells($pk, 'Monthly', $rg[0], $rg[1]);
+        $mc = count($o) - 3 - 14;
+        if ($mc !== months_between($rg[0], $rg[1])) { $okCells = false; $detail[] = "cells $mc"; }
+        $to = array_slice($o, -14); $tm = array_slice($m, -14);          // AvOD AvCL AvEL T.D W.D Pr OD CL EL Ab La Pe % ''
+        if (array_slice($to, 3, 10) != array_slice($tm, 3, 10)) { $okSum = false; $detail[] = array(array_slice($to, 3, 10), array_slice($tm, 3, 10)); }
+        $pr = 0; $wd = 0; foreach (array_slice($o, 3, max(0, $mc)) as $cell) { $x = explode('/', $cell); $pr += (float)$x[0]; $wd += (float)($x[1] ?? 0); }
+        if (abs($pr - (float)$to[5]) > 1e-9 || abs($wd - (float)$to[4]) > 1e-9) { $okAdd = false; $detail[] = "cells add to $pr/$wd, summary {$to[5]}/{$to[4]}"; }
+    }
+    t("Over All, $label: one cell per calendar month (matches the page header)", $okCells, $detail);
+    t("Over All, $label: summary columns (T.D W.D Pr OD CL EL Ab La Pe %) equal Monthly for the same employees and dates", $okSum, $detail);
+    t("Over All, $label: the month cells add up to the Pr and W.D columns", $okAdd, $detail);
+}
+
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

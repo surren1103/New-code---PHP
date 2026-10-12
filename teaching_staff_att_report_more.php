@@ -61,23 +61,16 @@ if($late_permission['o']['day_type']!=1)
 $lop_list=calDefaulterPending($s_id,$staff_id,$late_permission,date('Y-m-d',$from_date_str),date('Y-m-d',$to_date_str),1);
 if($report_type=='Overall')
 {
-  $att_current_date=date('Y-m-d',$att_from_date);
-  for($m=$att_from_date;$m<=$att_to_date;$m=strtotime(date('Y-m-d',strtotime($att_current_date.' +1 month'))))
+  // One cell per calendar month, from the month of the start date to the month of the end date (the same months the page header draws).
+  // The first and last month are clipped to the selected dates, e.g. 26-08-2026 to 25-09-2026 -> 26..31 Aug and 01..25 Sep.
+  $att_first_month=strtotime(date('Y-m',$from_date_str).'-01');
+  $att_last_month=strtotime(date('Y-m',$to_date_str).'-01');
+  $att_current_date=date('Y-m-d',$att_first_month);
+  for($m=$att_first_month;$m<=$att_last_month;$m=strtotime(date('Y-m-d',strtotime($att_current_date.' +1 month'))))
   {
     $att_current_date=date('Y-m-d',$m);
-    if(date('m',$from_date_str)==date('m',$m))
-    $month_att_from=date('Y-m-d',$from_date_str);
-    else
-    $month_att_from=date('Y-m',$m).'-01';
-
-    if(date('m',$to_date_str)==date('m',$m))
-    $month_att_to=date('Y-m-d',$to_date_str);
-    else
-    $month_att_to=date('Y-m-t',$m);
-
-
-    $month_att_from=strtotime($month_att_from);
-    $month_att_to=strtotime($month_att_to);
+    $month_att_from=max($from_date_str,$m);
+    $month_att_to=min($to_date_str,strtotime(date('Y-m-t',$m)));
 
     $matt_current_date=date('Y-m-d',$month_att_from);
     $monthly_total_working_days=0;
@@ -88,16 +81,16 @@ if($report_type=='Overall')
       if(($releaving_date=='0000-00-00' || strtotime($releaving_date)>$ma) && ($joined_date=='0000-00-00' || strtotime($joined_date)<=$ma))
       {
           
-      $attendance_status1=getAttendance($s_id,$staff_id,$att_current_date,$late_permission);
+      $attendance_status1=getAttendance($s_id,$staff_id,$matt_current_date,$late_permission);
       if(strtolower($attendance_status1['s'])=='h')
       {
       $attendance_status1['m']="h";
       $attendance_status1['e']="h";
       }
-      $attendance_status=modifiedAttendance($s_id,$staff_id,$att_current_date,$late_permission,$attendance_status1,1);
+      $attendance_status=modifiedAttendance($s_id,$staff_id,$matt_current_date,$late_permission,$attendance_status1,1);
       $total_att_no_of_days++;
 
-      if(in_array($m,$lop_list['m']??[])==true)
+      if(in_array($ma,$lop_list['m']??[])==true)
       {
         $attendance_status['m']='a';
         $total_att_absent+=0.5;
@@ -119,7 +112,7 @@ if($report_type=='Overall')
       $monthly_total_working_days+=0.5;
       }
 
-      if(in_array($m,$lop_list['e']??[])==true)
+      if(in_array($ma,$lop_list['e']??[])==true)
       {
         $attendance_status['e']='a';
         $total_att_absent+=0.5;
