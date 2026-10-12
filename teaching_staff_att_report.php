@@ -267,6 +267,7 @@ else
       <?PHP if($search_details_input_list){ ?>
 <div class="form-group ">
     <div class="col-sm-12 att_report_span" id="att_report_span" style="display:none;">
+ <div id="gen-incomplete" class="alert alert-warning" role="alert" style="display:none;"></div>
  <?PHP echo $attendance_header ?>
           </div>
           <?PHP echo $search_details_input_list; ?>
@@ -276,8 +277,10 @@ else
                  <div id="progress_counter" class="progress-bar progress-bar-success" role="progressbar" aria-valuenow="45" aria-valuemin="0" aria-valuemax="100" style=" width: 1%" > </div>
                  </div>
                  <p  id="gen-text">0/0 Generated...</p>
-            </div><div class="col-sm-1" >
-<button id="generated_last_id" value="0" onclick="generateAttendance(this.value)" class="btn btn-default btn-xs" type="button" style="display:none;">Refresh</button>
+                 <div id="gen-error" class="alert alert-danger" role="alert" style="display:none;"></div>
+            </div><div class="col-sm-3" >
+<button id="generated_last_id" value="0" onclick="generateAttendance(this.value)" class="btn btn-default btn-xs" type="button" style="display:none;">Retry</button>
+<button id="gen-skip" value="0" onclick="skipAttendance(this.value)" class="btn btn-warning btn-xs" type="button" style="display:none;">Skip this employee (report will be marked incomplete)</button>
   </div>
 
               </div>
@@ -309,15 +312,50 @@ else
 
    <?PHP if($search_details_input_list) echo "$(document).ready(function() { generateAttendance(0); $('#gen-container').css('display','block'); });"; ?>
 
+   // One request at a time: genBusy stops a second click on Retry (or a double call) from sending the same entry twice.
+   // The endpoint only reads data, so repeating a failed entry is safe; genDone also guarantees a row is added to the table once.
+   var genBusy=false;
+   var genDone={};
+   var genSkipped=[];
+
+   function genFail(i, kind, status)
+   {
+     var n=document.getElementsByName('s_staff[]').length;
+     var what=(kind=='http')?('HTTP error '+status):(kind=='timeout'?'the request timed out':(kind=='parse'?'the server sent an unreadable (not valid report) response':'the server returned no data'));
+     $('#gen-error').text('Entry '+(i+1)+' of '+n+' (request index '+i+') failed: '+what+'. The report is NOT complete. Retry this entry, or skip it explicitly.').css('display','block');
+     $('#generated_last_id').val(i).css('display','inline-block');
+     $('#gen-skip').val(i).css('display','inline-block');
+     $('#progress_counter').removeClass('progress-bar-success').addClass('progress-bar-danger');
+     $('#gen-text').attr('data-failed-index',i);
+   }
+
+   function skipAttendance(i)
+   {
+     i=parseInt(i);
+     if(genBusy) return;
+     genSkipped.push(i+1);
+     genFailClear();
+     generateAttendance(i+1);
+   }
+
+   function genFailClear()
+   {
+     $('#gen-error').css('display','none').text('');
+     $('#generated_last_id').css('display','none');
+     $('#gen-skip').css('display','none');
+     $('#progress_counter').removeClass('progress-bar-danger').addClass('progress-bar-success');
+     $('#gen-text').removeAttr('data-failed-index');
+   }
+
    function generateAttendance(i)
    {
      i=parseInt(i);
+     if(genBusy) return;
      var s_staff=document.getElementsByName('s_staff[]');
      var fmonth=document.getElementById('fmonth').value;
      var tmonth=document.getElementById('tmonth').value;
      var rtype=document.getElementById('rtype').value;
      var slength=s_staff.length;
-     var precentage=0;
      $('#generated_last_id').val(i);
      $('#gen-text').html(i+' of '+slength+' Generated...');
      if(slength>0)
@@ -328,26 +366,34 @@ else
      $('#progress_counter').css('width',parseInt((sid/slength)*100)+'%');
      }
      if(i<slength && s_staff[i].value){
+     genBusy=true;
+     genFailClear();
      $.ajax({
      type:"GET",
      url:"teaching_staff_att_report_more.php?fmonth="+fmonth+"&tmonth="+tmonth+"&rtype="+rtype+"&id="+i+"&s_staff="+s_staff[i].value+"&flag=1",
      cache:false,
+     dataType:"text",
+     timeout:180000,
      success:function(responseText)
        {
-       var obj = JSON.parse(responseText);
-       precentage=parseInt(i/slength);
-       $(obj[0]).appendTo("table#payroll");
-       $('#generated_last_id').css("display","none");
+       var obj=null;
+       try { obj = JSON.parse(responseText); } catch (e) { obj=null; genBusy=false; genFail(i,'parse',200); return; }
+       if(!obj || typeof obj[0]!=='string' || obj[0]==='') { genBusy=false; genFail(i,'empty',200); return; }
+       if(!genDone[i]) { $(obj[0]).appendTo("table#payroll"); genDone[i]=true; }
+       genBusy=false;
        generateAttendance(i+1);
        },
-       error: function (jqXhr, textStatus, errorMessage) {
-              $('#generated_last_id').css("display","block");
+     error: function (jqXhr, textStatus, errorMessage) {
+       genBusy=false;
+       genFail(i, textStatus=='timeout'?'timeout':'http', jqXhr.status);
        }
      });
    } else if (i<slength && s_staff[i].value=='') {
      generateAttendance(i+1);
    }
    else {
+            if(genSkipped.length>0)
+            $('#gen-incomplete').text('INCOMPLETE REPORT: '+genSkipped.length+' employee entr'+(genSkipped.length==1?'y was':'ies were')+' skipped after an error (entry '+genSkipped.join(', ')+' of '+slength+'). Do not use this report as final.').css('display','block');
             $('#att_report_span').css('display','block');
             $('#generate_btn').css('display','block');
             $('#gen-container').css('display','none');

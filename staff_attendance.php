@@ -388,7 +388,7 @@ function getAvailableLeave($st_id, $cl_month, $late_permission, $except_date='',
   //$m_el_available_el=$late_permission['yearly_el'] - $m_available_el;
 $m_el_available_el = (float)$late_permission['yearly_el'] - (float)$m_available_el;
   if($m_el_available_el<=$available_el)
-  $available_el=$available_el-$m_el_available_el;
+  $available_el=(float)$available_el-(float)$m_el_available_el;
  }
 
 
