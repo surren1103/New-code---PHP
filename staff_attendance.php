@@ -199,6 +199,13 @@ return $fresult;
 
 function getAvailableLeave($st_id, $cl_month, $late_permission, $except_date='', $except_id='')
 {
+    // A blank numeric value in the payroll policy (e.g. yearly EL left empty) means 0, as it did on PHP 7. On PHP 8 an empty string in the
+    // arithmetic below throws a TypeError, which blanked the staff dashboard / mobile balance for every employee with an opening-balance row.
+    foreach(array('monthly_leave','max_od','yearly_el') as $lp_numeric_key)
+    {
+        if(!isset($late_permission[$lp_numeric_key]) || trim((string)$late_permission[$lp_numeric_key])==='')
+        $late_permission[$lp_numeric_key]='0';
+    }
     //if($st_id=='70')$cl_month='2018-01-30';
   ////////////////Current date Split////////
   $current_month=date('m',strtotime($cl_month));
@@ -507,6 +514,34 @@ $m_el_available_el = (float)$late_permission['yearly_el'] - (float)$m_available_
   return $leave_details;
 }
 
+
+/*
+ * The leave balance the Staff Portal dashboard and the Staff mobile API show - ONE calculation for both.
+ * getAvailableLeave() is the only place the balance is computed (opening balance from staff_att_cl + monthly accrual - pending/approved leave,
+ * status <= 1; rejected/cancelled leave never counts). This only adds the dashboard rule that used to be copied into
+ * staff/dashboard.php and mobile_api/staff_leave.php: when the policy allows at most one CL a month (allow_leave=1, max_leave=1) the CL shown is
+ * what is left of that one day. 'Unlimited' stays 'Unlimited' and is left out of the total.
+ */
+function getStaffLeaveBalance($st_id, $as_of, $late_permission)
+{
+    $al = getAvailableLeave($st_id, $as_of, $late_permission);
+    $a_cl = $al['a_cl'];
+    if($late_permission['o']['allow_leave']==1 && $late_permission['o']['max_leave']==1 && $a_cl!='Unlimited')
+    {
+        if($al['m_cl']>=1)
+        $a_cl=0;
+        else
+        $a_cl=1-$al['m_cl'];
+    }
+    $total=0;
+    foreach(array($a_cl,$al['a_el'],$al['a_od'],$al['a_off']) as $part)
+    {
+        if($part!='Unlimited')
+        $total+=$part;
+    }
+    return array('a_cl'=>$a_cl,'a_el'=>$al['a_el'],'a_od'=>$al['a_od'],'a_off'=>$al['a_off'],
+                 'm_cl'=>$al['m_cl'],'m_el'=>$al['m_el'],'m_od'=>$al['m_od'],'m_off'=>$al['m_off'],'total'=>$total);
+}
 
 /*
  * CIS_BATCH_ATTENDANCE feature flag.
