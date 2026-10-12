@@ -525,7 +525,34 @@ if (!defined('CIS_BATCH_ATTENDANCE')) {
 
 require_once __DIR__ . '/staff_attendance_batch_prefetch.php';
 
+/*
+ * Request-scoped memo of getAttendance(), OFF unless a caller turns it on with cis_attendance_memo(true) (only the Staff Attendance report endpoint,
+ * teaching_staff_att_report_more.php, does). getAttendance() only reads, so within one request the same (employee, date, type, policy) always gives
+ * the same answer, and that report asks for the same days twice (calDefaulterPending() and its day loop). Only a complete array result is kept;
+ * exceptions are not caught here, so a failure is never cached. Nothing outlives the request (plain PHP static) and callers get a copy of the array.
+ */
+function cis_attendance_memo($set = null)
+{
+    static $on = false;
+    if ($set !== null) $on = (bool)$set;
+    return $on;
+}
+
 function getAttendance($sid,$staff_id,$att_date,$late_permission,$att_type='')
+{
+    if (cis_attendance_memo())
+    {
+        static $memo = array();
+        $memo_key = $sid.'|'.$staff_id.'|'.$att_date.'|'.$att_type.'|'.md5(serialize($late_permission));
+        if (isset($memo[$memo_key])) return $memo[$memo_key];
+        $memo_result = getAttendance_uncached($sid,$staff_id,$att_date,$late_permission,$att_type);
+        if (is_array($memo_result) && isset($memo_result['time'])) $memo[$memo_key] = $memo_result;
+        return $memo_result;
+    }
+    return getAttendance_uncached($sid,$staff_id,$att_date,$late_permission,$att_type);
+}
+
+function getAttendance_uncached($sid,$staff_id,$att_date,$late_permission,$att_type='')
 {
     if (!CIS_BATCH_ATTENDANCE) {
         return getAttendance_original($sid,$staff_id,$att_date,$late_permission,$att_type);

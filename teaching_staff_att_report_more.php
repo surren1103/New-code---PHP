@@ -6,6 +6,7 @@ header("location:logout");
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
 include_once('staff_attendance.php');
+cis_attendance_memo(true);   // this request asks for the same employee/day twice (calDefaulterPending and the day loop); see staff_attendance.php
 
 $flag=$_REQUEST['flag'];
 $s_staff=$_REQUEST['s_staff'];
