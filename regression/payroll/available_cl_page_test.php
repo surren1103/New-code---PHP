@@ -207,5 +207,127 @@ t('save: an edit based on an outdated screen (value changed meanwhile) is not sa
 $save(array('', '', ''), array('6', '8', '5'), $rid); pg();
 t('save: blanking all three leaves a blank record (no override), not a deleted one', cols($A) !== null && cols($A)['comp_cl'] === '' && cols($A)['comp_el'] === '');
 
+/* ========== 7. Reset to Zero: an explicit 0 as the opening balance, selected employees only ========== */
+reset_rows();
+$nRows = (int)one('SELECT COUNT(*) FROM staff_att_cl');
+$hist7 = history();
+$stamp = function ($pk) { return one("SELECT CONCAT_WS('|',comp_cl,comp_el,comp_od,updated_by) FROM staff_att_cl WHERE staff_id=$pk AND del=1 ORDER BY id LIMIT 1"); };
+$rz = function ($staff, $extra = array()) use ($tk) { return js(pg($tk + array('action' => 'preview_reset', 'scope' => 'selected', 'staff' => $staff) + $extra)); };
+
+$r = $rz(array((string)$A));
+t('reset preview: one employee - 1 selected, 1 will change, 0 unchanged, 0 cannot be processed, current values listed', ($r['ok'] ?? false) && $r['requested'] === 1 && $r['changing'] === 1 && $r['unchanged'] === 0 && $r['no_record'] === 0 && strpos($r['rows_html'], '10024') !== false && substr_count($r['rows_html'], '<td class="text-right">') === 3 && strpos($r['rows_html'], '>5</td>') !== false && strpos($r['rows_html'], '>8</td>') !== false, $r);
+t('reset preview changes nothing', cols($A)['comp_cl'] === '5' && cols($A)['comp_el'] === '8' && cols($A)['comp_od'] === '5');
+$r = $rz(array((string)$A, (string)$B, (string)$C));
+t('reset preview: three selected - two will change, one (no record) cannot be processed and is listed by name', ($r['ok'] ?? false) && $r['requested'] === 3 && $r['changing'] === 2 && $r['no_record'] === 1 && strpos($r['no_record_html'], '10001') !== false && strpos($r['rows_html'], '10201') !== false, $r);
+$tokR = $r['token'];
+pg($tk + array('action' => 'reset', 'preview_token' => $tokR));
+t('confirmation is required: without the confirm flag nothing is changed', cols($A)['comp_cl'] === '5' && cols($B)['comp_cl'] === '4');
+$out = pg($tk + array('action' => 'reset', 'preview_token' => $tokR, 'confirm_reset' => '1'));
+t('reset: CL, EL and OD all become 0 for both employees (explicit zero, not blank)', cols($A) == array('comp_cl' => '0', 'comp_el' => '0', 'comp_od' => '0', 'updated_by' => 'ritsupport') && cols($B)['comp_cl'] === '0' && cols($B)['comp_el'] === '0' && cols($B)['comp_od'] === '0', array(cols($A), cols($B)));
+t('reset: the employee without a record did not get one (no staff_att_cl row created)', (int)one("SELECT COUNT(*) FROM staff_att_cl WHERE staff_id=$C") === 0 && (int)one('SELECT COUNT(*) FROM staff_att_cl') === $nRows);
+t('reset: leave, post-leave, permission, payroll and transport data identical', history() === $hist7, array(history(), $hist7));
+$flash = pg();
+t('reset: the refreshed page reports 2 reset, none failed, 1 without a record not processed, and that leave data was not touched', strpos($flash, 'set to <strong>0</strong> for <strong>2</strong>') !== false && strpos($flash, '<strong>0</strong> failed') !== false && strpos($flash, '1 without an opening-balance record were not processed') !== false && strpos($flash, 'were not touched') !== false);
+$log = one("SELECT log_description FROM log_tb WHERE log_page LIKE 'staff_cl_el%' AND log_operation='Reset to zero' ORDER BY id DESC LIMIT 1");
+t('audit: the log row keeps the previous cl/el/od of each reset employee, the count and the not-created note', $log && strpos($log, "$A:5/8/5") !== false && strpos($log, "$B:4/4/4") !== false && strpos($log, 'reset=2') !== false && strpos($log, 'no_record_not_created=1') !== false, $log);
+q("UPDATE staff_att_cl SET comp_cl='5', comp_el='8', comp_od='5', updated_by='' WHERE staff_id=$A");
+pg($tk + array('action' => 'reset', 'preview_token' => $tokR, 'confirm_reset' => '1'));
+t('single use: submitting the same confirmation again changes nothing', cols($A)['comp_cl'] === '5' && cols($A)['comp_el'] === '8');
+
+/* distinction: Clear removes the override (blank), Reset stores zero */
+$rr = $rz(array((string)$A)); pg($tk + array('action' => 'reset', 'preview_token' => $rr['token'], 'confirm_reset' => '1'));
+$cc = js(pg($tk + array('action' => 'preview', 'leave_type' => 'CL', 'scope' => 'selected', 'staff' => array((string)$A))));
+t('distinction: Clear CL on a zero balance sees a value to remove (0 is a real value, unlike blank)', ($cc['ok'] ?? false) && $cc['changing'] === 1, $cc);
+pg($tk + array('action' => 'clear', 'preview_token' => $cc['token']));
+t('distinction: Clear CL then makes only CL blank - EL and OD stay at the stored 0', cols($A)['comp_cl'] === '' && cols($A)['comp_el'] === '0' && cols($A)['comp_od'] === '0', cols($A));
+
+/* already zero / blank values */
+q("UPDATE staff_att_cl SET comp_cl='0', comp_el='0', comp_od='0', updated_by='keep' WHERE staff_id=$A");
+$r = $rz(array((string)$A));
+t('already zero: preview says nothing to change', ($r['ok'] ?? false) && $r['changing'] === 0 && $r['unchanged'] === 1, $r);
+pg($tk + array('action' => 'reset', 'preview_token' => $r['token'], 'confirm_reset' => '1'));
+t('already zero: executing writes nothing (the audit stamp is untouched)', cols($A)['updated_by'] === 'keep');
+q("UPDATE staff_att_cl SET comp_cl='', comp_el='3', comp_od='', updated_by='' WHERE staff_id=$A");
+$r = $rz(array((string)$A));
+pg($tk + array('action' => 'reset', 'preview_token' => $r['token'], 'confirm_reset' => '1'));
+t('blank values: a blank override becomes an explicit 0 too (all three columns)', cols($A)['comp_cl'] === '0' && cols($A)['comp_el'] === '0' && cols($A)['comp_od'] === '0');
+$log = one("SELECT log_description FROM log_tb WHERE log_page LIKE 'staff_cl_el%' AND log_operation='Reset to zero' ORDER BY id DESC LIMIT 1");
+t('audit: blank previous values are recorded as they were', strpos($log, "$A:/3/") !== false, $log);
+
+/* nothing to reset / not allowed */
+reset_rows();
+$r = $rz(array((string)$C));
+t('no record at all: the preview refuses, nothing to reset and no record created', ($r['ok'] ?? true) === false && stripos($r['error'] ?? '', 'never created') !== false && (int)one("SELECT COUNT(*) FROM staff_att_cl WHERE staff_id=$C") === 0, $r);
+foreach (array('missing list' => array('action' => 'preview_reset', 'scope' => 'selected'), 'empty list' => array('action' => 'preview_reset', 'scope' => 'selected', 'staff' => array()), 'invalid id' => array('action' => 'preview_reset', 'scope' => 'selected', 'staff' => array((string)$A, 'abc')), 'sql text' => array('action' => 'preview_reset', 'scope' => 'selected', 'staff' => array('1 OR 1=1')), 'inactive id' => array('action' => 'preview_reset', 'scope' => 'selected', 'staff' => array((string)$inactive)), 'unknown scope' => array('action' => 'preview_reset', 'scope' => 'banana', 'staff' => array((string)$A)), 'no scope' => array('action' => 'preview_reset', 'staff' => array((string)$A))) as $label => $post) {
+    $r = js(pg($tk + $post));
+    t("reset preview refused ($label), nothing prepared", ($r['ok'] ?? true) === false && empty($r['token']), $r);
+}
+$r = js(pg($tk + array('action' => 'preview_reset', 'scope' => 'all')));
+t('all staff: Reset to Zero refuses the all-staff scope (it is never automatic and not offered)', ($r['ok'] ?? true) === false && stripos($r['error'] ?? '', 'not available for all staff') !== false && empty($r['token']), $r);
+$r = js(pg($tk + array('action' => 'preview_reset', 'scope' => 'all', 'confirm_all' => 'CLEAR ALL STAFF')));
+t('all staff: even with the Clear-all phrase it is refused', ($r['ok'] ?? true) === false);
+t('all staff: nothing was changed by any of the refused requests', cols($A)['comp_cl'] === '5' && cols($B)['comp_cl'] === '4' && (int)one('SELECT COUNT(*) FROM staff_att_cl') === 2);
+
+/* csrf and cross-operation tokens */
+foreach (array('no token' => array(), 'wrong token' => array('csrf_token' => 'nope')) as $label => $extra) {
+    $r = js(pg(array_merge(array('action' => 'preview_reset', 'scope' => 'selected', 'staff' => array((string)$A)), $extra)));
+    t("csrf: reset preview with $label is refused", ($r['ok'] ?? true) === false && stripos($r['error'] ?? '', 'security token') !== false, $r);
+}
+$r = $rz(array((string)$A));
+pg(array('action' => 'reset', 'preview_token' => $r['token'], 'confirm_reset' => '1'));
+pg(array('action' => 'reset', 'preview_token' => $r['token'], 'confirm_reset' => '1', 'csrf_token' => 'nope'));
+t('csrf: executing a reset without a valid token changes nothing', cols($A)['comp_cl'] === '5');
+$cl = js(pg($tk + array('action' => 'preview', 'leave_type' => 'CL', 'scope' => 'selected', 'staff' => array((string)$A))));
+pg($tk + array('action' => 'reset', 'preview_token' => $cl['token'], 'confirm_reset' => '1'));
+t('tokens are not interchangeable: a Clear confirmation cannot run a reset', cols($A)['comp_cl'] === '5' && cols($A)['comp_el'] === '8');
+pg($tk + array('action' => 'clear', 'preview_token' => $r['token']));
+t('tokens are not interchangeable: a Reset confirmation cannot run a Clear', cols($A)['comp_cl'] === '5' && cols($A)['comp_el'] === '8');
+$_GETonly = pg(null, array('action' => 'reset', 'preview_token' => $r['token'], 'confirm_reset' => '1', 'csrf_token' => $token));
+t('POST only: the same request as a GET changes nothing', cols($A)['comp_cl'] === '5');
+
+/* concurrent change after the preview */
+$r = $rz(array((string)$A, (string)$B));
+q("UPDATE staff_att_cl SET comp_cl='9' WHERE staff_id=$A");
+$out = pg($tk + array('action' => 'reset', 'preview_token' => $r['token'], 'confirm_reset' => '1'));
+$out = pg();
+t('conflict: an employee changed by someone else after the preview is skipped, left as it now is and reported', cols($A)['comp_cl'] === '9' && cols($A)['comp_el'] === '8', cols($A));
+t('conflict: the other employee in the same run was still reset, and the report says 1 reset, 1 failed', cols($B)['comp_cl'] === '0' && strpos($out, 'for <strong>1</strong> employee(s)') !== false && strpos($out, '<strong>1</strong> failed') !== false && strpos($out, 'changed by someone else') !== false, substr(strip_tags($out), 0, 400));
+$log = one("SELECT log_description FROM log_tb WHERE log_page LIKE 'staff_cl_el%' AND log_operation='Reset to zero' ORDER BY id DESC LIMIT 1");
+t('conflict: the audit row lists the failure with its reason', strpos($log, 'failed=1') !== false && strpos($log, 'changed by someone else') !== false, $log);
+
+/* record removed after the preview: never re-created */
+reset_rows();
+$r = $rz(array((string)$A, (string)$B));
+q("DELETE FROM staff_att_cl WHERE staff_id=$A");
+pg($tk + array('action' => 'reset', 'preview_token' => $r['token'], 'confirm_reset' => '1'));
+t('record removed after the preview: not re-created, reported; the other employee is reset', (int)one("SELECT COUNT(*) FROM staff_att_cl WHERE staff_id=$A") === 0 && cols($B)['comp_cl'] === '0');
+q("INSERT INTO staff_att_cl(staff_id, comp_cl, comp_el, comp_od, updated_dt) VALUES ($A, '5', '8', '5', NOW())");   // put the deleted record back for the next checks
+
+/* partial database failure in the middle of a run (MyISAM: no rollback) */
+reset_rows();
+q("INSERT INTO staff_att_cl(staff_id, comp_cl, comp_el, comp_od, updated_dt) VALUES ($C, '3', '3', '3', NOW())");
+q('DROP TRIGGER IF EXISTS zz_clel_fail');
+q("CREATE TRIGGER zz_clel_fail BEFORE UPDATE ON staff_att_cl FOR EACH ROW IF NEW.staff_id=$B THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='simulated failure'; END IF");
+$prev = cis_clel_reset_preview($app, array($A, $B, $C));
+$order = array_keys($prev['snapshot']);
+strict(true);
+$res = cis_clel_apply_reset($app, $prev['snapshot'], null, 'ritsupport', '127.0.0.1', date('Y-m-d H:i:s'));
+q('DROP TRIGGER IF EXISTS zz_clel_fail');
+strict(false);
+$posB = array_search($B, $order);
+t('db failure: the run stops at the failing employee, reports it, and says which employees were already reset', $res['error'] !== '' && isset($res['failed'][$B]) && array_keys($res['reset']) === array_slice($order, 0, $posB), array($order, $res));
+t('db failure: every employee is accounted for (reset + failed + unchanged = requested), none silently skipped', count($res['reset']) + count($res['failed']) + count($res['unchanged']) === 3, $res);
+t('db failure: the failing employee keeps its old values, an earlier one really is 0', cols($B)['comp_cl'] === '4' && cols($B)['comp_el'] === '4' && ($posB === 0 || cols($order[0] == $A ? $A : $C)['comp_cl'] === '0'));
+$ok = true; try { strict(true); mysqli_query($app, "UPDATE staff_att_cl SET updated_by='after' WHERE staff_id=$A"); } catch (Throwable $e) { $ok = false; } strict(false);
+t('db failure: the table lock was released', $ok);
+q("DELETE FROM staff_att_cl WHERE staff_id=$C");
+
+/* the existing Clear flow still behaves exactly as before */
+reset_rows();
+$cc = js(pg($tk + array('action' => 'preview', 'leave_type' => 'EL', 'scope' => 'selected', 'staff' => array((string)$A, (string)$B))));
+pg($tk + array('action' => 'clear', 'preview_token' => $cc['token']));
+t('clear still works after the reset feature: EL removed for both, CL and OD kept', cols($A)['comp_el'] === '' && cols($A)['comp_cl'] === '5' && cols($A)['comp_od'] === '5' && cols($B)['comp_el'] === '' && cols($B)['comp_cl'] === '4');
+reset_rows();
+
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

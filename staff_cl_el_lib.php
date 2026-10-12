@@ -79,6 +79,141 @@ function cis_clel_validate_ids($db, $raw)
     return array('ok' => true, 'ids' => $ids, 'invalid' => array(), 'error' => '');
 }
 
+/* ------------------------------------------------------- Category / Staff filter */
+/*
+ * Optional filter of the table (the same Category + Staff idea as Reports Month). It only NARROWS the list of employees shown:
+ *   shown = active employees AND (in one of the chosen categories, when any) AND (ticked in the Staff filter, when any)
+ * No category and no staff = the page exactly as it always was. The filter never creates a clear operation: the Clear buttons act on the
+ * employees the administrator ticks in the table (explicit ids, previewed and confirmed) or on the separate explicit all-staff operation.
+ * Every id from the browser is validated here: digits only, categories must exist, staff must be active and inside the chosen categories.
+ */
+
+/** Categories offered in the filter: the same source and order as Reports Month (categories that have active employees). */
+function cis_clel_categories($db)
+{
+    $out = array();
+    $r = mysqli_query($db, "SELECT DISTINCT(B.id), B.category_name FROM staff_profile_tb AS A INNER JOIN edu_setup_tb AS B ON A.job_category = B.id WHERE A.del=1 AND (A.releaving_date > DATE(NOW()) OR A.releaving_date='0000-00-00') AND B.category='Category' ORDER BY B.category_order ASC");
+    while ($r && ($x = mysqli_fetch_row($r))) $out[(int)$x[0]] = (string)$x[1];
+    return $out;
+}
+
+/** run a prepared statement (all placeholders typed by $types); returns the buffered result or null */
+function cis_clel_run($db, $sql, $types, $params)
+{
+    $stmt = mysqli_prepare($db, $sql);
+    if (!$stmt) return null;
+    if ($params) mysqli_stmt_bind_param($stmt, $types, ...$params);
+    mysqli_stmt_execute($stmt);
+    $res = mysqli_stmt_get_result($stmt);
+    mysqli_stmt_close($stmt);
+    return $res ?: null;
+}
+
+/** active employees of the chosen categories (all active employees when no category), staff-id order: array of array('id','code','name') */
+function cis_clel_eligible($db, $cats)
+{
+    $sql = 'SELECT id, staff_id, staff_title, staff_initial, staff_name FROM staff_profile_tb WHERE ' . cis_clel_active_where();
+    $params = array(); $types = '';
+    if ($cats) { $sql .= ' AND job_category IN (' . implode(',', array_fill(0, count($cats), '?')) . ')'; $types = str_repeat('i', count($cats)); $params = array_values($cats); }
+    $sql .= ' ORDER BY staff_id ASC, id ASC';
+    $res = cis_clel_run($db, $sql, $types, $params);
+    $rows = array();
+    while ($res && ($x = mysqli_fetch_assoc($res))) {
+        $rows[] = array('id' => (int)$x['id'], 'code' => (string)$x['staff_id'], 'name' => trim(trim((string)$x['staff_title']) . ' ' . trim((string)$x['staff_initial']) . ' ' . trim((string)$x['staff_name'])));
+    }
+    return $rows;
+}
+
+/**
+ * Raw filter input (category ids, staff ids) => array('active'=>bool, 'cats'=>int[], 'staff'=>int[], 'ignored'=>int, 'error'=>string, 'eligible'=>rows).
+ *   'staff' is the restriction (empty = none); ticking every eligible employee is no restriction either.
+ *   error => the filter is not usable: the page shows nothing rather than quietly listing everybody.
+ */
+function cis_clel_filter($db, $rawCat, $rawStaff)
+{
+    $f = array('active' => false, 'cats' => array(), 'staff' => array(), 'ignored' => 0, 'error' => '', 'eligible' => array());
+    $bad = function ($m) use ($f) { $f['active'] = true; $f['error'] = $m; return $f; };
+    if ($rawCat !== null && $rawCat !== '' && $rawCat !== array()) {
+        if (!is_array($rawCat) || count($rawCat) > 500) return $bad('The category selection is not valid.');
+        $known = cis_clel_categories($db);
+        $cats = array();
+        foreach ($rawCat as $v) {
+            if (!is_string($v) && !is_int($v)) return $bad('The category selection is not valid.');
+            $v = trim((string)$v);
+            if ($v === '') continue;
+            if (!ctype_digit($v) || strlen($v) > 9 || !isset($known[(int)$v])) return $bad('The selected category is not valid.');
+            $cats[(int)$v] = (int)$v;
+        }
+        $f['cats'] = array_values($cats);
+    }
+    $f['eligible'] = cis_clel_eligible($db, $f['cats']);
+    $want = array();
+    if ($rawStaff !== null && $rawStaff !== '' && $rawStaff !== array()) {
+        if (!is_array($rawStaff) || count($rawStaff) > 20000) return $bad('The staff selection is not valid.');
+        foreach ($rawStaff as $v) {
+            if (!is_string($v) && !is_int($v)) return $bad('The staff selection is not valid.');
+            $v = trim((string)$v);
+            if ($v === '') continue;
+            if (!ctype_digit($v) || strlen($v) > 9 || (int)$v < 1) return $bad('The staff selection contains an invalid employee id.');
+            $want[(int)$v] = true;
+        }
+    }
+    $f['active'] = count($f['cats']) > 0;
+    if ($want) {
+        $ids = array();
+        foreach ($f['eligible'] as $e) if (isset($want[$e['id']])) $ids[] = $e['id'];
+        $f['ignored'] = count($want) - count($ids);
+        if (!$ids) { $f['active'] = true; $f['error'] = 'None of the selected staff belong to the chosen category.'; return $f; }
+        if (count($ids) < count($f['eligible'])) { $f['staff'] = $ids; $f['active'] = true; }
+    }
+    return $f;
+}
+
+/** SQL (prepared) for the table / the id list: where-clause, types and params for a validated filter */
+function cis_clel_filter_where($f)
+{
+    $w = cis_clel_active_where(); $types = ''; $params = array();
+    if ($f['cats']) { $w .= ' AND job_category IN (' . implode(',', array_fill(0, count($f['cats']), '?')) . ')'; $types .= str_repeat('i', count($f['cats'])); $params = array_merge($params, $f['cats']); }
+    if ($f['staff']) { $w .= ' AND id IN (' . implode(',', array_fill(0, count($f['staff']), '?')) . ')'; $types .= str_repeat('i', count($f['staff'])); $params = array_merge($params, $f['staff']); }
+    return array($w, $types, $params);
+}
+
+function cis_clel_filter_count($db, $f)
+{
+    list($w, $t, $p) = cis_clel_filter_where($f);
+    $res = cis_clel_run($db, 'SELECT COUNT(*) FROM staff_profile_tb WHERE ' . $w, $t, $p);
+    $x = $res ? mysqli_fetch_row($res) : array(0);
+    return (int)$x[0];
+}
+
+function cis_clel_filter_rows($db, $f, $start, $limit)
+{
+    list($w, $t, $p) = cis_clel_filter_where($f);
+    $res = cis_clel_run($db, 'SELECT * FROM staff_profile_tb WHERE ' . $w . ' ORDER BY staff_id ASC LIMIT ' . (int)$start . ',' . (int)$limit, $t, $p);
+    $rows = array();
+    while ($res && ($x = mysqli_fetch_assoc($res))) $rows[] = $x;
+    return $rows;
+}
+
+/** every employee id the filter matches (the "select all matching the filter" list), staff-id order */
+function cis_clel_filter_ids($db, $f)
+{
+    list($w, $t, $p) = cis_clel_filter_where($f);
+    $res = cis_clel_run($db, 'SELECT id FROM staff_profile_tb WHERE ' . $w . ' ORDER BY staff_id ASC', $t, $p);
+    $ids = array();
+    while ($res && ($x = mysqli_fetch_row($res))) $ids[] = (int)$x[0];
+    return $ids;
+}
+
+/** query string (urlencoded, ending in '&' when not empty) that keeps a validated filter across pages / redirects */
+function cis_clel_filter_query($f)
+{
+    $q = array();
+    foreach ($f['cats'] as $c) $q[] = 'cat%5B%5D=' . (int)$c;
+    foreach ($f['staff'] as $s) $q[] = 'fs%5B%5D=' . (int)$s;
+    return $q ? implode('&', $q) . '&' : '';
+}
+
 /* ----------------------------------------------------- opening balances */
 /** staff pk => array('row_id'=>int|null, 'comp_cl'=>string, 'comp_el'=>string, 'comp_od'=>string); first active row wins (the calculation reads the first). */
 function cis_clel_overrides($db, $ids)
@@ -145,15 +280,137 @@ function cis_clel_preview($db, $type, $ids)
     return array('ok' => true, 'type' => $type, 'column' => $col, 'rows' => $rows, 'snapshot' => $snapshot, 'requested' => count($ids), 'changing' => $changing, 'unchanged' => count($rows) - $changing);
 }
 
-/** Single-use preview tokens, kept only in the admin's own session (15 minutes, at most 5 open). */
-function cis_clel_store_preview($scope, $prev)
+/* ----------------------------------------------------- scope of an operation */
+/**
+ * The employees an operation acts on, from the submitted request: array('ok','error','ids','scope','filter').
+ *   scope=selected : the ticked ids (empty / missing / invalid / inactive => error, never "all"), and when the page was filtered every ticked employee must be inside that filter
+ *   scope=all      : the explicit all-staff operation, only when $allowAll (the server builds the list, never the browser)
+ */
+function cis_clel_scope_from_post($db, $post, $allowAll = true)
+{
+    $fail = function ($m) { return array('ok' => false, 'error' => $m, 'ids' => array(), 'scope' => '', 'filter' => null); };
+    $scope = $post['scope'] ?? '';
+    if ($scope === 'all') {
+        if (!$allowAll) return $fail('This action works only on employees you select in the table; it is not available for all staff.');
+        $ids = cis_clel_all_ids($db);
+        if (count($ids) == 0) return $fail('There are no active employees.');
+        return array('ok' => true, 'error' => '', 'ids' => $ids, 'scope' => 'all', 'filter' => null);
+    }
+    if ($scope === 'selected') {
+        $v = cis_clel_validate_ids($db, $post['staff'] ?? null);
+        if (!$v['ok']) return $fail($v['error']);
+        $pf = cis_clel_filter($db, $post['f_cat'] ?? null, $post['f_fs'] ?? null);
+        if ($pf['error'] !== '') return $fail('The filter is not valid: ' . $pf['error']);
+        if ($pf['active']) {
+            $inside = array_flip(cis_clel_filter_ids($db, $pf));
+            foreach ($v['ids'] as $one) if (!isset($inside[$one])) return $fail('Some selected employees are outside the current filter. Reload the page and select again.');
+        }
+        return array('ok' => true, 'error' => '', 'ids' => $v['ids'], 'scope' => 'selected', 'filter' => $pf);
+    }
+    return $fail('Choose the employees first.');
+}
+
+/* ------------------------------------------------- reset opening balances to zero */
+/*
+ * "Reset to Zero" stores an explicit 0 in comp_cl, comp_el and comp_od of an employee's EXISTING staff_att_cl record (an opening balance of zero,
+ * which is different from Clear, which removes the override so the balance follows the policy). A missing record is never created (that employee
+ * is reported as not processed). Only staff_att_cl is written; leave requests, attendance and payroll are never touched.
+ */
+function cis_clel_zero_triple() { return array('0', '0', '0'); }
+
+/** What a reset would do right now. rows: pk, code, name, cl, el, od, will_change; no_record: employees without a record; snapshot: pk => array(cl, el, od) of the existing records */
+function cis_clel_reset_preview($db, $ids)
+{
+    $ov = cis_clel_overrides($db, $ids);
+    $rows = array(); $none = array(); $snapshot = array(); $changing = 0;
+    foreach (array_chunk(array_map('intval', $ids), 500) as $chunk) {
+        $r = mysqli_query($db, 'SELECT id, staff_id, staff_title, staff_initial, staff_name FROM staff_profile_tb WHERE id IN (' . implode(',', $chunk) . ') ORDER BY staff_id ASC');
+        while ($r && ($x = mysqli_fetch_assoc($r))) {
+            $pk = (int)$x['id'];
+            $name = trim($x['staff_title'] . ' ' . $x['staff_initial'] . ' ' . $x['staff_name']);
+            if (!isset($ov[$pk])) { $none[] = array('pk' => $pk, 'code' => $x['staff_id'], 'name' => $name); continue; }
+            $t = array($ov[$pk]['comp_cl'], $ov[$pk]['comp_el'], $ov[$pk]['comp_od']);
+            $will = ($t !== cis_clel_zero_triple());
+            if ($will) $changing++;
+            $snapshot[$pk] = $t;
+            $rows[] = array('pk' => $pk, 'code' => $x['staff_id'], 'name' => $name, 'cl' => $t[0], 'el' => $t[1], 'od' => $t[2], 'will_change' => $will);
+        }
+    }
+    return array('ok' => true, 'type' => 'ZERO', 'rows' => $rows, 'no_record' => $none, 'snapshot' => $snapshot, 'requested' => count($ids), 'changing' => $changing, 'unchanged' => count($rows) - $changing);
+}
+
+/**
+ * Applies a previewed reset. Per employee, under a table lock:
+ *   - outside the (re-checked) filter / not allowed any more => failed (skipped, never widened)
+ *   - record gone                                           => failed (a record is never created here)
+ *   - values differ from the preview                        => failed 'changed by someone else since the preview'
+ *   - already 0/0/0                                         => unchanged
+ *   - otherwise UPDATE ... WHERE id=? AND comp_cl=? AND comp_el=? AND comp_od=? (guarded)
+ * A database error stops the run: employees already reset stay reset (MyISAM cannot roll back) and are reported, the rest are reported as failed.
+ * $allowed: null (no filter) or array(pk => true) of the employees the filter still contains.
+ */
+function cis_clel_apply_reset($db, $snapshot, $allowed, $user, $ip, $now)
+{
+    $res = array('requested' => count($snapshot), 'reset' => array(), 'unchanged' => array(), 'failed' => array(), 'error' => '');
+    $pks = array_map('intval', array_keys($snapshot));
+    $locked = false;
+    try {
+        mysqli_query($db, 'LOCK TABLES staff_att_cl WRITE');
+        $locked = true;
+        $ov = cis_clel_overrides($db, $pks);
+        $upd = mysqli_prepare($db, "UPDATE staff_att_cl SET comp_cl='0', comp_el='0', comp_od='0', updated_dt=?, updated_ip=?, updated_by=? WHERE id=? AND staff_id=? AND del=1 AND comp_cl=? AND comp_el=? AND comp_od=?");
+        foreach ($pks as $i => $pk) {
+            if ($allowed !== null && !isset($allowed[$pk])) { $res['failed'][$pk] = 'outside the filter since the preview - skipped'; continue; }
+            if (!isset($ov[$pk])) { $res['failed'][$pk] = 'the record no longer exists (not created)'; continue; }
+            $seen = $snapshot[$pk];
+            $cur = array($ov[$pk]['comp_cl'], $ov[$pk]['comp_el'], $ov[$pk]['comp_od']);
+            if ($cur !== $seen) { $res['failed'][$pk] = 'changed by someone else since the preview (now ' . implode('/', $cur) . ', previewed ' . implode('/', $seen) . ')'; continue; }
+            if ($cur === cis_clel_zero_triple()) { $res['unchanged'][] = $pk; continue; }
+            try {
+                $rid = (int)$ov[$pk]['row_id'];
+                mysqli_stmt_bind_param($upd, 'sssiisss', $now, $ip, $user, $rid, $pk, $cur[0], $cur[1], $cur[2]);
+                mysqli_stmt_execute($upd);
+                if (mysqli_stmt_affected_rows($upd) >= 1) $res['reset'][$pk] = $cur;
+                else $res['failed'][$pk] = 'not reset (value changed meanwhile)';
+            } catch (Throwable $e) {
+                error_log('[CIS available CL] reset failed for staff ' . $pk . ': ' . $e->getMessage());
+                $res['error'] = 'Database error while resetting; the run was stopped.';
+                $res['failed'][$pk] = 'database error';
+                foreach (array_slice($pks, $i + 1) as $rest) $res['failed'][$rest] = 'not processed (run stopped after a database error)';
+                break;
+            }
+        }
+        mysqli_stmt_close($upd);
+    } catch (Throwable $e) {
+        error_log('[CIS available CL] reset aborted: ' . $e->getMessage());
+        $res['error'] = 'Database error; nothing further was changed.';
+        foreach ($pks as $pk) if (!isset($res['reset'][$pk]) && !in_array($pk, $res['unchanged'], true) && !isset($res['failed'][$pk])) $res['failed'][$pk] = 'not processed (database error)';
+    } finally {
+        if ($locked) { try { mysqli_query($db, 'UNLOCK TABLES'); } catch (Throwable $e) { /* connection ends the lock anyway */ } }
+    }
+    return $res;
+}
+
+/** audit text: the previous cl/el/od of every reset employee, so each can be restored */
+function cis_clel_reset_audit_text($scope, $res, $notCreated)
+{
+    $done = array(); foreach ($res['reset'] as $pk => $prev) $done[] = $pk . ':' . implode('/', $prev);
+    $failed = array(); foreach ($res['failed'] as $pk => $why) $failed[] = $pk . ':' . $why;
+    $t = 'Reset to zero scope=' . $scope . ' requested=' . $res['requested'] . ' reset=' . count($res['reset']) . ' unchanged=' . count($res['unchanged']) . ' failed=' . count($res['failed']) . ' no_record_not_created=' . count($notCreated)
+        . ' reset_previous_values[staff_pk:cl/el/od]=' . implode(',', $done) . ($failed ? ' failed[staff_pk:reason]=' . implode(' | ', $failed) : '') . ($res['error'] ? ' error=' . $res['error'] : '');
+    return substr($t, 0, 60000);
+}
+
+/** Single-use preview tokens, kept only in the admin's own session (15 minutes, at most 5 open). $extra: more facts the execute step needs (operation, filter). */
+function cis_clel_store_preview($scope, $prev, $extra = array())
 {
     $now = time();
     $all = is_array($_SESSION['cis_clel_previews'] ?? null) ? $_SESSION['cis_clel_previews'] : array();
     foreach ($all as $k => $p) if (($p['t'] ?? 0) < $now - 900) unset($all[$k]);
     while (count($all) >= 5) array_shift($all);
     $token = bin2hex(random_bytes(16));
-    $all[$token] = array('t' => $now, 'scope' => $scope, 'type' => $prev['type'], 'snapshot' => $prev['snapshot']);
+    $all[$token] = array('t' => $now, 'scope' => $scope, 'type' => $prev['type'], 'snapshot' => $prev['snapshot'], 'op' => 'clear') + $extra;
+    if (isset($extra['op'])) $all[$token]['op'] = $extra['op'];
     $_SESSION['cis_clel_previews'] = $all;
     return $token;
 }
