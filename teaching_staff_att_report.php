@@ -5,13 +5,35 @@ header("location:logout");
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/page_gate.php');
+cis_admin_page_gate(basename(__FILE__)); // the same page right sidebar.php applies, now before any lookup below runs
+require_once(dirname(__FILE__) . '/teaching_staff_att_report_lib.php');
+
+/* Staff filter: the employees the report would list for the chosen categories and dates (read-only JSON for the Staff drop-down). */
+if($_SERVER['REQUEST_METHOD']=='GET' && ($_GET['staff_list'] ?? '')==='1')
+{
+  header('Content-Type: application/json; charset=utf-8');
+  header('Cache-Control: no-store');
+  $tsar_rows=cis_tsar_eligible($GLOBALS["__CIS_MYSQLI"],$_GET['cat'] ?? array(),cis_tsar_date($_GET['from'] ?? ''),cis_tsar_date($_GET['to'] ?? ''));
+  echo json_encode(array('ok'=>true,'staff'=>$tsar_rows));
+  exit;
+}
+$tsar_cats=array(); $tsar_eligible=array(); $tsar_sel=array('restrict'=>false,'ids'=>array(),'ignored'=>0,'error'=>''); $tsar_posted=array(); $tsar_log='';
 
 if($_SERVER['REQUEST_METHOD']=='POST'){
   $search_category=$_POST['search_category'];
   $report_type=$_POST['report_type'];
   $from_date_ref=$_POST['from_date'];
   $to_date_ref=$_POST['to_date'];
- $postdata=addslashes(implode(',',$search_category).' __ '.$report_type.' __ '.$from_date_ref.' __ '.$to_date_ref);
+  // optional Staff filter: narrows the report to the ticked employees; nothing ticked (or everybody ticked) = the report exactly as before
+  $tsar_cats=cis_tsar_category_ids($search_category);
+  $tsar_eligible=cis_tsar_eligible($GLOBALS["__CIS_MYSQLI"],$tsar_cats,cis_tsar_date($from_date_ref),cis_tsar_date($to_date_ref));
+  $tsar_sel=cis_tsar_parse_selection($_POST['search_staff'] ?? null,$tsar_eligible);
+  if(is_array($_POST['search_staff'] ?? null)) { foreach($_POST['search_staff'] as $tsar_v) { if(is_string($tsar_v) && ctype_digit($tsar_v)) $tsar_posted[(int)$tsar_v]=true; } }
+  $tsar_log=$tsar_sel['restrict'] ? ' __ staff='.count($tsar_sel['ids']).' selected ('.implode(',',$tsar_sel['ids']).')' : '';
+  if($tsar_sel['error']) $report=cis_tsar_alert('err','<strong>Not generated.</strong> '.htmlspecialchars($tsar_sel['error'],ENT_QUOTES));
+  elseif($tsar_sel['ignored']>0) $report=cis_tsar_alert('warn','<strong>Note.</strong> '.(int)$tsar_sel['ignored'].' selected staff member(s) are not in the chosen categories / date range and were left out.');
+ $postdata=addslashes(implode(',',$search_category).' __ '.$report_type.' __ '.$from_date_ref.' __ '.$to_date_ref.$tsar_log);
   ///////////////Update Log////////////////
   $log_object=array($url_ref,'Generate','Successful',$postdata,$a_user_dt,$a_user_ip,$a_user_os,$a_username);
   insert_log($log_object);
@@ -114,6 +136,19 @@ else
   	   </select>
 
         </div>
+        <label  class="control-label col-sm-1">
+        Staff
+        </label>
+        <div class="col-sm-4">
+          <select name="search_staff[]" id="search_staff" multiple class="form-control">
+          <?PHP
+          // after a Generate the list is rebuilt for the posted categories / dates with the ticked staff kept; otherwise the script fills it from the chosen category
+          foreach($tsar_eligible as $tsar_e)
+          echo '<option value="'.(int)$tsar_e['id'].'"'.(isset($tsar_posted[$tsar_e['id']]) ? ' selected' : '').'>'.htmlspecialchars($tsar_e['code'].' - '.$tsar_e['name'],ENT_QUOTES).'</option>';
+          ?>
+          </select>
+          <span class="help-block" id="search_staff_info" style="margin-bottom:0;">None selected = all staff of the chosen category.</span>
+        </div>
       </div>
 
       <div class="form-group ">
@@ -131,14 +166,15 @@ else
           <input name="to_date" type="text" class="form-control calendar" id="to_date"  value="<?PHP echo $to_date_ref ?>" />  </div>
       </div>
       <?PHP
-        if($_POST['Submit']=='Generate' && sizeof($search_category??[])>0 && $report_type && $from_date_ref && $to_date_ref)
+        if($_POST['Submit']=='Generate' && sizeof($search_category??[])>0 && $report_type && $from_date_ref && $to_date_ref && $tsar_sel['error']==='')
         {
           $search_input_list='';
           for($i=0;$i<sizeof($search_category??[]);$i++)
           {
           $search_category[$i]=trim($search_category[$i]);
+          // numbers only go into the SQL (the raw text used to be pasted in); a value that is not a category number matches nothing, as it always did
           if($search_category[$i]!='')
-          $search_input_list.= ' job_category="'.$search_category[$i].'" OR';
+          $search_input_list.= ctype_digit($search_category[$i]) ? ' job_category="'.(int)$search_category[$i].'" OR' : ' 1=0 OR';
           }
           if($search_input_list){
           $search_input_list=substr($search_input_list,0,-2);
@@ -229,8 +265,20 @@ else
           $staff_order_str=" ORDER BY FIELD(id, $staff_order)";
           $sql_sub="SELECT id FROM staff_profile_tb WHERE del=1 AND (joined_date ='0000-00-00' OR joined_date<='$to_date_ref1') AND (releaving_date ='0000-00-00' OR releaving_date>'$from_date_ref1') $search_input_list $staff_order_str";
          
-          $result_sub=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_sub);
           $counter=0;
+          if($tsar_sel['restrict'])
+          {
+            // narrowed by the Staff filter: only the ticked employees (already inside the category / date range), validated and looked up with prepared statements
+            foreach($tsar_sel['ids'] as $s_id)
+            {
+              $search_details_input_list.='
+            <input type="hidden" name="s_staff[]" value="'.(int)$s_id.'" />';
+              $counter++;
+            }
+          }
+          else
+          {
+          $result_sub=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_sub);
           while(($row_section=mysqli_fetch_array($result_sub))!=false)
           {
             $s_id=$row_section['id'];
@@ -238,6 +286,7 @@ else
             <input type="hidden" name="s_staff[]" value="'.$s_id.'" />';
 
             $counter++;
+          }
           }
 
         }
@@ -257,7 +306,7 @@ else
           <?PHP 
           $att_header=array();
           $att_header[0]=$report_type.' Attendance Report';
-          $att_header[1]=$from_date_ref.' to '.$to_date_ref;
+          $att_header[1]=$from_date_ref.' to '.$to_date_ref.($tsar_sel['restrict'] ? ' | Selected staff: '.count($tsar_sel['ids']) : '');
           }
           callPrintHeader($att_header,'1');
 
@@ -307,7 +356,40 @@ else
    $(function(){
      $('#search_category').change(function(){}).multipleSelect({ });
      setDatepicker("#from_date","#to_date");
+     initStaffFilter();
    });
+
+   // ---- Staff filter ----
+   // Staff = the employees the report would list for the chosen category and dates. Choosing none, or ticking everybody, gives the whole category as before.
+   var staffTimer=null, staffKeep={};
+   function staffInfo()
+   {
+     var total=$('#search_staff option').length, n=($('#search_staff').multipleSelect('getSelects')||[]).length;
+     $('#search_staff_info').text(total==0 ? 'Choose a category and dates to list staff.' : (n==0 || n==total ? 'All '+total+' staff of the chosen category will be included.' : n+' of '+total+' staff selected: only these will be in the report.'));
+   }
+   function initStaffFilter()
+   {
+     staffKeep={};
+     $('#search_staff option:selected').each(function(){ staffKeep[this.value]=1; });
+     $('#search_staff').multipleSelect({ filter:true, selectAll:true, placeholder:'All staff (none selected)', selectAllText:'Select all staff', allSelected:'All staff selected', countSelected:'# of % staff selected', minimumCountSelected:2, onClose:staffInfo, onCheckAll:staffInfo, onUncheckAll:staffInfo });
+     staffInfo();
+     $('#search_category').on('change', loadStaffSoon);
+     $('#from_date, #to_date').on('change changeDate', loadStaffSoon);
+     if($('#search_staff option').length==0 && ($('#search_category').val()||[]).length>0) loadStaff();
+   }
+   function loadStaffSoon(){ clearTimeout(staffTimer); staffTimer=setTimeout(loadStaff,350); }
+   function loadStaff()
+   {
+     var cats=$('#search_category').val()||[];
+     var keep={}; ($('#search_staff').multipleSelect('getSelects')||[]).forEach(function(v){ keep[v]=1; });
+     $.each(staffKeep,function(k){ keep[k]=1; }); staffKeep={};
+     if(cats.length==0 || !$('#from_date').val() || !$('#to_date').val()){ $('#search_staff').empty().multipleSelect('refresh'); staffInfo(); return; }
+     $.getJSON(location.pathname,{staff_list:1,'cat[]':cats,from:$('#from_date').val(),to:$('#to_date').val()},function(r){
+       var s=$('#search_staff').empty();
+       $.each(r.staff||[],function(i,e){ s.append($('<option>').val(e.id).text(e.code+' - '+e.name).prop('selected',!!keep[e.id])); });
+       s.multipleSelect('refresh'); staffInfo();
+     }).fail(function(){ $('#search_staff_info').text('The staff list could not be loaded. The report will include all staff of the chosen category.'); });
+   }
 
 
    <?PHP if($search_details_input_list) echo "$(document).ready(function() { generateAttendance(0); $('#gen-container').css('display','block'); });"; ?>
