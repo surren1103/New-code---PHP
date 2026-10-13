@@ -5,6 +5,7 @@ header("location:logout");
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__).'/staff_profile_export_transport_lib.php');
 if($_SERVER['REQUEST_METHOD']=='GET')
 {
 ////////////Update Log///////////////
@@ -171,6 +172,10 @@ $staff_order_str="";
 if($staff_order)
 $staff_order_str=" ORDER BY FIELD(id, $staff_order)";
 
+
+$spx_map=array();
+if(cis_spx_any($list_text_temp))
+$spx_map=cis_spx_load($GLOBALS["__CIS_MYSQLI"]);   // Staff Transport Details: one query for the whole report, only when a transport field was chosen
 
 $sql_stu="SELECT * FROM staff_profile_tb WHERE del=1 $class_course_details $discontinued_text  $staff_order_str";
 //echo $sql_stu;
@@ -1012,6 +1017,9 @@ $student_data_content.="<td class='".$border_left_class." border_right border_bo
 
 else if($list_text_temp[$l]=="Payroll Type")
 $student_data_content.="<td  nowrap valign='top'>".stripslashes($temp_attendance_details[$att_category])."&nbsp;</td>";
+
+else if(cis_spx_is_field($list_text_temp[$l]))
+$student_data_content.="<td  nowrap valign='top'>".cis_spx_html(cis_spx_value($spx_map,$st_id,trim($list_text_temp[$l])))."&nbsp;</td>";
 
 
 else if(trim($list_text_temp[$l])!="")

@@ -5,6 +5,7 @@ header("location:logout");
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__).'/staff_profile_export_transport_lib.php');
 date_default_timezone_set('Asia/Kolkata');
 if($_SERVER['REQUEST_METHOD']=='GET')
 {
@@ -273,6 +274,10 @@ $staff_order=getstaffOrder();
 $staff_order_str="";
 if($staff_order)
 $staff_order_str=" ORDER BY FIELD(id, $staff_order)";
+
+$spx_map=array();
+if(cis_spx_any($list_text_temp))
+$spx_map=cis_spx_load($GLOBALS["__CIS_MYSQLI"]);   // Staff Transport Details: one query for the whole report, only when a transport field was chosen
 
 $sql_stu="SELECT * FROM staff_profile_tb WHERE del=1 $class_course_details $discontinued_text $staff_order_str";
 //echo $sql_stu;
@@ -1368,6 +1373,13 @@ else if($list_text_temp[$l]=="Payroll Type")
 $cell=$colno.$rowno;
 $objPHPExcel->setActiveSheetIndex(0)
             ->setCellValue($cell,stripslashes($temp_attendance_details[$att_category]));
+$colno++;
+}
+else if(cis_spx_is_field($list_text_temp[$l]))
+{
+$cell=$colno.$rowno;
+$objPHPExcel->setActiveSheetIndex(0)
+            ->setCellValueExplicit($cell,cis_spx_value($spx_map,$st_id,trim($list_text_temp[$l])),PHPExcel_Cell_DataType::TYPE_STRING);   // text cell: never a formula
 $colno++;
 }
 

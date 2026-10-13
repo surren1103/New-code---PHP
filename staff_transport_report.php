@@ -50,7 +50,7 @@ if(!$str_errors)
   $str_rows=cis_str_data($str_db,$str_f,$str_today,$str_start,CIS_STR_PAGE_SIZE);
 }
 $str_orphans=cis_str_orphans($str_db);
-$str_h=function($v){ return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8'); };
+$str_h=function($v){ return htmlspecialchars((string)$v,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8'); };
 $str_sel=function($cur,$val){ return (string)$cur===(string)$val ? ' selected' : ''; };
 $str_log('View',cis_str_filter_text($str_f,$str_opts));
 $str_qs=cis_str_query($str_f);

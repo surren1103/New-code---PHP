@@ -228,13 +228,25 @@ q("UPDATE basic_admin_menu_tb SET menu_enable=1 WHERE id=$newId");
 
 /* ===== 8. nothing else changed; the Setup page still works ===== */
 $changed = array_filter(explode("\n", (string)shell_exec('git -C ' . escapeshellarg($root) . ' diff --name-only')));
-$untouched = array('staff_transport_setup.php', 'staff_transport_setup_more.php', 'staff_transport.js', 'sidebar.php', 'page_gate.php', 'widget.php', 'staff_profile_export.php', 'staff_profile_export_xls.php', 'staff_transport.php');
+$untouched = array('staff_transport_setup.php', 'staff_transport_setup_more.php', 'staff_transport.js', 'sidebar.php', 'page_gate.php', 'widget.php', 'staff_transport.php');   // (the Staff Report pages are intentionally changed by the Staff Transport Details enhancement; see staff_profile_export_transport_test.php)
 t('no existing page, menu code, gate or Staff Report / Setup file was modified (git diff)', array_intersect($untouched, $changed) === array(), array_values(array_intersect($untouched, $changed)));
 $setup = app_run('staff_transport_setup.php', array('sid' => $sid, 'session' => $admin));
 t('the existing Staff Transport Setup page still renders and lists staff', strpos($setup, 'Search By') !== false && strpos($setup, 'btn_result') !== false && strpos($setup, 'Fatal error') === false);
 $setupMore = app_run('staff_transport_setup_more.php', array('sid' => $sid, 'session' => $admin, 'get' => array('flag' => '4', 'sid' => (string)$staffPk[0])));
 t('Setup page details for one staff member still show the same allocations the report lists (2 for the multi-allocation staff)', substr_count($setupMore, 'name="vehicle_no[]"') >= 2 || substr_count($setupMore, 'vehicle_no') >= 2, '');
 t('the report wrote no allocation data: allocation rows are exactly the fixture rows', cnt("SELECT COUNT(*) FROM staff_transport_setup_tb WHERE del=1") === $expAlloc + 2 && cnt("SELECT COUNT(*) FROM staff_transport_setup_tb WHERE created_by<>'str-test'") === 0);
+
+/* ===== 9. encoding: a value that is not valid UTF-8 (legacy latin1 data) is never silently blanked ===== */
+require_once $root . '/staff_transport_report_lib.php';
+$encOpts = array('buses' => array(), 'stops' => array(), 'trips' => array(), 'departments' => array(), 'designations' => array());
+$encF = cis_str_filters(array(), $encOpts)['f'];
+$encRow = array('staff_code' => 'E1', 'staff_title' => '', 'staff_name' => "Ren\xE9e", 'staff_initial' => 'X', 'departments' => '', 'designations' => '', 'bus_no' => "Caf\xE9 Cab <b>", 'trip_no' => 1, 'stop_id' => '5', 'stop_label' => "Ch\xE2teau", 'journey_up' => 1, 'journey_down' => 0, 'enable_disable' => 1, 'journey_discontinue' => 0, 'disc_date' => '0000-00-00');
+$encSum = array('allocations' => 1, 'staff' => 1, 'pickup' => 1, 'drops' => 0, 'enabled' => 1, 'disabled' => 0);
+$encHtml = cis_str_print_html(array($encRow), $encOpts, $encF, $encSum, 'tester');
+t('print view: bytes that are not valid UTF-8 are replaced, not dropped - the cell is NOT blank, the readable part of every value is kept', strpos($encHtml, 'Caf') !== false && strpos($encHtml, ' Cab') !== false && strpos($encHtml, 'Ren') !== false && strpos($encHtml, 'e X</td>') !== false && strpos($encHtml, 'teau') !== false);
+t('print view: the same value is still HTML-escaped, and the page is valid UTF-8 text', strpos($encHtml, '&lt;b&gt;') !== false && strpos($encHtml, '<b>') === false && mb_check_encoding($encHtml, 'UTF-8'));
+t('print view: valid UTF-8 values are unchanged', strpos(cis_str_print_html(array(array_merge($encRow, array('staff_name' => 'Ren' . "\xC3\xA9" . 'e', 'bus_no' => 'Caf' . "\xC3\xA9"))), $encOpts, $encF, $encSum, 'tester'), 'Ren' . "\xC3\xA9" . 'e') !== false);
+t('report page escaping also substitutes invalid bytes (ENT_SUBSTITUTE in the page and the print view)', strpos(file_get_contents($root . '/staff_transport_report.php'), 'ENT_QUOTES | ENT_SUBSTITUTE') !== false && strpos(file_get_contents($root . '/staff_transport_report_lib.php'), 'ENT_QUOTES | ENT_SUBSTITUTE') !== false);
 
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

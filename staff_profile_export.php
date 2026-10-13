@@ -283,6 +283,9 @@ $field_name_list['Educational Qualification']=array("UG", "UG YOP", "UG RIT", "U
 
 $field_name_list['Bank Details']=array("A/c No.", "A/c Name",  "Bank Name", "Branch", "IFSC Code", "PAN No.", "PF Acc.No.","ESI No.");
 
+require_once(dirname(__FILE__).'/staff_profile_export_transport_lib.php');
+$field_name_list['Staff Transport Details']=cis_spx_fields();
+
 
 				$list_details='';
 foreach($field_name_list as $key1=>$value1)

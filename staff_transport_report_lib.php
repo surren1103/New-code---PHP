@@ -246,7 +246,7 @@ function cis_str_export_xlsx($rows, $opts, $f, $summary, $user, $filename)
 /** the print view: a standalone landscape page with every matching allocation, no menu / filter controls */
 function cis_str_print_html($rows, $opts, $f, $summary, $user)
 {
-    $h = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
+    $h = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); };
     $o = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Staff Transport Report</title><style>
 @page { size: A4 landscape; margin: 10mm; }
 body { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #222; margin: 12px; }
