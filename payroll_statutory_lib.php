@@ -9,7 +9,9 @@
  *   BASIC_DA - only the Basic Pay + DA part of that salary.
  *   BASIC    - only the Basic Pay part of that salary.
  *   BASIC_SPL - only the Basic Pay + Special Allowance part of that salary (salary_tb.spl_allowance; a component separate from DA).
- * DA is salary_tb.d_allowance and only counts for BASIC_DA. Grade Pay (basic_margin), HRA and every other allowance are never part of BASIC,
+ *   BASIC_DASP - the Basic Pay + DA + Special Allowance part of that salary (each added once; HRA, Grade Pay and the rest are never part of it).
+ *                The stored value is 10 characters because basic_setup_payroll_tb.statutory_basis is VARCHAR(10); a longer value would be truncated and read back as GROSS.
+ * DA is salary_tb.d_allowance and counts for BASIC_DA and BASIC_DASP. Grade Pay (basic_margin), HRA and every other allowance are never part of BASIC,
  * BASIC_DA or BASIC_SPL.
  *
  * The setting is stored per payroll policy in basic_setup_payroll_tb.statutory_basis. It never changes the employee's gross wages, the salary
@@ -20,12 +22,12 @@
 
 if (!function_exists('cis_statutory_basis'))
 {
-    /* Normalises a stored/posted value to 'BASIC', 'BASIC_DA', 'BASIC_SPL' or 'GROSS' (case-insensitive). Anything else, including NULL / empty / unknown,
+    /* Normalises a stored/posted value to 'BASIC', 'BASIC_DA', 'BASIC_SPL', 'BASIC_DASP' or 'GROSS' (case-insensitive). Anything else, including NULL / empty / unknown,
      * means the original behaviour: 'GROSS'. */
     function cis_statutory_basis($value)
     {
         $v = strtoupper(trim((string)$value));
-        return ($v === 'BASIC' || $v === 'BASIC_DA' || $v === 'BASIC_SPL') ? $v : 'GROSS';
+        return ($v === 'BASIC' || $v === 'BASIC_DA' || $v === 'BASIC_SPL' || $v === 'BASIC_DASP') ? $v : 'GROSS';
     }
 }
 
@@ -137,7 +139,7 @@ if (!function_exists('getStatutoryCalculationBase'))
     /*
      * The calculation base of an employee's salary for the chosen basis.
      *   $salary: array with 'basic_pay', 'd_allowance' (DA), 'spl_allowance' (Special Allowance) and the gross 'total_amount' (missing/empty values count as 0).
-     *   $basis : 'BASIC', 'BASIC_DA', 'BASIC_SPL' or 'GROSS' (default).
+     *   $basis : 'BASIC', 'BASIC_DA', 'BASIC_SPL', 'BASIC_DASP' or 'GROSS' (default).
      * BASIC returns Basic Pay only, BASIC_DA returns Basic Pay + DA, BASIC_SPL returns Basic Pay + Special Allowance (spl_allowance, never DA), GROSS returns the gross salary. Grade Pay (basic_margin), HRA and the other
      * allowances are never added to BASIC / BASIC_DA. Nothing is rounded here (rounding stays where the PF/ESI amounts are computed).
      */
@@ -153,6 +155,8 @@ if (!function_exists('getStatutoryCalculationBase'))
                 return $basic + (float)($salary['d_allowance'] ?? 0);
             case 'BASIC_SPL':
                 return $basic + (float)($salary['spl_allowance'] ?? 0);
+            case 'BASIC_DASP':
+                return $basic + (float)($salary['d_allowance'] ?? 0) + (float)($salary['spl_allowance'] ?? 0);
             default:
                 return (float)($salary['total_amount'] ?? 0);
         }
@@ -163,7 +167,7 @@ if (!function_exists('cis_statutory_earned_base'))
 {
     /*
      * The base for the month actually payable: $earned_gross is the processed salary (gross - LOP + arrears). For GROSS it is returned unchanged.
-     * For BASIC, BASIC_DA and BASIC_SPL the same earned salary is reduced to the Basic (or Basic + DA) share of the gross, so loss of pay and arrears are applied
+     * For BASIC, BASIC_DA, BASIC_SPL and BASIC_DASP the same earned salary is reduced to the Basic (or Basic + DA) share of the gross, so loss of pay and arrears are applied
      * to it in the same proportion as they are applied to the whole salary (no LOP -> exactly Basic, or Basic + DA).
      * Example: Basic 20,000 / DA 5,000 / gross 40,000 and an earned gross of 32,000 -> BASIC 16,000, BASIC_DA 20,000, GROSS 32,000.
      */
