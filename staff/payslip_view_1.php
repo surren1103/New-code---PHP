@@ -5,6 +5,7 @@ header("location:logout");
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/../payroll_statutory_lib.php');
 
 $bs_post_data = print_r($_REQUEST, true);
 $bs_post_data =addslashes($bs_post_data);
@@ -23,7 +24,7 @@ if($payroll_month_ref)
 
      if($complete_check==1)
      {
-          $sql="SELECT DISTINCT(A.id), A.staff_id, A.staff_title, A.staff_name, A.staff_initial, A.att_category, A.joined_date, A.pf_uan, B.basic_pay, B.basic_margin, B.d_allowance, B.hra_allowance, B.m_allowance, B.c_allowance, B.total_amount, B.lop_amount, B.arrear_amount, B.gross_pay, B.pf_amount, B.esi_amount, B.loan_amount, B.other_deduction, B.rental_amount, B.tds_amount, B.total_deduction, B.net_pay, B.designation, B.pay_type, B.pay_bank, A.pan_no, B.id, B.prof_tax FROM staff_profile_tb AS A INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND B.del=1 AND B.total_amount>0  AND A.staff_id='$a_username'  AND B.payroll_month='$payroll_month_ref'  LIMIT 0,1 ";
+          $sql="SELECT DISTINCT(A.id), A.staff_id, A.staff_title, A.staff_name, A.staff_initial, A.att_category, A.joined_date, A.pf_uan, B.basic_pay, B.basic_margin, B.d_allowance, B.hra_allowance, B.m_allowance, B.c_allowance, B.total_amount, B.lop_amount, B.arrear_amount, B.gross_pay, B.pf_amount, B.esi_amount, B.loan_amount, B.other_deduction, B.rental_amount, B.tds_amount, B.total_deduction, B.net_pay, B.designation, B.pay_type, B.pay_bank, A.pan_no, B.id, B.prof_tax".(cis_spl_columns_exist()['payroll'] ? ', B.spl_allowance' : '')." FROM staff_profile_tb AS A INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND B.del=1 AND B.total_amount>0  AND A.staff_id='$a_username'  AND B.payroll_month='$payroll_month_ref'  LIMIT 0,1 ";
           $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
           $total_counter=mysqli_num_rows($result);
           if($total_counter==1)
@@ -40,6 +41,7 @@ if($payroll_month_ref)
               $g_basic_pay=$rows[8];
               $g_basic_margin=$rows[9];
               $g_d_allowance=$rows[10];
+              $g_spl_allowance=(float)($rows['spl_allowance'] ?? 0);   // Special Allowance paid in that month (stored with the processed payroll; 0 for months without it)
               $g_hra_allowance=$rows[11];
               $g_m_allowance=$rows[12];
               $g_c_allowance=$rows[13];
@@ -62,7 +64,7 @@ if($payroll_month_ref)
               $e_ref_id=$rows[30];
               $ptax_deduction=$rows[31]+0;
 
-              $f_gross_pay=$g_basic_pay+$g_basic_margin+$g_d_allowance+$g_hra_allowance+$g_m_allowance+$g_c_allowance+$salary_arrear;
+              $f_gross_pay=$g_basic_pay+$g_basic_margin+$g_d_allowance+$g_spl_allowance+$g_hra_allowance+$g_m_allowance+$g_c_allowance+$salary_arrear;
               $f_total_deduction=$lop_deduction+$pf_amount+$esi_amount+$salary_advance+$other_deduction+$rental_deduction+$tds_deduction+$ptax_deduction;
 
               if(trim($name_title))
@@ -272,8 +274,10 @@ if($payroll_month_ref)
             </tr>
 
             <tr>
-               <td height="25" class="text-left" class="label1 border_left border_right border_bottom"> </td>
-               <td class="text-right label_text1 border_right border_bottom"> </td>
+               <td height="25" class="text-left" class="label1 border_left border_right border_bottom">
+               Special Allowance </td>
+               <td class="text-right label_text1 border_right border_bottom">
+               '.IND_money_format("$g_spl_allowance").'</td>
                <td class="text-left" class="label1 border_right border_bottom">
                LOP </td>
                <td class="text-right label_text1 border_right border_bottom">

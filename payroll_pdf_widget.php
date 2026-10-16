@@ -33,6 +33,7 @@ $search_category_ref2='';
 if($payroll_month_ref)
 {
 require_once(dirname(__FILE__) . '/payroll_period_lib.php');   // resignation eligibility by payroll period
+require_once(dirname(__FILE__) . '/payroll_statutory_lib.php');
 $sql_student="Select DISTINCT(B.id), B.category_name, B.sub_category from staff_profile_tb AS A INNER JOIN edu_setup_tb AS B ON A.job_category = B.id where A.del=1 AND ".cis_resign_eligible_sql($payroll_month_ref)['eligible']." AND B.category='Category'  ORDER BY B.category_order ASC";
 $result_student=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_student);
 while(($rows_student=mysqli_fetch_array($result_student))!=false)
@@ -1267,7 +1268,8 @@ function salaryStatement($payroll_month_ref, $search_category_ref,$final_input_l
     <th width="150">Designation</th>
     <th width="50" align="center">Basic Pay</th>
     <th width="50" align="center">Ac. Grade Pay</th>
-    <th width="50" align="center">Spl. Al</th>
+    <th width="50" align="center">DA</th>
+    '.(cis_spl_month_has($payroll_month_ref)?'<th width="50" align="center">Spl.Al</th>':'').'
     <th width="50" align="center">HRA</th>
     <th width="50" align="center">Ph.D Al.</th>
     <th width="50" align="center"><small>Conveyance</small></th>
@@ -1297,6 +1299,7 @@ function salaryStatement($payroll_month_ref, $search_category_ref,$final_input_l
 
      $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
      $total_counter=mysqli_num_rows($result);
+     $stored_spl=cis_spl_stored_map($payroll_month_ref);   // Special Allowance of the processed month by employee
 
      $tmod=($total_counter%$row_per_page);
      $total_page_counter=floor($total_counter/$row_per_page);
@@ -1325,6 +1328,7 @@ function salaryStatement($payroll_month_ref, $search_category_ref,$final_input_l
          $g_basic_pay=$rows[8];
          $g_basic_margin=$rows[9];
          $g_d_allowance=$rows[10];
+         $g_spl_allowance=$stored_spl[$s_id] ?? 0;   // Special Allowance stored with the processed month
          $g_hra_allowance=$rows[11];
          $g_m_allowance=$rows[12];
          $g_c_allowance=$rows[13];
@@ -1362,6 +1366,7 @@ function salaryStatement($payroll_month_ref, $search_category_ref,$final_input_l
          <td class="text-right">'.IND_money_format("$g_basic_pay").'</td>
          <td class="text-right">'.IND_money_format("$g_basic_margin").'</td>
          <td class="text-right">'.IND_money_format("$g_d_allowance").'</td>
+         '.(cis_spl_month_has($payroll_month_ref)?'<td class="text-right">'.IND_money_format("$g_spl_allowance").'</td>':'').'
          <td class="text-right">'.IND_money_format("$g_hra_allowance").'</td>
          <td class="text-right">'.IND_money_format("$g_m_allowance").'</td>
          <td class="text-right">'.IND_money_format("$g_c_allowance").'</td>
@@ -1394,6 +1399,7 @@ function salaryStatement($payroll_month_ref, $search_category_ref,$final_input_l
          $sub_total_row['basic_pay']+=$g_basic_pay;
          $sub_total_row['basic_margin']+=$g_basic_margin;
          $sub_total_row['d_allowance']+=$g_d_allowance;
+         $sub_total_row['spl_allowance']+=$g_spl_allowance;
          $sub_total_row['hra_allowance']+=$g_hra_allowance;
          $sub_total_row['m_allowance']+=$g_m_allowance;
          $sub_total_row['c_allowance']+=$g_c_allowance;
@@ -1424,6 +1430,7 @@ function salaryStatement($payroll_month_ref, $search_category_ref,$final_input_l
          $total_row['basic_pay']+=$g_basic_pay;
          $total_row['basic_margin']+=$g_basic_margin;
          $total_row['d_allowance']+=$g_d_allowance;
+         $total_row['spl_allowance']+=$g_spl_allowance;
          $total_row['hra_allowance']+=$g_hra_allowance;
          $total_row['m_allowance']+=$g_m_allowance;
          $total_row['c_allowance']+=$g_c_allowance;
@@ -1561,7 +1568,8 @@ function salarySummary($payroll_month_ref, $search_category_ref,$final_input_lis
      <th width="200">PARTICULARS</th>
      <th width="50" align="center">Basic Pay</th>
      <th width="50" align="center">Ac. Grade Pay</th>
-     <th width="50" align="center">Spl. Al</th>
+     <th width="50" align="center">DA</th>
+     '.(cis_spl_month_has($payroll_month_ref)?'<th width="50" align="center">Spl.Al</th>':'').'
      <th width="50" align="center">HRA</th>
      <th width="50" align="center">Ph.D Al.</th>
      <th width="50" align="center"><small>Conveyance</small></th>
@@ -1607,6 +1615,7 @@ function salarySummary($payroll_month_ref, $search_category_ref,$final_input_lis
         $g_basic_pay = $rows[0];
         $g_basic_margin=$rows[1];
         $g_d_allowance=$rows[2];
+        $g_spl_allowance=cis_spl_group_sum($payroll_month_ref, $search_category_ref, $staff_order_str);   // Special Allowance of this group
         $g_hra_allowance=$rows[3];
         $g_m_allowance=$rows[4];
         $g_c_allowance=$rows[5];
@@ -1634,6 +1643,7 @@ function salarySummary($payroll_month_ref, $search_category_ref,$final_input_lis
         <td class="text-right">'.IND_money_format("$g_basic_pay").'</td>
         <td class="text-right">'.IND_money_format("$g_basic_margin").'</td>
         <td class="text-right">'.IND_money_format("$g_d_allowance").'</td>
+        '.(cis_spl_month_has($payroll_month_ref)?'<td class="text-right">'.IND_money_format("$g_spl_allowance").'</td>':'').'
         <td class="text-right">'.IND_money_format("$g_hra_allowance").'</td>
         <td class="text-right">'.IND_money_format("$g_m_allowance").'</td>
         <td class="text-right">'.IND_money_format("$g_c_allowance").'</td>
@@ -1664,6 +1674,7 @@ function salarySummary($payroll_month_ref, $search_category_ref,$final_input_lis
         $total_row['basic_pay']+=$g_basic_pay;
         $total_row['basic_margin']+=$g_basic_margin;
         $total_row['d_allowance']+=$g_d_allowance;
+        $total_row['spl_allowance']+=$g_spl_allowance;
         $total_row['hra_allowance']+=$g_hra_allowance;
         $total_row['m_allowance']+=$g_m_allowance;
         $total_row['c_allowance']+=$g_c_allowance;
@@ -1703,6 +1714,7 @@ function getFooter($total_row, $gtitle, $dflag_array, $ttype=1)
      $ft_basic_pay=$total_row['basic_pay']+0;
      $ft_basic_margin=$total_row['basic_margin']+0;
      $ft_d_allowance=$total_row['d_allowance']+0;
+     $ft_spl_allowance=($total_row['spl_allowance'] ?? 0)+0;
      $ft_hra_allowance=$total_row['hra_allowance']+0;
      $ft_m_allowance=$total_row['m_allowance']+0;
      $ft_c_allowance=$total_row['c_allowance']+0;
@@ -1734,6 +1746,7 @@ function getFooter($total_row, $gtitle, $dflag_array, $ttype=1)
      <th class="text-right">'.IND_money_format("$ft_basic_pay").'</th>
      <th class="text-right">'.IND_money_format("$ft_basic_margin").'</th>
      <th class="text-right">'.IND_money_format("$ft_d_allowance").'</th>
+     '.(cis_spl_month_has(null)?'<th class="text-right">'.IND_money_format("$ft_spl_allowance").'</th>':'').'
      <th class="text-right">'.IND_money_format("$ft_hra_allowance").'</th>
      <th class="text-right">'.IND_money_format("$ft_m_allowance").'</th>
      <th class="text-right">'.IND_money_format("$ft_c_allowance").'</th>

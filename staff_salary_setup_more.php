@@ -5,6 +5,7 @@ header("location:logout");
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include_once('widget.php');
+require_once(dirname(__FILE__) . '/payroll_statutory_lib.php');
 if($_SERVER['REQUEST_METHOD']=="GET")
 {
 $flag=$_GET['flag'];
@@ -201,6 +202,7 @@ if(mysqli_num_rows($result_stu)>0)
    $ptStr['b_margin']=$rows_cat['basic_margin'];
    $ptStr['hra']=$rows_cat['hra_allowance'];
    $ptStr['da']=$rows_cat['d_allowance'];
+   $ptStr['spl']=$rows_cat['spl_allowance'] ?? 0;   // Special Allowance flag (database_updates/005)
    $ptStr['ma']=$rows_cat['m_allowance'];
    $ptStr['ca']=$rows_cat['c_allowance'];
    $ptStr['pf']=$rows_cat['pf_calculation'];
@@ -212,6 +214,8 @@ if($ptStr['b_pay']==1)$ptStr['b_pay']='text'; else $ptStr['b_pay']='hidden';
 if($ptStr['b_margin']==1)$ptStr['b_margin']='text'; else $ptStr['b_margin']='hidden';
 if($ptStr['hra']==1)$ptStr['hra']='text'; else $ptStr['hra']='hidden';
 if($ptStr['da']==1)$ptStr['da']='text'; else $ptStr['da']='hidden';
+if($ptStr['spl']==1)$ptStr['spl']='text'; else $ptStr['spl']='hidden';
+$spl_col=cis_spl_columns_exist()['salary'] && cis_spl_columns_exist()['policy'];   // the Special Allowance column exists only after database_updates/005
 if($ptStr['ma']==1)$ptStr['ma']='text'; else $ptStr['ma']='hidden';
 if($ptStr['ca']==1)$ptStr['ca']='text'; else $ptStr['ca']='hidden';
 if($ptStr['pf']==1)$ptStr['pf']='checkbox'; else $ptStr['pf']='hidden';
@@ -221,7 +225,7 @@ $hd_input_value='
 <input id="t_bp" type="hidden" value="'.$ptStr['b_pay'].'"/>
 <input id="t_bm" type="hidden" value="'.$ptStr['b_margin'].'"/>
 <input id="t_hra" type="hidden" value="'.$ptStr['hra'].'"/>
-<input id="t_da" type="hidden" value="'.$ptStr['da'].'"/>
+<input id="t_da" type="hidden" value="'.$ptStr['da'].'"/>'.($spl_col?'<input id="t_spl" type="hidden" value="'.$ptStr['spl'].'"/>':'').'
 <input id="t_ma" type="hidden" value="'.$ptStr['ma'].'"/>
 <input id="t_ca" type="hidden" value="'.$ptStr['ca'].'"/>
 <input id="t_pf" type="hidden" value="'.$ptStr['pf'].'"/>
@@ -379,8 +383,9 @@ $hd_input_value='
 <td width="10%" align="center">Basic Pay</td>
 <td width="10%" align="center">Academic Grade Pay</td>
 
-<td width="10%" align="center">Spl. Allowance</td>
-<td width="10%" align="center">HRA</td>
+<td width="10%" align="center">DA</td>
+'.($spl_col?'<td width="10%" align="center">Spl. Allowance</td>
+':'').'<td width="10%" align="center">HRA</td>
 <td width="10%" align="center">Ph.D Allowance</td>
 <td width="10%" align="center">Conveyance</td>
 <td width="10%" align="center">Gross Wages</td>
@@ -401,6 +406,7 @@ $hd_input_value='
  $g_basic_pay=$row_group['basic_pay'];
  $g_basic_margin=$row_group['basic_margin'];
  $g_d_allowance=$row_group['d_allowance'];
+ $g_spl_allowance=$row_group['spl_allowance'] ?? 0;
  $g_hra_allowance=$row_group['hra_allowance'];
  $g_m_allowance=$row_group['m_allowance'];
  $g_c_allowance=$row_group['c_allowance'];
@@ -422,6 +428,7 @@ $hd_input_value='
  if($ptStr['b_margin']=='hidden')$g_basic_margin=0;
  if($ptStr['hra']=='hidden')$g_hra_allowance=0;
  if($ptStr['da']=='hidden')$g_d_allowance=0;
+ if($ptStr['spl']=='hidden')$g_spl_allowance=0;
  if($ptStr['ma']=='hidden')$g_m_allowance=0;
  if($ptStr['ca']=='hidden')$g_c_allowance=0;
  if($ptStr['pf']=='hidden')$g_pf_calculation=0;
@@ -445,6 +452,8 @@ $hd_input_value='
         <td align="center"> <input name="basic_margin[]" class="form-control dtime" type="'.$ptStr['b_margin'].'" maxlength="10" value="'.$g_basic_margin.'" onkeyup="validateamount(this); callTotal('.$ecounter.');" autocomplete="off" /> </td>
 
  	   <td align="center"> <input name="d_allowance[]" class="form-control dtime" type="'.$ptStr['da'].'" maxlength="10" value="'.$g_d_allowance.'" onkeyup="validateamount(this); callTotal('.$ecounter.');" autocomplete="off" /> </td>
+
+	   '.($spl_col?'<td align="center"> <input name="spl_allowance[]" class="form-control dtime" type="'.$ptStr['spl'].'" maxlength="10" value="'.$g_spl_allowance.'" onkeyup="validateamount(this); callTotal('.$ecounter.');" autocomplete="off" /> </td>':'').'
 
  	   <td align="center"> <input name="hra_allowance[]" class="form-control dtime" type="'.$ptStr['hra'].'" maxlength="10" value="'.$g_hra_allowance.'" onkeyup="validateamount(this); callTotal('.$ecounter.');" autocomplete="off" /> </td>
 
@@ -485,6 +494,8 @@ $hd_input_value='
      <td align="center"> <input name="basic_margin[]" class="form-control dtime" type="'.$ptStr['b_margin'].'" maxlength="10" onkeyup="validateamount(this); callTotal(0);" autocomplete="off" /> </td>
 
      <td align="center"> <input name="d_allowance[]" class="form-control dtime" type="'.$ptStr['da'].'" maxlength="10" onkeyup="validateamount(this); callTotal(0);" autocomplete="off" /> </td>
+
+     '.($spl_col?'<td align="center"> <input name="spl_allowance[]" class="form-control dtime" type="'.$ptStr['spl'].'" maxlength="10" onkeyup="validateamount(this); callTotal(0);" autocomplete="off" /> </td>':'').'
 
      <td align="center"> <input name="hra_allowance[]" class="form-control dtime" type="'.$ptStr['hra'].'" maxlength="10" onkeyup="validateamount(this); callTotal(0);" autocomplete="off" /> </td>
 

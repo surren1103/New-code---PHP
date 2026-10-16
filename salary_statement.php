@@ -236,7 +236,8 @@ $row_per_page=27;
           <th width="150">Designation</th>
           <th width="50" align="center">Basic Pay</th>
           <th width="50" align="center">Ac. Grade Pay</th>
-          <th width="50" align="center">Spl. Al</th>
+          <th width="50" align="center">DA</th>
+          <th width="50" align="center" class="cls_spl_allowance">Spl. Al</th>
           <th width="50" align="center">HRA</th>
           <th width="50" align="center">Ph.D Al.</th>
           <th width="50" align="center"><small>Conveyance</small></th>
@@ -294,6 +295,7 @@ $row_per_page=27;
            $ptarray[$id_1]['basic_margin']=$rows_cat['basic_margin'];
            $ptarray[$id_1]['hra_allowance']=$rows_cat['hra_allowance'];
            $ptarray[$id_1]['d_allowance']=$rows_cat['d_allowance'];
+           $ptarray[$id_1]['spl_allowance']=$rows_cat['spl_allowance'] ?? 0;   // Special Allowance component (database_updates/005)
            $ptarray[$id_1]['m_allowance']=$rows_cat['m_allowance'];
            $ptarray[$id_1]['c_allowance']=$rows_cat['c_allowance'];
            $ptarray[$id_1]['tds_limit']=$rows_cat['tds_limit'];
@@ -342,6 +344,13 @@ if($payroll_complete==1)
      $sql="SELECT DISTINCT(A.id), A.staff_id, A.staff_title, A.staff_name, A.staff_initial, A.att_category, A.joined_date, A.releaving_date, B.basic_pay, B.basic_margin, B.d_allowance, B.hra_allowance, B.m_allowance, B.c_allowance, B.total_amount, B.lop_amount, B.arrear_amount, B.gross_pay, B.pf_amount, B.esi_amount, B.loan_amount, B.other_deduction, B.rental_amount, B.hostel_amount, B.tds_amount, B.total_deduction, B.net_pay, B.prof_tax, B.designation, B.advance_amount,B.a_present,B.security_deposit,B.transport_deduction,B.sdeposit_refund FROM staff_profile_tb AS A INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND B.del=1  $search_category_ref  AND B.payroll_month='$payroll_month_ref' AND A.joined_date<'$join_date_check' $staff_order_str ";
 
      $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
+     $stored_spl=array();   // Special Allowance of the processed month by employee (0 before database_updates/005)
+     if(cis_spl_columns_exist()['payroll'])
+     {
+         $res_spl=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT staff_id, spl_allowance FROM staff_payroll_tb WHERE del=1 AND payroll_month='$payroll_month_ref'");
+         while($res_spl && ($r_spl=mysqli_fetch_array($res_spl))!=false)
+             $stored_spl[$r_spl['staff_id']]=$r_spl['spl_allowance'];
+     }
      $total_counter=mysqli_num_rows($result);
      $total_page_counter=ceil($total_counter/$row_per_page);
      $f_page_counter=1;
@@ -359,6 +368,7 @@ if($payroll_complete==1)
          $g_basic_pay=$rows[8];
          $g_basic_margin=$rows[9];
          $g_d_allowance=$rows[10];
+         $g_spl_allowance=$stored_spl[$s_id] ?? 0;
          $g_hra_allowance=$rows[11];
          $g_m_allowance=$rows[12];
          $g_c_allowance=$rows[13];
@@ -408,6 +418,7 @@ if($payroll_complete==1)
          <td class="text-right">'.IND_money_format("$g_basic_pay").'</td>
          <td class="text-right">'.IND_money_format("$g_basic_margin").'</td>
          <td class="text-right">'.IND_money_format("$g_d_allowance").'</td>
+         <td class="text-right cls_spl_allowance">'.IND_money_format("$g_spl_allowance").'</td>
          <td class="text-right">'.IND_money_format("$g_hra_allowance").'</td>
          <td class="text-right">'.IND_money_format("$g_m_allowance").'</td>
          <td class="text-right">'.IND_money_format("$g_c_allowance").'</td>
@@ -443,6 +454,7 @@ if($payroll_complete==1)
        $sub_total_row['basic_pay']          += num($g_basic_pay);
 $sub_total_row['basic_margin']       += num($g_basic_margin);
 $sub_total_row['d_allowance']        += num($g_d_allowance);
+$sub_total_row['spl_allowance']      += num($g_spl_allowance);
 $sub_total_row['hra_allowance']      += num($g_hra_allowance);
 $sub_total_row['m_allowance']        += num($g_m_allowance);
 $sub_total_row['c_allowance']        += num($g_c_allowance);
@@ -470,6 +482,7 @@ $sub_total_row['sdeposit_refund']    += num($sdeposit_refund);
          $total_row['basic_pay']+=num($g_basic_pay);
          $total_row['basic_margin']+=num($g_basic_margin);
          $total_row['d_allowance']+=num($g_d_allowance);
+         $total_row['spl_allowance']+=num($g_spl_allowance);
          $total_row['hra_allowance']+=num($g_hra_allowance);
          $total_row['m_allowance']+=num($g_m_allowance);
          $total_row['c_allowance']+=num($g_c_allowance);
@@ -559,7 +572,7 @@ else
 
     /* Open-payroll speed: the per-employee master-data lookups below used to run once per employee (about 20 queries each). They are
        loaded once here, with the same WHERE as before minus the staff condition, grouped by staff, and answered from memory in the loop. */
-    $ss_sal=ss_load("SELECT B.id, B.basic_pay, B.basic_margin, B.d_allowance, B.hra_allowance, B.m_allowance, B.c_allowance, B.total_amount, B.pf_calculation, B.esi_calculation, B.staff_id FROM salary_tb AS B WHERE B.del=1 AND B.from_date<='$payroll_month_ref' AND (B.to_date>='$payroll_month_ref' OR B.to_date='0000-00-00') ORDER BY B.id DESC", 'staff_id');
+    $ss_sal=ss_load("SELECT B.id, B.basic_pay, B.basic_margin, B.d_allowance, B.hra_allowance, B.m_allowance, B.c_allowance, B.total_amount, B.pf_calculation, B.esi_calculation, B.staff_id".(cis_spl_columns_exist()['salary'] ? ', B.spl_allowance' : '')." FROM salary_tb AS B WHERE B.del=1 AND B.from_date<='$payroll_month_ref' AND (B.to_date>='$payroll_month_ref' OR B.to_date='0000-00-00') ORDER BY B.id DESC", 'staff_id');
     $ss_desg=ss_load("SELECT * FROM staff_designation_tb WHERE del=1 AND is_academic=1 ORDER BY id DESC", 'staff_id');
     $ss_pay=ss_load("SELECT id, staff_id, del, a_llp, scheduled_days, f_llp FROM staff_payroll_tb WHERE payroll_month='$payroll_month_ref' ORDER BY id", 'staff_id');
     $ss_lopded=ss_load("Select * from salary_lop_deductions where del=1 AND salary_month = '$payroll_month_ref'", 'staff_id');
@@ -608,6 +621,7 @@ else
               $g_basic_pay=floatval($sql_sal[1]);
 $g_basic_margin=floatval($sql_sal[2]);
 $g_d_allowance=floatval($sql_sal[3]);
+$g_spl_allowance=floatval($sql_sal['spl_allowance'] ?? 0);   // Special Allowance: its own salary_tb column, separate from DA
 $g_hra_allowance=floatval($sql_sal[4]);
 $g_m_allowance=floatval($sql_sal[5]);
 $g_c_allowance=floatval($sql_sal[6]);
@@ -665,6 +679,10 @@ $g_c_allowance=floatval($sql_sal[6]);
           $g_total_amount+=$g_d_allowance;
          else
           $g_d_allowance=0;
+         if(($ptarray[$acat]['spl_allowance'] ?? 0)==1)
+          $g_total_amount+=$g_spl_allowance;
+         else
+          $g_spl_allowance=0;
          if($ptarray[$acat]['m_allowance']==1)
           $g_total_amount+=$g_m_allowance;
          else
@@ -825,7 +843,7 @@ if($f_lop === null || $f_lop === '') {
          $pf_calc=$esi_calc=0;
          // Statutory Calculation Basis (Payroll Setup): the figure the PF/ESI limits and percentages use. GROSS = the earned salary above (unchanged),
          // BASIC_DA / BASIC = its Basic Pay + DA / Basic Pay share. Gross wages, LOP, arrears and every other amount are not affected.
-         $statutory_base=cis_statutory_earned_base(array('basic_pay'=>$g_basic_pay,'d_allowance'=>$g_d_allowance,'total_amount'=>$g_total_amount), $src_statutory_basis, $total_salary_sum1);
+         $statutory_base=cis_statutory_earned_base(array('basic_pay'=>$g_basic_pay,'d_allowance'=>$g_d_allowance,'spl_allowance'=>$g_spl_allowance,'total_amount'=>$g_total_amount), $src_statutory_basis, $total_salary_sum1);
          /////////PF Calculation/////////
          if($src_pf_calculation==1 && $g_pf_calculation==1)
          {
@@ -1107,6 +1125,7 @@ if($f_lop === null || $f_lop === '') {
           {
                mysqli_query($GLOBALS["__CIS_MYSQLI"], "INSERT INTO staff_payroll_tb(staff_id, designation, payroll_month, basic_pay, basic_margin, d_allowance, hra_allowance, m_allowance, c_allowance, total_amount, lop_amount, arrear_amount, gross_pay, pf_amount, esi_amount, loan_amount, other_deduction, rental_amount, hostel_amount, tds_amount, prof_tax, total_deduction, net_pay, pay_type, pay_bank, join_releave, arrear_id, loan_id, room_id, m_room_id, h_room_id, h_rental_amount, advance_id, advance_amount, pf_calculate, esi_calculate, created_dt, created_ip, created_by,security_deposit,transport_deduction,sdeposit_id,sdeposit_refund) VALUES ('$s_id', '$designation_id', '$payroll_month_ref', '$g_basic_pay', '$g_basic_margin', '$g_d_allowance', '$g_hra_allowance', '$g_m_allowance', '$g_c_allowance', '$g_total_amount', '$lop_deduction', '$salary_arrear', '$total_salary_sum1', '$pf_amount', '$esi_amount', '$salary_advance', '$other_deduction', '$rental_deduction', '$hostel_deduction', '$tds_deduction', '$ptax_deduction',
                '$total_deduction_sum', '$net_pay', '$pay_method', '$bank_name', '$join_releave_days', '$arrear_ref_id', '$loan_ref_id', '$rental_ref_id', '$m_rental_ref_id', '$h_rental_ref_id', '$h_rental_deduction', '$advance_id', '$total_advance_sum', '$pf_calc', '$esi_calc', '$a_user_dt', '$a_user_ip', '$a_username','$security_deposit','$transport_deduction','$sdeposit_id','$sdeposit_refund')");
+               $new_pay_id=(int)mysqli_insert_id($GLOBALS["__CIS_MYSQLI"]);   // captured right after the INSERT: the follow-up UPDATEs below reset mysqli_insert_id() to 0
           }
           else
           {
@@ -1154,10 +1173,17 @@ if($f_lop === null || $f_lop === '') {
                updated_by='".$a_username."'
                WHERE id='".$pcal_id."'");
           }
+          // The Special Allowance of this month (its own column, written on its own so the statement still works before database_updates/005).
+          if(cis_spl_columns_exist()['payroll'])
+          {
+               $sp_row_id=($pcal_id!='') ? $pcal_id : $new_pay_id;
+               if((int)$sp_row_id>0)
+               mysqli_query($GLOBALS["__CIS_MYSQLI"], "UPDATE staff_payroll_tb SET spl_allowance='".round((float)$g_spl_allowance,2)."' WHERE id='".(int)$sp_row_id."'");
+          }
           // Remember which figure the PF/ESI of this month were calculated on, so the EPF reports of this (closed) month stay the same if the setting changes later.
           if(cis_statutory_columns_exist()['payroll'])
           {
-               $sb_row_id=($pcal_id!='') ? $pcal_id : mysqli_insert_id($GLOBALS["__CIS_MYSQLI"]);
+               $sb_row_id=($pcal_id!='') ? $pcal_id : $new_pay_id;
                if((int)$sb_row_id>0)
                mysqli_query($GLOBALS["__CIS_MYSQLI"], "UPDATE staff_payroll_tb SET statutory_base='".round((float)$statutory_base,2)."' WHERE id='".(int)$sb_row_id."'");
           }
@@ -1177,6 +1203,7 @@ if($f_lop === null || $f_lop === '') {
          <td class="text-right">'.IND_money_format("$g_basic_pay").'</td>
          <td class="text-right">'.IND_money_format("$g_basic_margin").'</td>
          <td class="text-right">'.IND_money_format("$g_d_allowance").'</td>
+         <td class="text-right cls_spl_allowance">'.IND_money_format("$g_spl_allowance").'</td>
          <td class="text-right">'.IND_money_format("$g_hra_allowance").'</td>
          <td class="text-right">'.IND_money_format("$g_m_allowance").'</td>
          <td class="text-right">'.IND_money_format("$g_c_allowance").'</td>
@@ -1212,6 +1239,7 @@ if($f_lop === null || $f_lop === '') {
          $sub_total_row['basic_pay']+=$g_basic_pay;
          $sub_total_row['basic_margin']+=$g_basic_margin;
          $sub_total_row['d_allowance']+=$g_d_allowance;
+         $sub_total_row['spl_allowance']+=$g_spl_allowance;
          $sub_total_row['hra_allowance']+=$g_hra_allowance;
          $sub_total_row['m_allowance']+=$g_m_allowance;
          $sub_total_row['c_allowance']+=$g_c_allowance;
@@ -1239,6 +1267,7 @@ if($f_lop === null || $f_lop === '') {
          $total_row['basic_pay']+=$g_basic_pay;
          $total_row['basic_margin']+=$g_basic_margin;
          $total_row['d_allowance']+=$g_d_allowance;
+         $total_row['spl_allowance']+=$g_spl_allowance;
          $total_row['hra_allowance']+=$g_hra_allowance;
          $total_row['m_allowance']+=$g_m_allowance;
          $total_row['c_allowance']+=$g_c_allowance;
@@ -1338,6 +1367,13 @@ $td_count=0;
 if($row_css[0]==0)$css_Style_details.=' .cls_basic_pay{ display:none!important;} ';
 if($row_css[1]==0)$css_Style_details.=' .cls_basic_margin{ display:none!important;} ';
 if($row_css[2]==0)$css_Style_details.=' .cls_d_allowance{ display:none!important;} ';
+$spl_month_total=0;
+if(cis_spl_columns_exist()['payroll'])
+{
+    $r_splsum=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT SUM(spl_allowance) FROM staff_payroll_tb WHERE del=1 AND payroll_month='$payroll_month_ref'"));
+    $spl_month_total=(float)($r_splsum[0] ?? 0);
+}
+if($spl_month_total==0)$css_Style_details.=' .cls_spl_allowance{ display:none!important;} ';
 if($row_css[3]==0)$css_Style_details.=' .cls_hra_allowance{ display:none!important;} ';
 if($row_css[4]==0)$css_Style_details.=' .cls_m_allowance{ display:none!important;} ';
 if($row_css[5]==0)$css_Style_details.=' .cls_c_allowance{ display:none!important;} ';
@@ -1417,6 +1453,7 @@ function getFooter($total_row, $gtitle)
      $ft_basic_pay=$total_row['basic_pay']+0;
      $ft_basic_margin=$total_row['basic_margin']+0;
      $ft_d_allowance=$total_row['d_allowance']+0;
+     $ft_spl_allowance=($total_row['spl_allowance'] ?? 0)+0;
      $ft_hra_allowance=$total_row['hra_allowance']+0;
      $ft_m_allowance=$total_row['m_allowance']+0;
      $ft_c_allowance=$total_row['c_allowance']+0;
@@ -1446,6 +1483,7 @@ function getFooter($total_row, $gtitle)
      <th class="text-right">'.IND_money_format("$ft_basic_pay").'</th>
      <th class="text-right">'.IND_money_format("$ft_basic_margin").'</th>
      <th class="text-right">'.IND_money_format("$ft_d_allowance").'</th>
+     <th class="text-right cls_spl_allowance">'.IND_money_format("$ft_spl_allowance").'</th>
      <th class="text-right">'.IND_money_format("$ft_hra_allowance").'</th>
      <th class="text-right">'.IND_money_format("$ft_m_allowance").'</th>
      <th class="text-right">'.IND_money_format("$ft_c_allowance").'</th>

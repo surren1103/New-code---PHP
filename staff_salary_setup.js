@@ -50,24 +50,32 @@ function ex_subject_addRow()
 	cellTwo.align="center";
 	cellTwo.innerHTML='<input name="d_allowance[]" class="form-control dtime" type="'+document.getElementById('t_da').value+'" maxlength="10" onkeyup="validateamount(this); callTotal('+i+');" autocomplete="off" />';
 
+	var splCol = document.getElementById('t_spl') ? 1 : 0;   // Special Allowance column exists only after database_updates/005
+	if(splCol)
+	{
 	var cellTwo = row.insertCell(8);
+	cellTwo.align="center";
+	cellTwo.innerHTML='<input name="spl_allowance[]" class="form-control dtime" type="'+document.getElementById('t_spl').value+'" maxlength="10" onkeyup="validateamount(this); callTotal('+i+');" autocomplete="off" />';
+	}
+
+	var cellTwo = row.insertCell(8+splCol);
 	cellTwo.align="center";
 	cellTwo.innerHTML='<input name="hra_allowance[]" class="form-control dtime" type="'+document.getElementById('t_hra').value+'" maxlength="10" onkeyup="validateamount(this); callTotal('+i+');" autocomplete="off" />';
 
-	var cellTwo = row.insertCell(9);
+	var cellTwo = row.insertCell(9+splCol);
 	cellTwo.align="center";
 	cellTwo.innerHTML='<input name="m_allowance[]" class="form-control dtime" type="'+document.getElementById('t_ma').value+'" maxlength="10" onkeyup="validateamount(this); callTotal('+i+');" autocomplete="off" />';
 
-	var cellTwo = row.insertCell(10);
+	var cellTwo = row.insertCell(10+splCol);
 	cellTwo.align="center";
 	cellTwo.innerHTML='<input name="c_allowance[]" class="form-control dtime" type="'+document.getElementById('t_ca').value+'" maxlength="10" onkeyup="validateamount(this); callTotal('+i+');" autocomplete="off" />';
 
-	var cellTwo = row.insertCell(11);
+	var cellTwo = row.insertCell(11+splCol);
 	cellTwo.align="center";
 	cellTwo.innerHTML='<input name="total_amount[]" class="form-control dtime" type="text" maxlength="10"  readonly />';
 
 
-	var cellTwo = row.insertCell(12);
+	var cellTwo = row.insertCell(12+splCol);
 
      setDatepicker("#from_date_"+i,"#to_date_"+i);
 
@@ -204,6 +212,7 @@ function callTotal(id)
      var hra=document.getElementsByName('hra_allowance[]');
      var m_a=document.getElementsByName('m_allowance[]');
      var c_a=document.getElementsByName('c_allowance[]');
+     var spl_a=document.getElementsByName('spl_allowance[]');
      var total_amount=document.getElementsByName('total_amount[]');
 	var tot_amount=0;
 	if(b_pay[id].value && !isNaN(b_pay[id].value))	tot_amount+=parseFloat(b_pay[id].value);
@@ -212,6 +221,7 @@ function callTotal(id)
 	if(hra[id].value && !isNaN(hra[id].value))	tot_amount+=parseFloat(hra[id].value);
 	if(m_a[id].value && !isNaN(m_a[id].value))	tot_amount+=parseFloat(m_a[id].value);
 	if(c_a[id].value && !isNaN(c_a[id].value))	tot_amount+=parseFloat(c_a[id].value);
+	if(spl_a.length && spl_a[id].value && !isNaN(spl_a[id].value))	tot_amount+=parseFloat(spl_a[id].value);   // Special Allowance
 	total_amount[id].value=tot_amount;
 }
 

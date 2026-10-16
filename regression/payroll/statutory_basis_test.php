@@ -1,6 +1,6 @@
 <?PHP
 /*
- * Regression test: Payroll Setup -> "Statutory Calculation Basis" (BASIC | BASIC_DA | GROSS).
+ * Regression test: Payroll Setup -> "Statutory Calculation Basis" (BASIC | BASIC_DA | BASIC_SPL | GROSS).
  *
  * Covers the central helper (getStatutoryCalculationBase / cis_statutory_earned_base), the real Salary Statement processing (PF "If Salary Exceeds",
  * PF percentage, ESI "Maximum Salary for ESI", ESI percentage), that gross wages / LOP / the other amounts do not move, the figure stored with the month,
@@ -220,7 +220,7 @@ function setup_post($p, $basis, $submit = true)
 }
 $html = page('staff_payroll_setup.php', setup_post($p, null, false));
 t('setup page shows the "Statutory Calculation Basis" options (Basic Salary, Basic + DA, Gross Salary) and the help text', strpos($html, 'Statutory Calculation Basis') !== false && strpos($html, 'Basic Salary') !== false && strpos($html, 'Basic + DA') !== false && strpos($html, 'Gross Salary') !== false
-    && strpos($html, 'Select whether statutory/slab-based salary limits should be calculated using Basic Salary, Basic + DA, or Gross Salary.') !== false
+    && strpos($html, 'Select whether statutory/slab-based salary limits should be calculated using Basic Salary, Basic + DA, Basic + Spl. Allowance, or Gross Salary.') !== false
     && preg_match('#value="BASIC"#', $html) && preg_match('#value="BASIC_DA"#', $html) && preg_match('#value="GROSS"#', $html));
 t('setup page: the three options are shown in the order Basic Salary, Basic + DA, Gross Salary', preg_match('#value="BASIC".*?Basic Salary.*?value="BASIC_DA".*?Basic \+ DA.*?value="GROSS".*?Gross Salary#s', $html) === 1);
 t('setup page: GROSS is selected for a GROSS policy (and BASIC_DA is not)', preg_match('#value="GROSS"\s+checked#', $html) && !preg_match('#value="BASIC_DA"\s+checked#', $html) && !preg_match('#value="BASIC"\s+checked#', $html));
@@ -259,6 +259,100 @@ page('staff_payroll_setup.php', setup_post($p, 'GROSS'));
 $html = page('staff_payroll_setup.php', setup_post($p, null, false));
 t('setup page: switching back to Gross Salary is saved and reopens as Gross Salary', one("SELECT statutory_basis FROM basic_setup_payroll_tb WHERE id='$setupId'") === 'GROSS' && preg_match('#value="GROSS"\s+checked#', $html));
 t('the stored values never exceed the VARCHAR(10) column (no new migration needed)', max(strlen('BASIC'), strlen('BASIC_DA'), strlen('GROSS')) <= 10);
+
+/* ================= 4. BASIC_SPL (Basic Pay + Special Allowance; salary_tb.spl_allowance, separate from DA = d_allowance) ================= */
+/* 4a. the central helper (no database needed): Basic 16,000 / DA 3,000 / Special Allowance 9,600 */
+$s7 = array('basic_pay' => 16000, 'basic_margin' => 4000, 'd_allowance' => 3000, 'spl_allowance' => 9600, 'hra_allowance' => 8000, 'm_allowance' => 1000, 'c_allowance' => 500, 'total_amount' => 42100);
+t('BASIC_SPL helper: normalised case-insensitively; look-alikes are GROSS', cis_statutory_basis('BASIC_SPL') === 'BASIC_SPL' && cis_statutory_basis(' basic_spl ') === 'BASIC_SPL' && cis_statutory_basis('BASIC SPL') === 'GROSS' && cis_statutory_basis('BASICSPL') === 'GROSS');
+t('helper bases (Basic 16,000 / DA 3,000 / Special 9,600): BASIC 16,000, BASIC_DA 19,000, BASIC_SPL 25,600, GROSS = gross salary',
+    getStatutoryCalculationBase($s7, 'BASIC') == 16000 && getStatutoryCalculationBase($s7, 'BASIC_DA') == 19000 && getStatutoryCalculationBase($s7, 'BASIC_SPL') == 25600 && getStatutoryCalculationBase($s7, 'GROSS') == 42100 && getStatutoryCalculationBase($s7) == 42100);
+t('BASIC_DA uses DA only (Special Allowance changes do not move it) and BASIC_SPL uses Special Allowance only (DA changes do not move it)',
+    getStatutoryCalculationBase(array_merge($s7, array('spl_allowance' => 1)), 'BASIC_DA') == 19000 && getStatutoryCalculationBase(array_merge($s7, array('d_allowance' => 1)), 'BASIC_SPL') == 25600
+    && getStatutoryCalculationBase(array_merge($s7, array('d_allowance' => 0)), 'BASIC_SPL') == 25600 && getStatutoryCalculationBase(array_merge($s7, array('spl_allowance' => 0)), 'BASIC_DA') == 19000);
+t('BASIC_SPL helper: Grade Pay, HRA, Ph.D, Conveyance, DA and gross are excluded', getStatutoryCalculationBase(array_merge($s7, array('basic_margin' => 99999, 'hra_allowance' => 99999, 'm_allowance' => 99999, 'c_allowance' => 99999, 'd_allowance' => 99999, 'total_amount' => 999999)), 'BASIC_SPL') == 25600);
+$warn = 0; set_error_handler(function () use (&$warn) { $warn++; return true; });
+$miss = array(getStatutoryCalculationBase(array(), 'BASIC_SPL'), getStatutoryCalculationBase(array('basic_pay' => '16000', 'spl_allowance' => ''), 'BASIC_SPL'), getStatutoryCalculationBase(array('basic_pay' => '16000'), 'BASIC_SPL'), getStatutoryCalculationBase(null, 'BASIC_SPL'),
+    getStatutoryCalculationBase(array('basic_pay' => '16000', 'd_allowance' => '3000', 'spl_allowance' => '9600.50'), 'BASIC_SPL'));
+restore_error_handler();
+t('BASIC_SPL helper: missing / null / empty Special Allowance counts as 0 and raises no PHP warnings', $miss === array(0.0, 16000.0, 16000.0, 0.0, 25600.5) && $warn === 0, array($miss, $warn));
+$s8 = array('basic_pay' => 16000, 'd_allowance' => 3000, 'spl_allowance' => 9600, 'total_amount' => 36600);
+t('BASIC_SPL helper: earned base follows LOP in the same proportion (gross 36,600: no LOP 25,600; earned 18,300 -> 12,800)', cis_statutory_earned_base($s8, 'BASIC_SPL', 36600) == 25600 && cis_statutory_earned_base($s8, 'BASIC_SPL', 18300) == 12800
+    && cis_statutory_earned_base($s8, 'BASIC_DA', 36600) == 19000 && cis_statutory_earned_base($s8, 'BASIC', 36600) == 16000 && cis_statutory_earned_base($s8, 'GROSS', 36600) == 36600);
+
+/* 4b. real processing, setup pages and saving: needs database_updates/005_special_allowance.sql. This test does NOT apply it; until it has been applied
+   to the disposable *_test database (after review) that part is reported as skipped and only the "columns missing" behaviour is checked. */
+$sc = cis_spl_columns_exist();
+if (!($sc['policy'] && $sc['salary'] && $sc['payroll'])) {
+    echo "SKIP BASIC_SPL processing / setup page / salary save tests: database_updates/005_special_allowance.sql has not been applied to this database\n";
+    /* the application must behave exactly as before when the columns are missing */
+    set_policy('GROSS', $LIMIT, $ESILIM); set_salary($pidA, 20000, 5000, 8000, 4000); set_salary($pidB, 20000, 5000, 8000, 4000); run(); $d = stored($pidA);
+    t('without the 005 columns: payroll processing is unchanged (GROSS base = gross 37,000)', (float)$d['statutory_base'] == 37000 && (float)$d['total_amount'] == 37000, $d);
+    set_policy('BASIC_SPL', $LIMIT, $ESILIM); run(); $d = stored($pidA);
+    t('without the 005 columns: BASIC_SPL counts Special Allowance as 0 (base = Basic Pay 20,000), never DA', (float)$d['statutory_base'] == 20000, $d);
+    $html = page('staff_payroll_setup.php', setup_post($p, null, false));
+    t('without the 005 columns: Payroll Setup shows no Special Allowance checkbox but the BASIC_SPL radio is there', strpos($html, 'name="spl_allowance"') === false && strpos($html, 'value="BASIC_SPL"') !== false);
+} else {
+    function set_spl_flag($f) { global $setupId; q("UPDATE basic_setup_payroll_tb SET spl_allowance=" . (int)$f . " WHERE id='$setupId'"); }
+    function set_salary_spl($pid, $basic, $da, $spl, $hra, $margin = 0)
+    {
+        $gross = $basic + $da + $spl + $hra + $margin;
+        q("UPDATE salary_tb SET basic_pay='$basic', basic_margin='$margin', d_allowance='$da', spl_allowance='$spl', hra_allowance='$hra', m_allowance='0', c_allowance='0', total_amount='$gross', pf_calculation=1, esi_calculation=1 WHERE staff_id='$pid' AND del=1");
+    }
+    function splstored($pid) { global $M; return (float)one("SELECT spl_allowance FROM staff_payroll_tb WHERE staff_id='$pid' AND payroll_month='$M' AND del=1"); }
+    $esi = function ($b) { return round($b * 0.0075, 0); };
+    /* Basic 16,000 / DA 3,000 / Special 9,600 / HRA 8,000: component enabled -> gross 36,600; not enabled -> 27,000 */
+    set_salary_spl($pidA, 16000, 3000, 9600, 8000); set_salary_spl($pidB, 16000, 3000, 9600, 8000);
+    $r1 = array();
+    foreach (array('BASIC', 'BASIC_DA', 'BASIC_SPL', 'GROSS') as $mode) { set_policy($mode, $LIMIT, $ESILIM); set_spl_flag(1); $st = run(); $r1[$mode] = stored($pidA); $r1[$mode . '_st'] = $st[$SA] ?? array(); $r1[$mode . '_spl'] = splstored($pidA); }
+    t('Special Allowance enabled: bases are BASIC 16,000 / BASIC_DA 19,000 / BASIC_SPL 25,600 / GROSS 36,600 (gross includes the component)',
+        (float)$r1['BASIC']['statutory_base'] == 16000 && (float)$r1['BASIC_DA']['statutory_base'] == 19000 && (float)$r1['BASIC_SPL']['statutory_base'] == 25600 && (float)$r1['GROSS']['statutory_base'] == 36600 && (float)$r1['GROSS']['total_amount'] == 36600, $r1);
+    t('Special Allowance enabled: PF and ESI follow each base (PF limit 25,000 / 12%, ESI 0.75%)',
+        (float)$r1['BASIC']['pf_amount'] == $pf(16000) && (float)$r1['BASIC_DA']['pf_amount'] == $pf(19000) && (float)$r1['BASIC_SPL']['pf_amount'] == 3000 && (float)$r1['GROSS']['pf_amount'] == 3000
+        && (float)$r1['BASIC']['esi_amount'] == $esi(16000) && (float)$r1['BASIC_DA']['esi_amount'] == $esi(19000) && (float)$r1['BASIC_SPL']['esi_amount'] == $esi(25600) && (float)$r1['GROSS']['esi_amount'] == $esi(36600), $r1);
+    t('the gross wages are the same in all four modes (the basis never changes the salary itself)', (float)$r1['BASIC']['total_amount'] == 36600 && (float)$r1['BASIC_DA']['total_amount'] == 36600 && (float)$r1['BASIC_SPL']['total_amount'] == 36600 && (float)$r1['BASIC']['gross_pay'] == (float)$r1['GROSS']['gross_pay'], $r1);
+    t('the statement shows DA 3,000 and Special Allowance 9,600 in their own columns, and the month stores 9,600', ($r1['BASIC_SPL_st']['DA'] ?? null) == 3000 && ($r1['BASIC_SPL_st']['Spl. Al'] ?? null) == 9600 && $r1['BASIC_SPL_spl'] == 9600, $r1['BASIC_SPL_st']);
+    $stc = statement($M, $CAT);
+    t('a processed month reopens with DA 3,000 and Special Allowance 9,600', ($stc[$SA]['DA'] ?? null) == 3000 && ($stc[$SA]['Spl. Al'] ?? null) == 9600, $stc[$SA] ?? array());
+    /* component not enabled in Payroll Setup: left out of the gross and out of BASIC_SPL */
+    $r0 = array();
+    foreach (array('BASIC', 'BASIC_DA', 'BASIC_SPL', 'GROSS') as $mode) { set_policy($mode, $LIMIT, $ESILIM); set_spl_flag(0); $st = run(); $r0[$mode] = stored($pidA); $r0[$mode . '_st'] = $st[$SA] ?? array(); $r0[$mode . '_spl'] = splstored($pidA); }
+    t('Special Allowance not enabled: gross is 27,000 (as before the component existed); BASIC / BASIC_DA / GROSS bases are 16,000 / 19,000 / 27,000',
+        (float)$r0['GROSS']['total_amount'] == 27000 && (float)$r0['BASIC']['statutory_base'] == 16000 && (float)$r0['BASIC_DA']['statutory_base'] == 19000 && (float)$r0['GROSS']['statutory_base'] == 27000, $r0);
+    t('Special Allowance not enabled: BASIC_SPL base is Basic only (16,000), nothing is stored for the component and the statement shows 0', (float)$r0['BASIC_SPL']['statutory_base'] == 16000 && $r0['BASIC_SPL_spl'] == 0 && ($r0['BASIC_SPL_st']['Spl. Al'] ?? 0) == 0, $r0['BASIC_SPL']);
+    /* thresholds */
+    set_spl_flag(1);
+    set_policy('BASIC_SPL', $LIMIT, 22000); run(); $d = stored($pidA);
+    t('ESI limit 22,000: BASIC_SPL 25,600 exceeds it -> no ESI', $d['esi_calculate'] == 2 && (float)$d['esi_amount'] == 0, $d);
+    set_policy('BASIC_DA', $LIMIT, 22000); run(); $d = stored($pidA);
+    t('ESI limit 22,000: BASIC_DA 19,000 is within it -> ESI on 19,000', $d['esi_calculate'] == 1 && (float)$d['esi_amount'] == $esi(19000), $d);
+    set_policy('BASIC_SPL', 20000, $ESILIM); run(); $d1 = stored($pidA); set_policy('BASIC_DA', 20000, $ESILIM); run(); $d2 = stored($pidA);
+    t('PF limit 20,000: BASIC_SPL 25,600 reaches it (fixed 3,000), BASIC_DA 19,000 does not (12% of 19,000)', (float)$d1['pf_amount'] == 3000 && (float)$d2['pf_amount'] == round(19000 * 0.12, 0), array($d1['pf_amount'], $d2['pf_amount']));
+    set_policy('BASIC_SPL', $LIMIT, $ESILIM); run(5); $d = stored($pidA);
+    t('LOP 5 days: BASIC_SPL base = Basic + Special share (25,600 / 36,600) of the earned gross', abs((float)$d['statutory_base'] - round((float)$d['gross_pay'] * 25600 / 36600, 2)) < 0.005, $d);
+    /* Payroll Setup page: Special Allowance component checkbox + basis radio */
+    set_spl_flag(0);
+    $post = setup_post($p, 'BASIC_SPL'); $post['spl_allowance'] = '1'; page('staff_payroll_setup.php', $post);
+    $html = page('staff_payroll_setup.php', setup_post($p, null, false));
+    t('setup page: ticking Special Allowance saves the flag and reopens ticked; the basis stays BASIC_SPL',
+        one("SELECT spl_allowance FROM basic_setup_payroll_tb WHERE id='$setupId'") == 1 && preg_match('#name="spl_allowance"[^>]*checked#', $html) && one("SELECT statutory_basis FROM basic_setup_payroll_tb WHERE id='$setupId'") === 'BASIC_SPL');
+    page('staff_payroll_setup.php', setup_post($p, 'BASIC_SPL'));
+    $html = page('staff_payroll_setup.php', setup_post($p, null, false));
+    t('setup page: saving without the box ticked clears the flag (component hidden) and reopens unticked', one("SELECT spl_allowance FROM basic_setup_payroll_tb WHERE id='$setupId'") == 0 && !preg_match('#name="spl_allowance"[^>]*checked#', $html) && strpos($html, 'name="spl_allowance"') !== false);
+    /* salary entry: save and reload; DA and Special Allowance are separate values */
+    $sid = (int)one("SELECT id FROM salary_tb WHERE staff_id='$pidA' AND del=1 ORDER BY id DESC LIMIT 1");
+    q("UPDATE salary_tb SET spl_allowance='0', d_allowance='0' WHERE id='$sid'");
+    page('staff_salary_setup.php', array('form_reset' => 'sp' . getmypid() . mt_rand(), 'Submit' => 'Update', 'st_id' => $pidA, 'g_id' => array($sid),
+        'from_date' => array(date('m-Y', strtotime(one("SELECT from_date FROM salary_tb WHERE id='$sid'")))), 'to_date' => array(''), 'basic_pay' => array('16000'), 'basic_margin' => array('0'), 'd_allowance' => array('3000'),
+        'spl_allowance' => array('9600'), 'hra_allowance' => array('8000'), 'm_allowance' => array('0'), 'c_allowance' => array('0'), 'total_amount' => array('36600'), 'pf_calculation' => array(0 => '1'), 'esi_calculation' => array(0 => '1')));
+    $sv = rowsOf("SELECT basic_pay, d_allowance, spl_allowance FROM salary_tb WHERE id='$sid'")[0] ?? array();
+    t('salary entry: Special Allowance 9,600 is saved in its own column and DA 3,000 stays in d_allowance', ($sv['spl_allowance'] ?? null) == '9600' && ($sv['d_allowance'] ?? null) == '3000' && ($sv['basic_pay'] ?? null) == '16000', $sv);
+    /* the four options still round-trip through the setup page */
+    foreach (array('BASIC', 'BASIC_DA', 'BASIC_SPL', 'GROSS') as $mode) {
+        page('staff_payroll_setup.php', setup_post($p, $mode)); $html = page('staff_payroll_setup.php', setup_post($p, null, false));
+        t("setup page: $mode saves and reopens with only it selected", one("SELECT statutory_basis FROM basic_setup_payroll_tb WHERE id='$setupId'") === $mode && preg_match('#value="' . $mode . '"\s+checked#', $html));
+    }
+}
+t('BASIC_SPL fits the VARCHAR(10) column (no change needed for the basis itself)', strlen('BASIC_SPL') <= 10);
 
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

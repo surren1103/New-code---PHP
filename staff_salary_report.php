@@ -6,6 +6,7 @@ exit;
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/payroll_statutory_lib.php');
 
 $bs_post_data = print_r($_REQUEST, true);
 $bs_post_data =addslashes($bs_post_data);
@@ -114,6 +115,7 @@ insert_log($log_object);
 							 <th>Basic Margin</th>
 							 <th>HRA</th>
 							 <th>DA</th>
+							 <th>Spl. Allowance</th>
 							 <th>MA</th>
 							 <th>CA</th>
 							 <th>Total Amount</th>
@@ -124,7 +126,7 @@ insert_log($log_object);
                         <tbody>
 		<?PHP
 $counter=0;
-$sql='SELECT B.staff_id, B.from_date, B.to_date, B.basic_pay, B.basic_margin, B.hra_allowance, B.d_allowance, B.m_allowance, B.c_allowance, B.total_amount, B.pf_calculation, B.esi_calculation, A.staff_id AS staff_code, A.staff_title, A.staff_name, A.staff_initial FROM salary_tb AS B INNER JOIN staff_profile_tb AS A ON A.id=B.staff_id WHERE B.del=1 AND A.del=1 '.$search_string.$active_string.' ORDER BY A.staff_name ASC, A.staff_initial ASC, B.from_date DESC LIMIT '.$start.','.$limit;
+$sql='SELECT B.staff_id, B.from_date, B.to_date, B.basic_pay, B.basic_margin, B.hra_allowance, B.d_allowance, B.m_allowance, B.c_allowance, B.total_amount, B.pf_calculation, B.esi_calculation'.(cis_spl_columns_exist()['salary'] ? ', B.spl_allowance' : '').', A.staff_id AS staff_code, A.staff_title, A.staff_name, A.staff_initial FROM salary_tb AS B INNER JOIN staff_profile_tb AS A ON A.id=B.staff_id WHERE B.del=1 AND A.del=1 '.$search_string.$active_string.' ORDER BY A.staff_name ASC, A.staff_initial ASC, B.from_date DESC LIMIT '.$start.','.$limit;
 $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
 $row_count= mysqli_num_rows($result);
 if($row_count>0){
@@ -136,6 +138,7 @@ $basic_pay = $rows['basic_pay'];
 $basic_margin = $rows['basic_margin'];
 $hra_allowance = $rows['hra_allowance'];
 $d_allowance = $rows['d_allowance'];
+$spl_allowance = $rows['spl_allowance'] ?? 0;
 $m_allowance = $rows['m_allowance'];
 $c_allowance = $rows['c_allowance'];
 $total_amount = $rows['total_amount'];
@@ -171,6 +174,7 @@ $esi_display=$esi_calculation?'Yes':'No';
 		 <td >'.htmlentities($basic_margin, ENT_QUOTES).'</td>
 		 <td >'.htmlentities($hra_allowance, ENT_QUOTES).'</td>
 		 <td >'.htmlentities($d_allowance, ENT_QUOTES).'</td>
+		 <td >'.htmlentities($spl_allowance, ENT_QUOTES).'</td>
 		 <td >'.htmlentities($m_allowance, ENT_QUOTES).'</td>
 		 <td >'.htmlentities($c_allowance, ENT_QUOTES).'</td>
 		 <td >'.htmlentities($total_amount, ENT_QUOTES).'</td>
@@ -180,7 +184,7 @@ $esi_display=$esi_calculation?'Yes':'No';
 					   $counter++;
 		}
 		}else{
-		echo '<tr class="odd gradeX"><td colspan="13">No data available</td> </tr>';
+		echo '<tr class="odd gradeX"><td colspan="14">No data available</td> </tr>';
 		}
 		?>
                         </tbody>

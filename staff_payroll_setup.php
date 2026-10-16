@@ -241,7 +241,12 @@ if($_SERVER['REQUEST_METHOD']=='POST')
          
 
     }
-    // Statutory Calculation Basis (BASIC | BASIC_DA | GROSS). Saved on its own so this page still works before database_updates/004 has been applied.
+    // Special Allowance component flag (database_updates/005). Saved on its own so this page still works before that has been applied.
+    if($result && is_numeric($payroll_type_ref) && cis_spl_columns_exist()['policy'])
+    {
+    mysqli_query($GLOBALS["__CIS_MYSQLI"], 'UPDATE basic_setup_payroll_tb SET spl_allowance="'.(isset($_POST['spl_allowance']) && $_POST['spl_allowance']==1 ? 1 : 0).'" WHERE id="'.(int)$payroll_type_ref.'"');
+    }
+    // Statutory Calculation Basis (BASIC | BASIC_DA | BASIC_SPL | GROSS). Saved on its own so this page still works before database_updates/004 has been applied.
     if($result && isset($_POST['statutory_basis']) && is_numeric($payroll_type_ref) && cis_statutory_columns_exist()['policy'])
     {
     mysqli_query($GLOBALS["__CIS_MYSQLI"], 'UPDATE basic_setup_payroll_tb SET statutory_basis="'.cis_statutory_basis($_POST['statutory_basis']).'" WHERE id="'.(int)$payroll_type_ref.'"');
@@ -380,6 +385,7 @@ insert_log($log_object);
                 $ptStr['basic_margin']=$rows_cat['basic_margin'];
                 $ptStr['hra_allowance']=$rows_cat['hra_allowance'];
                 $ptStr['d_allowance']=$rows_cat['d_allowance'];
+                $ptStr['spl_allowance']=$rows_cat['spl_allowance'] ?? 0;
                 $ptStr['m_allowance']=$rows_cat['m_allowance'];
                 $ptStr['c_allowance']=$rows_cat['c_allowance'];
                 $ptStr['tds_limit']=$rows_cat['tds_limit'];
@@ -578,6 +584,12 @@ insert_log($log_object);
           <label><input name="d_allowance" type="checkbox" value="1" <?PHP if($ptStr['d_allowance']==1) echo 'checked'  ?> /> Yes</label>
      </div></div>
 
+     <?PHP if(cis_spl_columns_exist()['policy']) { ?>
+     <div class="form-group "> <label for="spl_allowance" class="control-label col-sm-2">Special Allowance Component</label> <div class="col-sm-2">
+          <label><input name="spl_allowance" type="checkbox" value="1" <?PHP if(($ptStr['spl_allowance']??0)==1) echo 'checked'  ?> /> Yes</label>
+     </div></div>
+     <?PHP } ?>
+
      <div class="form-group "> <label for="hra_allowance" class="control-label col-sm-2">House Rent Allowance (HRA) Component</label> <div class="col-sm-2">
           <label><input name="hra_allowance" type="checkbox" value="1" <?PHP if($ptStr['hra_allowance']==1) echo 'checked'  ?> /> Yes</label>
      </div></div>
@@ -599,8 +611,9 @@ insert_log($log_object);
      <div class="form-group "> <label class="control-label col-sm-2">Statutory Calculation Basis </label> <div class="col-sm-6">
       <label> <input name="statutory_basis" type="radio" value="BASIC" <?PHP if(($ptStr['statutory_basis']??'GROSS')=='BASIC') echo 'checked'  ?> /> Basic Salary </label> &nbsp;&nbsp;&nbsp;
       <label> <input name="statutory_basis" type="radio" value="BASIC_DA" <?PHP if(($ptStr['statutory_basis']??'GROSS')=='BASIC_DA') echo 'checked'  ?> /> Basic + DA </label> &nbsp;&nbsp;&nbsp;
-      <label> <input name="statutory_basis" type="radio" value="GROSS" <?PHP if(!in_array(($ptStr['statutory_basis']??'GROSS'), array('BASIC','BASIC_DA'), true)) echo 'checked'  ?> /> Gross Salary </label>
-      <p class="help-block">Select whether statutory/slab-based salary limits should be calculated using Basic Salary, Basic + DA, or Gross Salary.</p>
+      <label> <input name="statutory_basis" type="radio" value="BASIC_SPL" <?PHP if(($ptStr['statutory_basis']??'GROSS')=='BASIC_SPL') echo 'checked'  ?> /> Basic + Spl. Allowance </label> &nbsp;&nbsp;&nbsp;
+      <label> <input name="statutory_basis" type="radio" value="GROSS" <?PHP if(!in_array(($ptStr['statutory_basis']??'GROSS'), array('BASIC','BASIC_DA','BASIC_SPL'), true)) echo 'checked'  ?> /> Gross Salary </label>
+      <p class="help-block">Select whether statutory/slab-based salary limits should be calculated using Basic Salary, Basic + DA, Basic + Spl. Allowance, or Gross Salary.</p>
       <?PHP if(!cis_statutory_columns_exist()['policy']) echo '<p class="text-danger">Database update 004_statutory_calculation_basis.sql has not been applied yet - this setting cannot be saved until it is.</p>'; ?>
      </div></div>
 <h3>Employees' Provident Fund (EPF) Calculations</h3>

@@ -5,6 +5,7 @@ header("location:logout");
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/payroll_statutory_lib.php');
 require_once(dirname(__FILE__) . '/payroll_period_lib.php');   // resignation eligibility by payroll period
 
 if($_SERVER['REQUEST_METHOD']=='POST'){
@@ -246,6 +247,7 @@ $row_per_page=30;
           <th width="50" align="center">Basic</th>
           <th width="50" align="center">Scale</th>
           <th width="50" align="center">D.A</th>
+          <th width="50" align="center" class="cls_spl_allowance">Spl.Al</th>
           <th width="50" align="center">HRA</th>
           <th width="50" align="center">Medical</th>
           <th width="50" align="center"><small>Conveyance</small></th>
@@ -294,6 +296,12 @@ $row_per_page=30;
          $g_basic_pay = $rows[0];
          $g_basic_margin=$rows[1];
          $g_d_allowance=$rows[2];
+         $g_spl_allowance=0;   // Special Allowance paid: its own stored column (database_updates/005); same filter as the sums above
+         if(cis_spl_columns_exist()['payroll'])
+         {
+             $r_spl=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT SUM(B.spl_allowance) FROM staff_profile_tb AS A INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND B.del=1  $search_category_ref  AND B.payroll_month='$payroll_month_ref'  $staff_order_str "));
+             $g_spl_allowance=(float)($r_spl[0] ?? 0);
+         }
          $g_hra_allowance=$rows[3];
          $g_m_allowance=$rows[4];
          $g_c_allowance=$rows[5];
@@ -321,6 +329,7 @@ $row_per_page=30;
          <td class="text-right">'.IND_money_format("$g_basic_pay").'</td>
          <td class="text-right">'.IND_money_format("$g_basic_margin").'</td>
          <td class="text-right">'.IND_money_format("$g_d_allowance").'</td>
+         <td class="text-right cls_spl_allowance">'.IND_money_format("$g_spl_allowance").'</td>
          <td class="text-right">'.IND_money_format("$g_hra_allowance").'</td>
          <td class="text-right">'.IND_money_format("$g_m_allowance").'</td>
          <td class="text-right">'.IND_money_format("$g_c_allowance").'</td>
@@ -353,6 +362,7 @@ $row_per_page=30;
          $total_row['basic_pay']+=$g_basic_pay;
          $total_row['basic_margin']+=$g_basic_margin;
          $total_row['d_allowance']+=$g_d_allowance;
+         $total_row['spl_allowance']+=$g_spl_allowance;
          $total_row['hra_allowance']+=$g_hra_allowance;
          $total_row['m_allowance']+=$g_m_allowance;
          $total_row['c_allowance']+=$g_c_allowance;
@@ -396,6 +406,7 @@ $td_count=0;
 if($row_css[0]==0)$css_Style_details.=' .cls_basic_pay{ display:none!important;} ';
 if($row_css[1]==0)$css_Style_details.=' .cls_basic_margin{ display:none!important;} ';
 if($row_css[2]==0)$css_Style_details.=' .cls_d_allowance{ display:none!important;} ';
+if(($total_row['spl_allowance'] ?? 0)==0)$css_Style_details.=' .cls_spl_allowance{ display:none!important;} ';   // no Special Allowance paid: layout as before
 if($row_css[3]==0)$css_Style_details.=' .cls_hra_allowance{ display:none!important;} ';
 if($row_css[4]==0)$css_Style_details.=' .cls_m_allowance{ display:none!important;} ';
 if($row_css[5]==0)$css_Style_details.=' .cls_c_allowance{ display:none!important;} ';
@@ -437,6 +448,7 @@ function getFooter($total_row, $gtitle)
      $ft_basic_pay=$total_row['basic_pay']+0;
      $ft_basic_margin=$total_row['basic_margin']+0;
      $ft_d_allowance=$total_row['d_allowance']+0;
+     $ft_spl_allowance=($total_row['spl_allowance'] ?? 0)+0;
      $ft_hra_allowance=$total_row['hra_allowance']+0;
      $ft_m_allowance=$total_row['m_allowance']+0;
      $ft_c_allowance=$total_row['c_allowance']+0;
@@ -463,6 +475,7 @@ function getFooter($total_row, $gtitle)
      <th class="text-right">'.IND_money_format("$ft_basic_pay").'</th>
      <th class="text-right">'.IND_money_format("$ft_basic_margin").'</th>
      <th class="text-right">'.IND_money_format("$ft_d_allowance").'</th>
+     <th class="text-right cls_spl_allowance">'.IND_money_format("$ft_spl_allowance").'</th>
      <th class="text-right">'.IND_money_format("$ft_hra_allowance").'</th>
      <th class="text-right">'.IND_money_format("$ft_m_allowance").'</th>
      <th class="text-right">'.IND_money_format("$ft_c_allowance").'</th>

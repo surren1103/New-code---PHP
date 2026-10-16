@@ -6,6 +6,7 @@ exit;
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/payroll_statutory_lib.php');
 require_once(dirname(__FILE__) . '/page_gate.php');
 cis_admin_page_gate(basename(__FILE__)); // deny before any POST/write below runs
 
@@ -52,6 +53,7 @@ if($_SERVER['REQUEST_METHOD']=='POST')
     $basic_pay=$_POST['basic_pay'];
     $basic_margin=$_POST['basic_margin'];
     $d_allowance=$_POST['d_allowance'];
+    $spl_allowance=$_POST['spl_allowance'] ?? null;   // Special Allowance (database_updates/005); only present when the column exists
     $hra_allowance=$_POST['hra_allowance'];
     $m_allowance=$_POST['m_allowance'];
     $c_allowance=$_POST['c_allowance'];
@@ -151,6 +153,14 @@ if($_SERVER['REQUEST_METHOD']=='POST')
         	updated_by= "'.$a_username.'"
         	where id = "'.$g_id_ref.'"';
         $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
+        }
+        // Special Allowance is written on its own so this page still works before database_updates/005 has been applied.
+        if($result && is_array($spl_allowance) && cis_spl_columns_exist()['salary'])
+        {
+          $spl_row_id=($g_id_ref=='') ? mysqli_insert_id($GLOBALS["__CIS_MYSQLI"]) : (is_numeric($g_id_ref) ? (int)$g_id_ref : 0);
+          $spl_ref=addslashes(trim((string)($spl_allowance[$i] ?? '')));
+          if($spl_row_id>0)
+          mysqli_query($GLOBALS["__CIS_MYSQLI"], 'UPDATE salary_tb SET spl_allowance="'.($spl_ref===''?'0':$spl_ref).'" WHERE id="'.$spl_row_id.'"');
         }
 
     }
@@ -385,7 +395,7 @@ insert_log($log_object);
   </section>
   <span id="update_script">  </span>
    <?PHP   echo $basic_js_details_array['basic'].$basic_js_details_array['date_picker']; ?>
-   <script src="staff_salary_setup.js?v=1" type="text/javascript"></script>
+   <script src="staff_salary_setup.js?v=2" type="text/javascript"></script>
  <?PHP if($final_search_result[1]) echo '<script>$(document).ready(function() { callDatepicker() });</script>'; ?>
   </body>
 </html>

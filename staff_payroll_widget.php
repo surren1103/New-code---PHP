@@ -1196,6 +1196,7 @@ function getLOPPayment($s_input)
 {
     $report_for_ref=$s_input['title'];
     $payroll_month_ref=$s_input['payroll_month'];
+    $spl_on=cis_spl_month_has($payroll_month_ref); $spl_n=$spl_on?1:0;   // Special Allowance columns only when some was paid in the month
     $search_category_ref=$s_input['staff_catergory'];
     $row_per_page=$s_input['row_per_page'];
     $staff_order_str=$s_input['staff_order'];
@@ -1239,9 +1240,9 @@ function getLOPPayment($s_input)
          <table class="table-bordered" cellpadding="3" cellspacing="0" >
          <thead><tr bgcolor="#e7e7e7">
          <th width="50" height="35" valign="top" align="center" colspan="4">#</th>
-         <th width="50" valign="top" align="center" colspan="7">Salary as per Paysheet</th>
-        <th width="50" valign="top" align="center" colspan="9" class="cls_total_amount">LOP Deduction</th>
-        <th width="50" valign="top" align="center" colspan="7" >Net Paid (After LOP)</th>
+         <th width="50" valign="top" align="center" colspan="'.(7+$spl_n).'">Salary as per Paysheet</th>
+        <th width="50" valign="top" align="center" colspan="'.(9+$spl_n).'" class="cls_total_amount">LOP Deduction</th>
+        <th width="50" valign="top" align="center" colspan="'.(7+$spl_n).'" >Net Paid (After LOP)</th>
                  
          </tr>
          <tr bgcolor="#e7e7e7">
@@ -1252,7 +1253,8 @@ function getLOPPayment($s_input)
          
         <th width="50" valign="top" align="center">Basic Pay</th>
         <th width="50" valign="top" align="center">Ac. Grade Pay</th>
-        <th width="50" valign="top" align="center">Spl. Al</th>
+        <th width="50" valign="top" align="center">DA</th>
+        '.($spl_on?'<th width="50" valign="top" align="center">Spl. Al</th>':'').'
         <th width="50" valign="top" align="center">HRA</th>
         <th width="50" valign="top" align="center">Ph.D Al.</th>
         <th width="50" valign="top" align="center">Convy.</th>
@@ -1261,14 +1263,16 @@ function getLOPPayment($s_input)
         <th width="50" valign="top" align="center" class="cls_total_amount">LOP Days</th>
         <th width="50" valign="top" align="center">Basic Pay</th>
         <th width="50" valign="top" align="center">Ac. Grade Pay</th>
-        <th width="50" valign="top" align="center">Spl. Al</th>
+        <th width="50" valign="top" align="center">DA</th>
+        '.($spl_on?'<th width="50" valign="top" align="center">Spl. Al</th>':'').'
         <th width="50" valign="top" align="center">HRA</th>
         <th width="50" valign="top" align="center">Ph.D Al.</th>
         <th width="50" valign="top" align="center">Convy.</th>
         <th width="50" valign="top" align="center" class="cls_total_amount">Earning Pay</th>
         <th width="50" valign="top" align="center">Basic Pay</th>
         <th width="50" valign="top" align="center">Ac. Grade Pay</th>
-        <th width="50" valign="top" align="center">Spl. Al</th>
+        <th width="50" valign="top" align="center">DA</th>
+        '.($spl_on?'<th width="50" valign="top" align="center">Spl. Al</th>':'').'
         <th width="50" valign="top" align="center">HRA</th>
         <th width="50" valign="top" align="center">Ph.D Al.</th>
         <th width="50" valign="top" align="center">Convy.</th>
@@ -1288,6 +1292,7 @@ function getLOPPayment($s_input)
 
      $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
      $total_counter=mysqli_num_rows($result);
+     $stored_spl=$spl_on ? cis_spl_stored_map($payroll_month_ref) : array();
      $total_page_counter=ceil($total_counter/$row_per_page);
      $f_page_counter=1;
      $counter=0;
@@ -1304,6 +1309,7 @@ function getLOPPayment($s_input)
          $g_basic_pay=$rows[8];
          $g_basic_margin=$rows[9];
          $g_d_allowance=$rows[10];
+         $g_spl_allowance=(float)($stored_spl[$s_id] ?? 0);   // Special Allowance stored with the processed month
          $g_hra_allowance=$rows[11];
          $g_m_allowance=$rows[12];
          $g_c_allowance=$rows[13];
@@ -1347,6 +1353,7 @@ function getLOPPayment($s_input)
      $basic_per_day = ((float)$g_basic_pay / (float)$total_days);
          $basicm_per_day=((float)$g_basic_margin/(float)$total_days);
          $dallow_per_day=((float)$g_d_allowance/(float)$total_days);
+         $spl_per_day=((float)$g_spl_allowance/(float)$total_days);
          $hra_per_day=((float)$g_hra_allowance/(float)$total_days);
          $medical_per_day=((float)$g_m_allowance/(float)$total_days);
          $callow_per_day=((float)$g_c_allowance/(float)$total_days);
@@ -1354,6 +1361,7 @@ function getLOPPayment($s_input)
          $lop_basic=0;
          $lop_basic_margin=0;
          $lop_da=0;
+         $lop_spl=0;
          $lop_hra=0;
          $lop_medi=0;
          $lop_conve=0;
@@ -1362,11 +1370,12 @@ function getLOPPayment($s_input)
          $lop_basic=round(($a_llp*$basic_per_day),0);
          $lop_basic_margin=round(($a_llp*$basicm_per_day),0);
          $lop_da=round(($a_llp*$dallow_per_day),0);
+         $lop_spl=round(($a_llp*$spl_per_day),0);
          $lop_hra=round(($a_llp*$hra_per_day),0);
          $lop_medi=round(($a_llp*$medical_per_day),0);
          $lop_conve=round(($a_llp*$callow_per_day),0); }
         
-        $total_lop_ded=$lop_basic+$lop_basic_margin+$lop_da+$lop_hra+$lop_medi+$lop_conve;
+        $total_lop_ded=$lop_basic+$lop_basic_margin+$lop_da+$lop_spl+$lop_hra+$lop_medi+$lop_conve;
         
        ///////////////////LOP Deduction Details/////////////////////
    
@@ -1390,6 +1399,7 @@ function getLOPPayment($s_input)
 $net_basic        = (float)$g_basic_pay     - (float)$lop_basic;
 $net_basic_margin = (float)$g_basic_margin  - (float)$lop_basic_margin;
 $net_da           = (float)$g_d_allowance   - (float)$lop_da;
+$net_spl          = (float)$g_spl_allowance - (float)$lop_spl;
 $net_hra          = (float)$g_hra_allowance - (float)$lop_hra;
 $net_medi         = (float)$g_m_allowance   - (float)$lop_medi;
 $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
@@ -1402,7 +1412,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
          $net_medi=round(($salary_days*$net_medical_per_day),0);
          $net_conve=round(($salary_days*$net_callow_per_day),0); }*/
         
-        $total_net_ded=$net_basic+$net_basic_margin+$net_da+$net_hra+$net_medi+$net_conve;
+        $total_net_ded=$net_basic+$net_basic_margin+$net_da+$net_spl+$net_hra+$net_medi+$net_conve;
                
         
          
@@ -1414,6 +1424,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
         <td class="text-right">'.IND_money_format("$g_basic_pay").'</td>
         <td class="text-right">'.IND_money_format("$g_basic_margin").'</td>
         <td class="text-right">'.IND_money_format("$g_d_allowance").'</td>
+        '.($spl_on?'<td class="text-right">'.IND_money_format("$g_spl_allowance").'</td>':'').'
         <td class="text-right">'.IND_money_format("$g_hra_allowance").'</td>
         <td class="text-right">'.IND_money_format("$g_m_allowance").'</td>
         <td class="text-right">'.IND_money_format("$g_c_allowance").'</td>
@@ -1424,6 +1435,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
         <td class="text-right">'.IND_money_format("$lop_basic").'</td>
         <td class="text-right">'.IND_money_format("$lop_basic_margin").'</td>
         <td class="text-right">'.IND_money_format("$lop_da").'</td>
+        '.($spl_on?'<td class="text-right">'.IND_money_format("$lop_spl").'</td>':'').'
         <td class="text-right">'.IND_money_format("$lop_hra").'</td>
         <td class="text-right">'.IND_money_format("$lop_medi").'</td>
         <td class="text-right">'.IND_money_format("$lop_conve").'</td>
@@ -1431,6 +1443,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
         <td class="text-right">'.IND_money_format("$net_basic").'</td>
         <td class="text-right">'.IND_money_format("$net_basic_margin").'</td>
         <td class="text-right">'.IND_money_format("$net_da").'</td>
+        '.($spl_on?'<td class="text-right">'.IND_money_format("$net_spl").'</td>':'').'
         <td class="text-right">'.IND_money_format("$net_hra").'</td>
         <td class="text-right">'.IND_money_format("$net_medi").'</td>
         <td class="text-right">'.IND_money_format("$net_conve").'</td>
@@ -1443,6 +1456,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
         $total_row['row_basic']+=(float)$g_basic_pay;
         $total_row['row_basic_margin']+=(float)$g_basic_margin;
         $total_row['row_da']+=(float)$g_d_allowance;
+        $total_row['row_spl']+=(float)$g_spl_allowance;
         $total_row['row_hra']+=(float)$g_hra_allowance;
         $total_row['row_medical']+=(float)$g_m_allowance;
         $total_row['row_conve']+=(float)$g_c_allowance;
@@ -1450,6 +1464,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
         $total_row['row_lop_basic']+=(float)$lop_basic;
         $total_row['row_lop_basmargin']+=(float)$lop_basic_margin;
         $total_row['row_lop_da']+=(float)$lop_da;
+        $total_row['row_lop_spl']+=(float)$lop_spl;
         $total_row['row_lop_hra']+=(float)$lop_hra;
         $total_row['row_lop_medi']+=(float)$lop_medi;
         $total_row['row_lop_conve']+=(float)$lop_conve;
@@ -1457,6 +1472,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
         $total_row['row_net_basic']+=(float)$net_basic;
         $total_row['row_net_basmargin']+=(float)$net_basic_margin;
         $total_row['row_net_da']+=(float)$net_da;
+        $total_row['row_net_spl']+=(float)$net_spl;
         $total_row['row_net_hra']+=(float)$net_hra;
         $total_row['row_net_medi']+=(float)$net_medi;
         $total_row['row_net_conve']+=(float)$net_conve;
@@ -1479,6 +1495,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
         $g_g_basic_pay=$total_row['row_basic'];
         $g_g_basic_margin=$total_row['row_basic_margin'];
         $g_g_d_allowance=$total_row['row_da'];
+        $g_g_spl_allowance=$total_row['row_spl'];
         $g_g_hra_allowance=$total_row['row_hra'];
         $g_g_m_allowance=$total_row['row_medical'];
         $g_g_c_allowance=$total_row['row_conve'];
@@ -1486,6 +1503,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
         $g_lop_basic=$total_row['row_lop_basic'];
         $g_lop_basic_margin=$total_row['row_lop_basmargin'];
         $g_lop_da=$total_row['row_lop_da'];
+        $g_lop_spl=$total_row['row_lop_spl'];
         $g_lop_hra=$total_row['row_lop_hra'];
         $g_lop_medi=$total_row['row_lop_medi'];
         $g_lop_conve=$total_row['row_lop_conve'];
@@ -1493,6 +1511,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
         $g_net_basic=$total_row['row_net_basic'];
         $g_net_basic_margin=$total_row['row_net_basmargin'];
         $g_net_da=$total_row['row_net_da'];
+        $g_net_spl=$total_row['row_net_spl'];
         $g_net_hra=$total_row['row_net_hra'];
         $g_net_medi=$total_row['row_net_medi'];
         $g_net_conve=$total_row['row_net_conve'];
@@ -1503,6 +1522,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_g_basic_pay").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_g_basic_margin").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_g_d_allowance").'</th>
+               '.($spl_on?'<th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_g_spl_allowance").'</th>':'').'
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_g_hra_allowance").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_g_m_allowance").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_g_c_allowance").'</th>
@@ -1512,6 +1532,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_lop_basic").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_lop_basic_margin").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_lop_da").'</th>
+               '.($spl_on?'<th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_lop_spl").'</th>':'').'
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_lop_hra").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_lop_medi").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_lop_conve").'</th>
@@ -1519,6 +1540,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_net_basic").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_net_basic_margin").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_net_da").'</th>
+               '.($spl_on?'<th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_net_spl").'</th>':'').'
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_net_hra").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_net_medi").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_net_conve").'</th>
@@ -1557,6 +1579,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
         $g_g_basic_pay=$total_row['row_basic'];
         $g_g_basic_margin=$total_row['row_basic_margin'];
         $g_g_d_allowance=$total_row['row_da'];
+        $g_g_spl_allowance=$total_row['row_spl'];
         $g_g_hra_allowance=$total_row['row_hra'];
         $g_g_m_allowance=$total_row['row_medical'];
         $g_g_c_allowance=$total_row['row_conve'];
@@ -1564,6 +1587,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
         $g_lop_basic=$total_row['row_lop_basic'];
         $g_lop_basic_margin=$total_row['row_lop_basmargin'];
         $g_lop_da=$total_row['row_lop_da'];
+        $g_lop_spl=$total_row['row_lop_spl'];
         $g_lop_hra=$total_row['row_lop_hra'];
         $g_lop_medi=$total_row['row_lop_medi'];
         $g_lop_conve=$total_row['row_lop_conve'];
@@ -1571,6 +1595,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
         $g_net_basic=$total_row['row_net_basic'];
         $g_net_basic_margin=$total_row['row_net_basmargin'];
         $g_net_da=$total_row['row_net_da'];
+        $g_net_spl=$total_row['row_net_spl'];
         $g_net_hra=$total_row['row_net_hra'];
         $g_net_medi=$total_row['row_net_medi'];
         $g_net_conve=$total_row['row_net_conve'];
@@ -1580,6 +1605,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_g_basic_pay").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_g_basic_margin").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_g_d_allowance").'</th>
+               '.($spl_on?'<th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_g_spl_allowance").'</th>':'').'
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_g_hra_allowance").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_g_m_allowance").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_g_c_allowance").'</th>
@@ -1589,6 +1615,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_lop_basic").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_lop_basic_margin").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_lop_da").'</th>
+               '.($spl_on?'<th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_lop_spl").'</th>':'').'
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_lop_hra").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_lop_medi").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_lop_conve").'</th>
@@ -1596,6 +1623,7 @@ $net_conve        = (float)$g_c_allowance   - (float)$lop_conve;
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_net_basic").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_net_basic_margin").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_net_da").'</th>
+               '.($spl_on?'<th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_net_spl").'</th>':'').'
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_net_hra").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_net_medi").'</th>
                <th class="text-right" bgcolor="#F4F4F4">'.IND_money_format("$g_net_conve").'</th>
