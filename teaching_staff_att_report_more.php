@@ -1,11 +1,19 @@
 <?PHP 
 session_start();
-if(!$_SESSION['empusername_login']){
+if(empty($_SESSION['empusername_login'])){
 header("location:logout");
+exit;   // stop here: without exit the script went on and sent the report to requests without a session
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/page_gate.php');
+cis_admin_page_gate('teaching_staff_att_report.php');   // AJAX endpoint of that report page: same menu permission, checked before any report query (the gate exits when denied)
+// One employee per AJAX request: the batched getAttendance() prefetch is built per request and would be rebuilt for every employee (measured slower), so this endpoint uses
+// the original per-employee path whatever CIS_BATCH_ATTENDANCE says. Request-scoped: staff_attendance.php only defines the constant when it is not defined yet, and nothing
+// above (widget.php, config, log) includes it. If the constant were already defined, this is skipped and the existing mode applies.
+if (!defined('CIS_BATCH_ATTENDANCE')) define('CIS_BATCH_ATTENDANCE', 0);
 include_once('staff_attendance.php');
+cis_att_time_prefetch(true);   // one employee per request: read this employee's staff_att_time rows once instead of once per day (see staff_attendance.php)
 cis_attendance_memo(true);   // this request asks for the same employee/day twice (calDefaulterPending and the day loop); see staff_attendance.php
 
 $flag=$_REQUEST['flag'];

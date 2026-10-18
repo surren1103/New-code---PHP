@@ -1,10 +1,13 @@
 <?PHP
 session_start();
-if(!$_SESSION['empusername_login']){
+if(empty($_SESSION['empusername_login'])){
 header("location:logout");
+exit;   // stop here: without exit the script went on and returned employee salary / bank details to requests without a session
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include_once('widget.php');
+require_once(dirname(__FILE__) . '/page_gate.php');
+cis_admin_page_gate('staff_salary_setup.php');   // AJAX endpoint (and include) of that page: same menu permission, checked before flags 1-4 run (the gate exits when denied)
 require_once(dirname(__FILE__) . '/payroll_statutory_lib.php');
 if($_SERVER['REQUEST_METHOD']=="GET")
 {
@@ -36,7 +39,8 @@ echo $student_subject_details;
 function searchByStaffId($search_input, $soption, $student_id)
 {
   $sql_sub='';
-	$search_input=addslashes($search_input);
+  $sql_params=array();
+	// $search_input is bound as a parameter below (previously addslashes() inside quoted literals)
   if($soption==2 && $search_input)
   {
   $search_input_temp=explode(',',$search_input);
@@ -45,7 +49,8 @@ function searchByStaffId($search_input, $soption, $student_id)
   $search_input_temp[$i]=trim($search_input_temp[$i]);
   if($search_input_temp[$i]!='')
   {
-  $search_input_list.= ' staff_id="'.$search_input_temp[$i].'" OR';
+  $search_input_list.= ' staff_id=? OR';
+  $sql_params[]=$search_input_temp[$i];
   }
   }
   if($search_input_list)
@@ -57,18 +62,23 @@ function searchByStaffId($search_input, $soption, $student_id)
   }
   else if($soption==1 && $search_input)
   {
-  $search_input_list= ' AND staff_name LIKE "%'.$search_input.'%" ';
+  $search_input_list= ' AND staff_name LIKE ? ';
+  $sql_params[]='%'.$search_input.'%';
   $sql_sub="SELECT * FROM staff_profile_tb WHERE del=1 AND (releaving_date ='0000-00-00' OR releaving_date>DATE(NOW())) $search_input_list ORDER BY staff_name ASC, staff_initial ASC";
   }
   else if($soption==3 && $search_input)
   {
-  $search_input_list= ' AND job_category LIKE "%'.$search_input.'%" ';
+  $search_input_list= ' AND job_category LIKE ? ';
+  $sql_params[]='%'.$search_input.'%';
   $sql_sub="SELECT * FROM staff_profile_tb WHERE del=1 AND (releaving_date ='0000-00-00' OR releaving_date>DATE(NOW())) $search_input_list ORDER BY staff_name ASC, staff_initial ASC";
   }
   $student_subject_details='';
   if($sql_sub)
   {
-  $result_sub=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_sub);
+  $stmt_sub=mysqli_prepare($GLOBALS["__CIS_MYSQLI"], $sql_sub);   // search values are bound parameters (all compared as text, as the quoted literals were)
+  if($sql_params) mysqli_stmt_bind_param($stmt_sub, str_repeat('s', count($sql_params)), ...$sql_params);
+  mysqli_stmt_execute($stmt_sub);
+  $result_sub=mysqli_stmt_get_result($stmt_sub);
   $staff_name_details=array();
   $subject_details_array=array();
   $f_fill=0;
@@ -142,8 +152,11 @@ function searchByStaffId($search_input, $soption, $student_id)
 
 function staff_profile_details($s_id)
 {
-$sql_stu="SELECT * FROM staff_profile_tb WHERE del=1 and id='$s_id' ";
-$result_stu=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_stu);
+$s_id=(int)$s_id;   // flag=4 passes the request value sid: staff ids are integers; the salary_tb lookups further down reuse $s_id
+$stmt_stu=mysqli_prepare($GLOBALS["__CIS_MYSQLI"], "SELECT * FROM staff_profile_tb WHERE del=1 and id=?");
+mysqli_stmt_bind_param($stmt_stu, 'i', $s_id);
+mysqli_stmt_execute($stmt_stu);
+$result_stu=mysqli_stmt_get_result($stmt_stu);
 
 if(mysqli_num_rows($result_stu)>0)
 {

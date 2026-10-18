@@ -1,11 +1,19 @@
 <?PHP 
 session_start();
-if(!$_SESSION['empusername_login']){
+if(empty($_SESSION['empusername_login'])){
 header("location:logout");
+exit;   // stop here: without exit the script went on and sent the report to requests without a session
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/page_gate.php');
+cis_admin_page_gate('staff_att_report.php');   // AJAX endpoint of that report page: same menu permission, checked before any report query (the gate exits when denied)
+// One employee per AJAX request: the batched getAttendance() prefetch is built per request and would be rebuilt for every employee (measured slower), so this endpoint uses
+// the original per-employee path whatever CIS_BATCH_ATTENDANCE says. Request-scoped: staff_attendance.php only defines the constant when it is not defined yet, and nothing
+// above (widget.php, config, log) includes it. If the constant were already defined, this is skipped and the existing mode applies.
+if (!defined('CIS_BATCH_ATTENDANCE')) define('CIS_BATCH_ATTENDANCE', 0);
 include_once('staff_attendance.php');
+cis_att_time_prefetch(true);   // one employee per request: read this employee's staff_att_time rows once instead of once per day (see staff_attendance.php)
 
 $flag=$_REQUEST['flag'];
 $s_staff=$_REQUEST['s_staff'];
@@ -112,7 +120,7 @@ if($report_type=='Overall')
       $attendance_status=modifiedAttendance($s_id,$staff_id,$att_current_date,$late_permission,$attendance_status1,1);
       $total_att_no_of_days++;
 
-      if(in_array($m,$lop_list['m'])==true)
+      if(in_array($m,$lop_list['m']??[])==true)   // calDefaulterPending() has no 'm' key when the employee has no pending LOP days: null would be a TypeError on PHP 8
       {
         $attendance_status['m']='a';
         $total_att_absent+=0.5;
@@ -134,7 +142,7 @@ if($report_type=='Overall')
       $monthly_total_working_days+=0.5;
       }
 
-      if(in_array($m,$lop_list['e'])==true)
+      if(in_array($m,$lop_list['e']??[])==true)
       {
         $attendance_status['e']='a';
         $total_att_absent+=0.5;

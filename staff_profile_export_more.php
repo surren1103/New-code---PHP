@@ -1,10 +1,13 @@
 <?PHP 
 session_start();
-if(!$_SESSION['empusername_login']){
+if(empty($_SESSION['empusername_login'])){
 header("location:logout");
+exit;   // stop here: without exit the script went on and returned personal records to requests without a session
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/page_gate.php');
+cis_admin_page_gate('staff_profile_export.php');   // AJAX endpoint of that page: same menu permission, checked before any lookup (the gate exits when denied)
 require_once(dirname(__FILE__).'/staff_profile_export_transport_lib.php');
 if($_SERVER['REQUEST_METHOD']=='GET')
 {
@@ -12,9 +15,9 @@ if($_SERVER['REQUEST_METHOD']=='GET')
 $log_object=array($url_ref,'Report','Successful','',$a_user_dt,$a_user_ip,$a_user_os,$a_username);
 insert_log($log_object);
 
-$academic_year_ref=$_GET['academic_year'];
+$academic_year_ref=mysqli_real_escape_string($GLOBALS["__CIS_MYSQLI"], (string)($_GET['academic_year'] ?? ''));   // used inside quoted SQL literals
 $academic_section_ref=$_GET['academic_section'];
-$course_name_ref=$_GET['course_name'];
+$course_name_ref=mysqli_real_escape_string($GLOBALS["__CIS_MYSQLI"], (string)($_GET['course_name'] ?? ''));   // used inside quoted SQL literals
 $list_text=$_GET['list_text'];
 $flag=$_GET['flag'];
 $report_title=$_GET['report_title'];
@@ -61,7 +64,7 @@ $field_name_list_label.="<th  nowrap height='30' align='left'>S.No.</th>";
 for($l=0;$l<sizeof($list_text_temp);$l++)
 {
 if(trim($list_text_temp[$l])!="")
-$field_name_list_label.="<th  height='30'  nowrap align='left' nowrap>".$list_text_temp[$l]."</th>";
+$field_name_list_label.="<th  height='30'  nowrap align='left' nowrap>".cis_spx_html($list_text_temp[$l])."</th>";   // field label from the request: HTML-escaped (shown as text)
 }
 $field_name_list_label.="</tr></thead>
  <tfoot>
@@ -233,7 +236,7 @@ $b_ifsc=$row_stu['b_ifsc'];
 $marital_status=$row_stu['marital_status'];
 $father_name=$row_stu['father_name'];
 $pan_no=$row_stu['pan_no'];
-$pfa_no=$row_stu['pfa_no'];
+$pfa_no=$row_stu['pf_ac_no'];   // PF account number column (staff_profile_edit.php saves the "PF Acc.No." field to pf_ac_no; pfa_no does not exist)
 $reg_no=$row_stu['reg_no'];
 $reg_date=$row_stu['reg_date'];
 $RIT_council=$row_stu['RIT_council'];
@@ -956,7 +959,7 @@ else if($list_text_temp[$l]=="IFSC Code")
 $student_data_content.="<td  nowrap valign='top'>".stripslashes($b_ifsc)." &nbsp;</td>";
 else if($list_text_temp[$l]=="PAN No.")
 $student_data_content.="<td  nowrap valign='top'>".stripslashes($pan_no)." &nbsp;</td>";
-else if($list_text_temp[$l]=="PF Acc.No..")
+else if($list_text_temp[$l]=="PF Acc.No.")   // label as offered by staff_profile_export.php (was "PF Acc.No.." and never matched)
 $student_data_content.="<td  nowrap valign='top'>".stripslashes($pfa_no)." &nbsp;</td>";
 else if($list_text_temp[$l]=="ESI No.")
 $student_data_content.="<td  nowrap valign='top'>".stripslashes($c_esi_no)." &nbsp;</td>";
@@ -1128,11 +1131,11 @@ $i_logo_link="<img src='img/global_images/$banner_image'  width='500' height='10
       <td nowrap="" valign="top" width="30%"><div class="promote_card">
          Staff Report <?PHP if($academic_year_label ){ echo "<br>".$academic_year_label; } ?>
 		  <br>
-		 <span class="note_content"> <?PHP echo $academic_course_name_label ?></span>
+		 <span class="note_content"> <?PHP echo cis_spx_html($academic_course_name_label) /* request value course_name: shown as text */ ?></span>
       </div></td>
     </tr>
   </tbody></table>
-   <p class="label"> <?PHP echo stripslashes($report_title) ?></p>
+   <p class="label"> <?PHP echo cis_spx_html(stripslashes($report_title)) /* request value: shown as text */ ?></p>
   <?PHP
    }
    
@@ -1163,7 +1166,7 @@ $i_logo_link="<img src='img/global_images/$banner_image'  width='500' height='10
 	   <p class="note_content" style="font-size:14px;"> Title </p>
         </td>
 		 <td width="86%" class="border_bottom">
-	   <p class="note_content padding_left15" style="font-size:16px;"><strong><?PHP echo stripslashes($report_title)?></strong></p>
+	   <p class="note_content padding_left15" style="font-size:16px;"><strong><?PHP echo cis_spx_html(stripslashes($report_title)) /* request value: shown as text */ ?></strong></p>
         </td>
 	  </tr>
 

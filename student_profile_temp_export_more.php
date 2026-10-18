@@ -1,14 +1,17 @@
 <?PHP
 session_start();
-if(!$_SESSION['empusername_login']){
+if(empty($_SESSION['empusername_login'])){
 header("location:logout");
+exit;   // stop here: without exit the script went on and returned personal records to requests without a session
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/page_gate.php');
+cis_admin_page_gate('student_profile_temp_export.php');   // AJAX endpoint of that page: same menu permission, checked before any lookup (the gate exits when denied)
 if($_SERVER['REQUEST_METHOD']=='GET')
 {
-$academic_year_ref=$_GET['academic_year'];
-$course_name_ref=$_GET['course_name'];
+$academic_year_ref=mysqli_real_escape_string($GLOBALS["__CIS_MYSQLI"], (string)($_GET['academic_year'] ?? ''));   // used inside quoted SQL literals
+$course_name_ref=mysqli_real_escape_string($GLOBALS["__CIS_MYSQLI"], (string)($_GET['course_name'] ?? ''));   // used inside quoted SQL literals
 $list_text=$_GET['list_text'];
 $flag=$_GET['flag'];
 $report_title=$_GET['report_title'];

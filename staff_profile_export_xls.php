@@ -1,10 +1,13 @@
 <?PHP
 session_start();
-if(!$_SESSION['empusername_login']){
+if(empty($_SESSION['empusername_login'])){
 header("location:logout");
+exit;   // stop here: without exit the script went on and returned the staff workbook to requests without a session
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/page_gate.php');
+cis_admin_page_gate('staff_profile_export.php');   // Excel export of that page: same menu permission, checked before any query or workbook output (the gate exits when denied)
 require_once(dirname(__FILE__).'/staff_profile_export_transport_lib.php');
 date_default_timezone_set('Asia/Kolkata');
 if($_SERVER['REQUEST_METHOD']=='GET')
@@ -24,6 +27,25 @@ define('EOL',(PHP_SAPI == 'cli') ? PHP_EOL : '<br />');
 
 /** Include PHPExcel */
 require_once 'assets/excel/PHPExcel.php';
+/* Cell values from the database (names, addresses, ID numbers, ...) go through setCellValue(): PHPExcel's default binder stores a string that starts
+   with "=" as a FORMULA. This binder stores such strings as text and leaves every other value to the default binder, so numbers stay numbers
+   (S.No., age, numeric IDs), dates stay the d-m-Y text they were and empty cells stay empty. The report writes no formulas of its own. */
+if(!class_exists('CisNoFormulaValueBinder'))
+{
+class CisNoFormulaValueBinder extends PHPExcel_Cell_DefaultValueBinder
+{
+public function bindValue(PHPExcel_Cell $cell, $value = null)
+{
+if(is_string($value) && strlen($value)>1 && $value[0]==='=')
+{
+$cell->setValueExplicit(PHPExcel_Shared_String::SanitizeUTF8($value), PHPExcel_Cell_DataType::TYPE_STRING);
+return true;
+}
+return parent::bindValue($cell, $value);
+}
+}
+}
+PHPExcel_Cell::setValueBinder(new CisNoFormulaValueBinder());
 
 
 $objPHPExcel = new PHPExcel();
@@ -43,10 +65,12 @@ $course_name_ref_temp=explode("---",$course_name_ref);
 
 $list_text_temp=explode(',',$list_text);
 $class_course_details='';
+$stu_params=array();   // bound values of the staff query below
  //$search_label_1.=$course_name_ref_temp[0]."\t";
  if($course_name_ref!='')
  {
- $class_course_details=" AND job_category='".$course_name_ref."' ";
+ $class_course_details=" AND job_category=? ";
+ $stu_params[]=(string)$course_name_ref;   // request value: bound as text, as the quoted literal was
  }
 if($course_name_ref=="")
 {
@@ -230,7 +254,7 @@ else if(trim($list_text_temp[$l])!="")
 {
 $cell=$colno.$rowno;
 $objPHPExcel->setActiveSheetIndex(0)
-            ->setCellValue($cell,$list_text_temp[$l]);
+            ->setCellValueExplicit($cell,$list_text_temp[$l],PHPExcel_Cell_DataType::TYPE_STRING);   // field label from the request: always text, so a label starting with = is not stored as a formula
 $colno++;
 }
 }
@@ -281,7 +305,10 @@ $spx_map=cis_spx_load($GLOBALS["__CIS_MYSQLI"]);   // Staff Transport Details: o
 
 $sql_stu="SELECT * FROM staff_profile_tb WHERE del=1 $class_course_details $discontinued_text $staff_order_str";
 //echo $sql_stu;
-$result_stu=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_stu);
+$stmt_stu=mysqli_prepare($GLOBALS["__CIS_MYSQLI"], $sql_stu);
+if($stu_params) mysqli_stmt_bind_param($stmt_stu, str_repeat('s', count($stu_params)), ...$stu_params);
+mysqli_stmt_execute($stmt_stu);
+$result_stu=mysqli_stmt_get_result($stmt_stu);
 $counter=1;
 $current_date=date('Y-m-d');
 
@@ -335,7 +362,7 @@ $b_ifsc=$row_stu['b_ifsc'];
 $marital_status=$row_stu['marital_status'];
 $father_name=$row_stu['father_name'];
 $pan_no=$row_stu['pan_no'];
-$pfa_no=$row_stu['pfa_no'];
+$pfa_no=$row_stu['pf_ac_no'];   // PF account number column (staff_profile_edit.php saves the "PF Acc.No." field to pf_ac_no; pfa_no does not exist)
 $reg_no=$row_stu['reg_no'];
 $reg_date=$row_stu['reg_date'];
 $RIT_council=$row_stu['RIT_council'];
@@ -588,14 +615,14 @@ else if($list_text_temp[$l]=="Mobile1")
 {
 $cell=$colno.$rowno;
 $objPHPExcel->setActiveSheetIndex(0)
-            ->setCellValue($cell,stripslashes($mobile_1));
+            ->setCellValueExplicit($cell,stripslashes($mobile_1),PHPExcel_Cell_DataType::TYPE_STRING);   // identifier: text (leading zeros, > 15 digits)
 $colno++;
 }
 else if($list_text_temp[$l]=="Mobile2")
 {
 $cell=$colno.$rowno;
 $objPHPExcel->setActiveSheetIndex(0)
-            ->setCellValue($cell,stripslashes($mobile_2));
+            ->setCellValueExplicit($cell,stripslashes($mobile_2),PHPExcel_Cell_DataType::TYPE_STRING);   // identifier: text (leading zeros, > 15 digits)
 $colno++;
 }
 else if($list_text_temp[$l]=="Email")
@@ -633,42 +660,42 @@ else if($list_text_temp[$l]=="Aadhar No")
 {
 $cell=$colno.$rowno;
 $objPHPExcel->setActiveSheetIndex(0)
-            ->setCellValue($cell,stripslashes($aadhar_no));
+            ->setCellValueExplicit($cell,stripslashes($aadhar_no),PHPExcel_Cell_DataType::TYPE_STRING);   // identifier: text (leading zeros, > 15 digits)
 $colno++;
 }
 else if($list_text_temp[$l]=="Passport No")
 {
 $cell=$colno.$rowno;
 $objPHPExcel->setActiveSheetIndex(0)
-            ->setCellValue($cell,stripslashes($passport_no));
+            ->setCellValueExplicit($cell,stripslashes($passport_no),PHPExcel_Cell_DataType::TYPE_STRING);   // identifier: text (leading zeros, > 15 digits)
 $colno++;
 }
 else if($list_text_temp[$l]=="Driving License")
 {
 $cell=$colno.$rowno;
 $objPHPExcel->setActiveSheetIndex(0)
-            ->setCellValue($cell,stripslashes($driving_lic));
+            ->setCellValueExplicit($cell,stripslashes($driving_lic),PHPExcel_Cell_DataType::TYPE_STRING);   // identifier: text (leading zeros, > 15 digits)
 $colno++;
 }
 else if($list_text_temp[$l]=="Voter-ID No")
 {
 $cell=$colno.$rowno;
 $objPHPExcel->setActiveSheetIndex(0)
-            ->setCellValue($cell,stripslashes($voter_id));
+            ->setCellValueExplicit($cell,stripslashes($voter_id),PHPExcel_Cell_DataType::TYPE_STRING);   // identifier: text (leading zeros, > 15 digits)
 $colno++;
 }
 else if($list_text_temp[$l]=="Electricity Service No.")
 {
 $cell=$colno.$rowno;
 $objPHPExcel->setActiveSheetIndex(0)
-            ->setCellValue($cell,stripslashes($eb_proof));
+            ->setCellValueExplicit($cell,stripslashes($eb_proof),PHPExcel_Cell_DataType::TYPE_STRING);   // identifier: text (leading zeros, > 15 digits)
 $colno++;
 }
 else if($list_text_temp[$l]=="PAN No.")
 {
 $cell=$colno.$rowno;
 $objPHPExcel->setActiveSheetIndex(0)
-            ->setCellValue($cell,stripslashes($pan_no));
+            ->setCellValueExplicit($cell,stripslashes($pan_no),PHPExcel_Cell_DataType::TYPE_STRING);   // identifier: text (leading zeros, > 15 digits)
 $colno++;
 }
 else if($list_text_temp[$l]=="Previous Experience")
@@ -973,7 +1000,7 @@ else if($list_text_temp[$l]=="Identity Proof ID")
 {
 $cell=$colno.$rowno;
 $objPHPExcel->setActiveSheetIndex(0)
-            ->setCellValue($cell,stripslashes($identity_proof_id));
+            ->setCellValueExplicit($cell,stripslashes($identity_proof_id),PHPExcel_Cell_DataType::TYPE_STRING);   // identifier: text (leading zeros, > 15 digits)
 $colno++;
 }
 else if($list_text_temp[$l]=="Full Address")
@@ -1280,7 +1307,7 @@ else if($list_text_temp[$l]=="A/c No.")
 {
 $cell=$colno.$rowno;
 $objPHPExcel->setActiveSheetIndex(0)
-            ->setCellValue($cell,stripslashes($b_ac_no));
+            ->setCellValueExplicit($cell,stripslashes($b_ac_no),PHPExcel_Cell_DataType::TYPE_STRING);   // identifier: text (leading zeros, > 15 digits)
 $colno++;
 }
 else if($list_text_temp[$l]=="A/c Name")
@@ -1308,14 +1335,14 @@ else if($list_text_temp[$l]=="IFSC Code")
 {
 $cell=$colno.$rowno;
 $objPHPExcel->setActiveSheetIndex(0)
-            ->setCellValue($cell,stripslashes($b_ifsc));
+            ->setCellValueExplicit($cell,stripslashes($b_ifsc),PHPExcel_Cell_DataType::TYPE_STRING);   // identifier: text (leading zeros, > 15 digits)
 $colno++;
 }
 else if($list_text_temp[$l]=="PAN No.")
 {
 $cell=$colno.$rowno;
 $objPHPExcel->setActiveSheetIndex(0)
-            ->setCellValue($cell,stripslashes($pan_no));
+            ->setCellValueExplicit($cell,stripslashes($pan_no),PHPExcel_Cell_DataType::TYPE_STRING);   // identifier: text (leading zeros, > 15 digits)
 $colno++;
 }
 
@@ -1323,7 +1350,7 @@ else if($list_text_temp[$l]=="PF Acc.No.")
 {
 $cell=$colno.$rowno;
 $objPHPExcel->setActiveSheetIndex(0)
-            ->setCellValue($cell,stripslashes($pfa_no));
+            ->setCellValueExplicit($cell,stripslashes($pfa_no),PHPExcel_Cell_DataType::TYPE_STRING);   // identifier: text (leading zeros, > 15 digits)
 $colno++;
 }
 
@@ -1331,7 +1358,7 @@ else if($list_text_temp[$l]=="ESI No.")
 {
 $cell=$colno.$rowno;
 $objPHPExcel->setActiveSheetIndex(0)
-            ->setCellValue($cell,stripslashes($esi_no));
+            ->setCellValueExplicit($cell,stripslashes($esi_no),PHPExcel_Cell_DataType::TYPE_STRING);   // identifier: text (leading zeros, > 15 digits)
 $colno++;
 }
 

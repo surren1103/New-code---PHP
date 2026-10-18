@@ -1,7 +1,8 @@
 <?PHP 
 session_start();
-if(!$_SESSION['empusername_login']){
+if(empty($_SESSION['empusername_login'])){
 header("location:logout");
+exit;   // stop here: without exit the script went on and returned personal records to requests without a session
 }
 include_once('widget.php');
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
@@ -35,6 +36,7 @@ echo $student_subject_details;
 function searchByRollNo($search_input, $soption, $student_id)
 {
   $sql_sub='';
+  $sql_params=array();
   if($soption==1 && $search_input)
   {
   $search_input_temp=explode(',',$search_input);
@@ -43,7 +45,8 @@ function searchByRollNo($search_input, $soption, $student_id)
   $search_input_temp[$i]=trim($search_input_temp[$i]);
   if($search_input_temp[$i]!='')
   {
-  $search_input_list.= ' register_no="'.$search_input_temp[$i].'" OR';
+  $search_input_list.= ' register_no=? OR';
+  $sql_params[]=$search_input_temp[$i];
   }
   }
   if($search_input_list)
@@ -60,13 +63,17 @@ function searchByRollNo($search_input, $soption, $student_id)
     $s_admission_year=$ref_search_course_temp[1];
     if($search_course && $search_course)
     {
-      $sql_sub="SELECT * FROM student_profile_temp_tb WHERE del=1 AND course_id='$search_course' AND academic_year='$s_admission_year' ORDER BY   student_name ASC, student_initial ASC";
+      $sql_sub="SELECT * FROM student_profile_temp_tb WHERE del=1 AND course_id=? AND academic_year=? ORDER BY   student_name ASC, student_initial ASC";
+      $sql_params=array((string)$search_course, (string)$s_admission_year);
     }
   }
   $student_subject_details='';
   if($sql_sub)
   {
-  $result_sub=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_sub);
+  $stmt_sub=mysqli_prepare($GLOBALS["__CIS_MYSQLI"], $sql_sub);   // search values are bound parameters (all compared as text, as the quoted literals were)
+  if($sql_params) mysqli_stmt_bind_param($stmt_sub, str_repeat('s', count($sql_params)), ...$sql_params);
+  mysqli_stmt_execute($stmt_sub);
+  $result_sub=mysqli_stmt_get_result($stmt_sub);
   $counter=0;
   while(($row_section=mysqli_fetch_array($result_sub))!=false)
     {
@@ -97,8 +104,11 @@ function searchByRollNo($search_input, $soption, $student_id)
 
 function call_exam_subject_details($s_id)
 {
-$sql_stu="SELECT * FROM student_profile_temp_tb WHERE del=1 and id='$s_id' ";
-$result_stu=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_stu);
+$s_id=(int)$s_id;   // called with the request value sid: ids are integers
+$stmt_stu=mysqli_prepare($GLOBALS["__CIS_MYSQLI"], "SELECT * FROM student_profile_temp_tb WHERE del=1 AND id=?");
+mysqli_stmt_bind_param($stmt_stu, 'i', $s_id);
+mysqli_stmt_execute($stmt_stu);
+$result_stu=mysqli_stmt_get_result($stmt_stu);
 
 if(mysqli_num_rows($result_stu)>0)
 {

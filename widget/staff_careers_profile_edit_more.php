@@ -1,7 +1,8 @@
 <?PHP
 session_start();
-if(!$_SESSION['empusername_login']){
+if(empty($_SESSION['empusername_login'])){
 header("location:logout");
+exit;   // stop here: without exit the script went on and returned the data to requests without a session
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include_once('widget.php');
@@ -1957,7 +1958,7 @@ $staff_award_details='<div class="row">
       </tr>';
 $sql_search="SELECT * FROM staff_award_tb WHERE del=1 AND staff_id='$st_id' ORDER BY id ASC";
 $result_search=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_search);
-if(mysqli_num_rows($rsult_search)>0)
+if(mysqli_num_rows($result_search)>0)   // was $rsult_search (undefined): a TypeError in PHP 8, and the awards were never listed
 {
 $ecounter=0;
 while(($row_search=mysqli_fetch_array($result_search))!=false)

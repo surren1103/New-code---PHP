@@ -651,6 +651,52 @@ function cis_attendance_memo($set = null)
     return $on;
 }
 
+/*
+ * Request-scoped fetch of an employee's staff_att_time rows (OFF unless a caller turns it on with cis_att_time_prefetch(true); only the two single-employee
+ * attendance report endpoints do). getAttendance_original() asks the same table for the same employee once per DAY of the report, with only the date changing.
+ * With the switch on, the employee's rows are read ONCE per request with the same del / staff-id predicate (so comma-separated ids, LIKE matching and collation are
+ * still decided by the database) and the per-day conditions (from_date<=D AND to_date>=D, GROUP BY att_group ORDER BY att_group, GROUP_CONCAT(days)) are applied
+ * here. Returns the same rows the per-day query returns: array(from_time, to_time, days) per att_group, ascending. Returns null (= run the original per-day
+ * query) when the switch is off, the date is not a plain valid Y-m-d date, the prefetch failed, or the rows of one group disagree on from_time/to_time
+ * (the original query would then pick an arbitrary row's times). Nothing outlives the request.
+ */
+function cis_att_time_prefetch($set = null)
+{
+    static $on = false;
+    if ($set !== null) $on = (bool)$set;
+    return $on;
+}
+
+function cis_att_time_rows($sid, $att_date, $staff_id_like)
+{
+    if (!cis_att_time_prefetch()) return null;
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string)$att_date, $dm) || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])) return null;
+    static $cache = array();
+    $key = $sid . '|' . $staff_id_like;
+    if (!isset($cache[$key]))
+    {
+        $q = mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT A.att_group, A.from_time, A.to_time, A.days, A.from_date, A.to_date FROM staff_att_time AS A WHERE A.del=1 $staff_id_like ORDER BY A.id ASC");
+        if (!$q) return null;
+        $rows = array();
+        while (($r = mysqli_fetch_row($q)) !== null && $r !== false) $rows[] = $r;
+        $cache[$key] = $rows;
+    }
+    $groups = array();
+    foreach ($cache[$key] as $r)
+    {
+        if (!($r[4] <= $att_date && $r[5] >= $att_date)) continue;            // from_date<='D' AND to_date>='D' (Y-m-d strings order like the dates)
+        $g = (int)$r[0];
+        if (!isset($groups[$g])) $groups[$g] = array($r[1], $r[2], $r[3]);
+        else
+        {
+            if ($groups[$g][0] !== $r[1] || $groups[$g][1] !== $r[2]) return null;   // ambiguous original result: let the database decide
+            $groups[$g][2] .= ',' . $r[3];
+        }
+    }
+    ksort($groups);
+    return array_values($groups);
+}
+
 function getAttendance($sid,$staff_id,$att_date,$late_permission,$att_type='')
 {
     if (cis_attendance_memo())
@@ -810,13 +856,15 @@ function getAttendance_original($sid,$staff_id,$att_date,$late_permission,$att_t
     else if((($academic_events=='working' && $category_contain==1) || ($academic_events=='holiday' && $category_contain==0))  && $schedule_working==1)
     {
 
+      $hr_prefetched=cis_att_time_rows($sid,$att_date,$staff_id_like);   // null = the original per-day query (default); see cis_att_time_prefetch()
+      if($hr_prefetched===null)
       $sql_hr=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT A.from_time, A.to_time, GROUP_CONCAT(A.days SEPARATOR ',') FROM staff_att_time AS A WHERE A.del=1 $staff_id_like AND A.from_date<='$att_date' AND A.to_date>='$att_date' GROUP BY A.att_group ORDER BY A.att_group ASC");
 
 
-      if(mysqli_num_rows($sql_hr)>0)
+      if($hr_prefetched!==null ? count($hr_prefetched)>0 : mysqli_num_rows($sql_hr)>0)
       {
         $hstatus=0;
-        while(($row_hr=mysqli_fetch_array($sql_hr))!=false)
+        while(($row_hr=($hr_prefetched!==null ? array_shift($hr_prefetched) : mysqli_fetch_array($sql_hr)))!=false)
         {
           $from_time=$row_hr[0];
           $to_time=$row_hr[1];
