@@ -1318,6 +1318,16 @@ function modifiedAttendance($st_id,$staff_id,$att_current_date,$late_permission,
   $status_search=' AND status <=1';
   if($rtype==1)
   $status_search=' AND status =1';
+  // The staff-facing views ($rtype 0) also list requests that are still PENDING. An On-Duty (OD) request is read as Present ('p'), so a pending OD
+  // would turn an absent day into Present before anybody approved it. Only an APPROVED OD may overlay the day; leave / LOP / OFF keep their
+  // existing (pending-coloured) display. Admin reports and payroll ($rtype 1) already read approved requests only.
+  $status_search_od=$status_search;
+  $status_search_od_df=$status_search;
+  if($rtype!=1)
+  {
+    $status_search_od.=" AND (status=1 OR LOWER(COALESCE(m_att,''))<>'od')";
+    $status_search_od_df.=" AND (status=1 OR (LOWER(COALESCE(m_att,''))<>'od' AND LOWER(COALESCE(e_att,''))<>'od'))";
+  }
 
   $lp_details=array();
   if( strtolower($attendance_status1['m'])=='la')
@@ -1379,7 +1389,7 @@ function modifiedAttendance($st_id,$staff_id,$att_current_date,$late_permission,
   if($day_ttime)
   $day_to_time=t_to_n($day_ttime);
   ///////////////////////Get Leave Applied Details////////////////////////
-  $sql_l=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT r_session, m_att, status  FROM att_leave_request_more WHERE del=1 AND req_date='$att_current_date' AND staff_id='$st_id' AND (r_session='fullday' OR r_session='forenoon') $status_search");
+  $sql_l=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT r_session, m_att, status  FROM att_leave_request_more WHERE del=1 AND req_date='$att_current_date' AND staff_id='$st_id' AND (r_session='fullday' OR r_session='forenoon') $status_search_od");
   if(mysqli_num_rows($sql_l)>0)
   {
   $row_1=mysqli_fetch_array($sql_l);
@@ -1421,7 +1431,7 @@ function modifiedAttendance($st_id,$staff_id,$att_current_date,$late_permission,
     $leave_att_status['ms'][3]="";
   }
   }
-  $sql_l=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT r_session, m_att, status  FROM att_leave_request_more WHERE del=1 AND req_date='$att_current_date' AND staff_id='$st_id' AND (r_session='fullday' OR r_session='afternoon') $status_search");
+  $sql_l=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT r_session, m_att, status  FROM att_leave_request_more WHERE del=1 AND req_date='$att_current_date' AND staff_id='$st_id' AND (r_session='fullday' OR r_session='afternoon') $status_search_od");
   if(mysqli_num_rows($sql_l)>0)
   {
   $row_1=mysqli_fetch_array($sql_l);
@@ -1469,7 +1479,7 @@ function modifiedAttendance($st_id,$staff_id,$att_current_date,$late_permission,
   }
   }
   ///////////////////////Get Defaulter Applied Details////////////////////////
-  $sql_l=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT r_session, m_att, e_att, status  FROM att_defaulter_more WHERE del=1 AND req_date='$att_current_date' AND staff_id='$st_id' AND (r_session='fullday' OR r_session='forenoon') $status_search");
+  $sql_l=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT r_session, m_att, e_att, status  FROM att_defaulter_more WHERE del=1 AND req_date='$att_current_date' AND staff_id='$st_id' AND (r_session='fullday' OR r_session='forenoon') $status_search_od_df");
   if(mysqli_num_rows($sql_l)>0)
   {
 
@@ -1538,7 +1548,7 @@ function modifiedAttendance($st_id,$staff_id,$att_current_date,$late_permission,
     $defaulter_att_status['ms'][3]=$lptime;
   }
   }
-  $sql_l=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT r_session, m_att, e_att, status  FROM att_defaulter_more WHERE del=1 AND req_date='$att_current_date' AND staff_id='$st_id' AND (r_session='fullday' OR r_session='afternoon') $status_search");
+  $sql_l=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT r_session, m_att, e_att, status  FROM att_defaulter_more WHERE del=1 AND req_date='$att_current_date' AND staff_id='$st_id' AND (r_session='fullday' OR r_session='afternoon') $status_search_od_df");
   if(mysqli_num_rows($sql_l)>0)
   {
   $row_1=mysqli_fetch_array($sql_l);

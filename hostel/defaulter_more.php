@@ -501,6 +501,17 @@ else if($leave_apply=='' || ($leave_opt=='a' && $leave_types=='') || ($leave_opt
   $final_error_msg='<div class="alert alert-block alert-danger fade in">
   <button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button> Please fill all fields...  </div>';
 }
+// Leave & Permission Lock: refused when any requested day is in a locked payroll period (or the lock status / period cannot be verified)
+if($final_error_msg=='')
+{
+  require_once(dirname(__FILE__) . '/../leave_lock_lib.php');
+  $plock=cis_plock_check($GLOBALS["__CIS_MYSQLI"],array((int)$st_id),array(array($fdate,($tdate!='' ? $tdate : $fdate))));
+  if(!$plock['ok'])
+  {
+    $final_error_msg=cis_plock_alert($plock['message']);
+    cis_plock_log_blocked('post-leave request',$plock);
+  }
+}
 $receipt_print_details='';
 if($final_error_msg=='')
 {

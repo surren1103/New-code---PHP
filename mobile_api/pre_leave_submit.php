@@ -29,6 +29,11 @@ if (!$r['ok']) {
         case 'busy':
             header('Retry-After: 2');
             api_error(503, 'busy', $r['message']);
+        case 'period_locked':
+        case 'period_unresolved':
+            api_error(409, $r['code'], $r['message']);
+        case 'period_lock_unverified':
+            api_error(503, $r['code'], $r['message']);
         default:
             api_error(500, 'server_error', 'Something went wrong. Please try again.');
     }

@@ -81,6 +81,17 @@ Invalid time selection...  </div>';
 }
 }
 
+// Leave & Permission Lock: a permission on a day in a locked payroll period (or whose lock / period cannot be verified) is refused before anything is saved
+if($final_error_msg=='' && $fdate && $tdate)
+{
+  require_once(dirname(__FILE__) . '/../leave_lock_lib.php');
+  $plock=cis_plock_check($GLOBALS["__CIS_MYSQLI"],array((int)$st_id),array(array($fdate,$tdate)));
+  if(!$plock['ok'])
+  {
+    $final_error_msg=cis_plock_alert($plock['message']);
+    cis_plock_log_blocked('permission request',$plock);
+  }
+}
 if($final_error_msg=='' && $fdate && $tdate)
 {
   $staff_id=addslashes($staff_id);

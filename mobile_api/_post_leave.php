@@ -144,6 +144,11 @@ function ppl_send_failure($r)
         case 'busy':
             header('Retry-After: 2');
             api_error(503, 'busy', $r['message']);
+        case 'period_locked':
+        case 'period_unresolved':
+            api_error(409, $r['code'], $r['message']);
+        case 'period_lock_unverified':
+            api_error(503, $r['code'], $r['message']);
         case 'unauthenticated':
             api_error(401, 'unauthenticated', $r['message']);
         case 'forbidden':

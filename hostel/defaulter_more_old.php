@@ -53,6 +53,18 @@ if($r_date=='')
 {
 $final_error_msg='Invalid';
 }
+// Leave & Permission Lock: the day being regularised decides (refused when its payroll period is locked or the lock status / period cannot be verified)
+if($final_error_msg=='' && $r_date)
+{
+  require_once(dirname(__FILE__) . '/../leave_lock_lib.php');
+  $plk_day=is_numeric($r_date) ? date('Y-m-d',(int)$r_date) : '';
+  $plock=cis_plock_check($GLOBALS["__CIS_MYSQLI"],array((int)$st_id),array(array($plk_day,$plk_day)));
+  if(!$plock['ok'])
+  {
+    $final_error_msg=cis_plock_alert($plock['message']);
+    cis_plock_log_blocked('post-leave request',$plock);
+  }
+}
 $receipt_print_details='';
 if($final_error_msg=='')
 {

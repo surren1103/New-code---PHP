@@ -13,6 +13,7 @@
  *     compensating clean-up removes anything a failed submission created.
  */
 require_once __DIR__ . '/staff_attendance.php';
+require_once __DIR__ . '/leave_lock_lib.php';       // Leave & Permission Lock (payroll-period lock)
 
 const CIS_LEAVE_KINDS = array('Personal', 'OD', 'OFF');
 const CIS_LEAVE_SESSIONS = array('fullday', 'forenoon', 'afternoon');
@@ -458,6 +459,9 @@ function cis_leave_submit($db, $staff, $lp, $norm, $ctx, $expect_fingerprint = n
 
         $v = cis_leave_validate($staff, $lp, $norm, true, $ts);
         if (!$v['ok']) return array('ok' => false, 'code' => 'validation', 'message' => $v['error'], 'fields' => $v['fields']);
+        // Leave & Permission Lock: a request touching a locked payroll period is refused; so is one whose lock status / period cannot be verified
+        $lk = cis_plock_check($db, array((int)$staff['id']), array(array($norm['from'], $norm['to'])));
+        if (!$lk['ok']) return array('ok' => false, 'code' => $lk['code'], 'message' => $lk['message']);
         $conflict = cis_leave_find_conflict($db, $staff['id'], $norm);
         if ($conflict !== null) return array('ok' => false, 'code' => 'conflict', 'message' => $conflict);
         if (cis_leave_rate_limited($db, $staff['id'], $now)) return array('ok' => false, 'code' => 'rate_limited', 'message' => 'Too many leave requests in the last hour. Please try again later.');
