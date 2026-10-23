@@ -9,6 +9,34 @@ include('widget.php');
 require_once(dirname(__FILE__) . '/payroll_statutory_lib.php');
 require_once(dirname(__FILE__) . '/payroll_period_lib.php');   // resignation eligibility by payroll period
 
+/* Failure boundary. This page is rendered on the server and its loader (.pageloader) is only removed by a script in the footer, which a request that ends
+   mid-page never reaches: the layout stays, the content stays hidden (.page_container) and the loader spins forever. Any uncaught exception or fatal error
+   (for example a failing query, which PHP 8.1+ throws) now shows an explicit message instead. The page is not retried and nothing is reported as successful.
+   Only the error class, file, line and (for database errors) the error number are logged: a query text may contain bank or salary values. */
+$ss_progress_staff='';
+$ss_failure_shown=false;
+function ss_report_failure($detail)
+{
+    if(!empty($GLOBALS['ss_failure_shown'])) return;
+    $GLOBALS['ss_failure_shown']=true;
+    if(!headers_sent()) http_response_code(500);   // failed before any output: let monitoring see it (once output started the status is already 200)
+    $who=(string)($GLOBALS['ss_progress_staff'] ?? '');
+    error_log('salary_statement.php: payroll statement stopped'.($who!=='' ? ' at employee '.$who : '').', month '.(string)($GLOBALS['payroll_month_ref'] ?? '').': '.$detail);
+    echo '<div class="alert alert-danger" id="ss_failure" role="alert" style="margin:20px;"><strong>The payroll statement could not be completed.</strong> '
+        .($who!=='' ? 'It stopped while processing employee '.htmlspecialchars($who, ENT_QUOTES).'. ' : '')
+        .'Payroll rows of the employees listed before that point may already have been updated; the statement is recalculated every time it is opened, so it can be opened again once the cause is corrected. '
+        .'The technical details were written to the server error log ('.htmlspecialchars(date('d-M-Y H:i:s'), ENT_QUOTES).'); please report this message to the system administrator.</div>'
+        .'<script>(function(){var a=document.querySelectorAll(".pageloader"),b=document.querySelectorAll(".page_container"),i;for(i=0;i<a.length;i++)a[i].style.display="none";for(i=0;i<b.length;i++)b[i].style.display="block";})();</script></body></html>';
+}
+set_exception_handler(function($e){
+    ss_report_failure(get_class($e).' at '.basename($e->getFile()).':'.$e->getLine().(($e instanceof mysqli_sql_exception) ? ' (database error '.$e->getCode().')' : ': '.substr(preg_replace('/\s+/',' ',$e->getMessage()),0,200)));
+});
+register_shutdown_function(function(){
+    $e=error_get_last();
+    if($e && in_array($e['type'], array(E_ERROR,E_CORE_ERROR,E_COMPILE_ERROR,E_USER_ERROR,E_RECOVERABLE_ERROR), true))
+        ss_report_failure('fatal error at '.basename($e['file']).':'.$e['line'].': '.substr(preg_replace('/\s+/',' ',$e['message']),0,200));
+});
+
 if($_SERVER['REQUEST_METHOD']=='POST'){
 
 $search_category=$_POST['search_category'];
@@ -614,6 +642,7 @@ else
          $releaving_date=$rows[7]; 
          $g_b_ac_no=$rows[8];
          $g_b_name=$rows[9];
+         $ss_progress_staff=$staff_id;
          
          
          $sql_sal=$ss_sal[$s_id][0] ?? null;   // newest salary row covering the month (loaded once, ORDER BY id DESC)
@@ -1115,6 +1144,9 @@ if($f_lop === null || $f_lop === '') {
           $bank_name=$init_bank;
           if(trim($g_b_name))
           $bank_name=$g_b_name;
+          // Free text from the staff profile (an account number may start with an apostrophe): escaped for the queries below, stored exactly as entered.
+          $pay_method_sql=mysqli_real_escape_string($GLOBALS["__CIS_MYSQLI"], (string)$pay_method);
+          $bank_name_sql=mysqli_real_escape_string($GLOBALS["__CIS_MYSQLI"], (string)$bank_name);
 
 
           $pcal_id=$live_pay_row['id'] ?? '';   // the employee's live payroll row, found (or restored) above
@@ -1124,7 +1156,7 @@ if($f_lop === null || $f_lop === '') {
           if($pcal_id=='')
           {
                mysqli_query($GLOBALS["__CIS_MYSQLI"], "INSERT INTO staff_payroll_tb(staff_id, designation, payroll_month, basic_pay, basic_margin, d_allowance, hra_allowance, m_allowance, c_allowance, total_amount, lop_amount, arrear_amount, gross_pay, pf_amount, esi_amount, loan_amount, other_deduction, rental_amount, hostel_amount, tds_amount, prof_tax, total_deduction, net_pay, pay_type, pay_bank, join_releave, arrear_id, loan_id, room_id, m_room_id, h_room_id, h_rental_amount, advance_id, advance_amount, pf_calculate, esi_calculate, created_dt, created_ip, created_by,security_deposit,transport_deduction,sdeposit_id,sdeposit_refund) VALUES ('$s_id', '$designation_id', '$payroll_month_ref', '$g_basic_pay', '$g_basic_margin', '$g_d_allowance', '$g_hra_allowance', '$g_m_allowance', '$g_c_allowance', '$g_total_amount', '$lop_deduction', '$salary_arrear', '$total_salary_sum1', '$pf_amount', '$esi_amount', '$salary_advance', '$other_deduction', '$rental_deduction', '$hostel_deduction', '$tds_deduction', '$ptax_deduction',
-               '$total_deduction_sum', '$net_pay', '$pay_method', '$bank_name', '$join_releave_days', '$arrear_ref_id', '$loan_ref_id', '$rental_ref_id', '$m_rental_ref_id', '$h_rental_ref_id', '$h_rental_deduction', '$advance_id', '$total_advance_sum', '$pf_calc', '$esi_calc', '$a_user_dt', '$a_user_ip', '$a_username','$security_deposit','$transport_deduction','$sdeposit_id','$sdeposit_refund')");
+               '$total_deduction_sum', '$net_pay', '$pay_method_sql', '$bank_name_sql', '$join_releave_days', '$arrear_ref_id', '$loan_ref_id', '$rental_ref_id', '$m_rental_ref_id', '$h_rental_ref_id', '$h_rental_deduction', '$advance_id', '$total_advance_sum', '$pf_calc', '$esi_calc', '$a_user_dt', '$a_user_ip', '$a_username','$security_deposit','$transport_deduction','$sdeposit_id','$sdeposit_refund')");
                $new_pay_id=(int)mysqli_insert_id($GLOBALS["__CIS_MYSQLI"]);   // captured right after the INSERT: the follow-up UPDATEs below reset mysqli_insert_id() to 0
           }
           else
@@ -1158,8 +1190,8 @@ if($f_lop === null || $f_lop === '') {
                h_room_id='".$h_rental_ref_id."',
                h_rental_amount='".$h_rental_deduction."',
                net_pay='".$net_pay."',
-               pay_type='".$pay_method."',
-               pay_bank='".$bank_name."',
+               pay_type='".$pay_method_sql."',
+               pay_bank='".$bank_name_sql."',
                advance_id='".$advance_id."',
                advance_amount='".$total_advance_sum."',
                pf_calculate='".$pf_calc."', 
