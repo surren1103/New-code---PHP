@@ -480,6 +480,17 @@ Leave request exist...  </div>';
 
 
 
+// Leave & Permission Lock: refused when any requested day is in a locked payroll period (or the lock status / period cannot be verified)
+if($final_error_msg=='')
+{
+  require_once(dirname(__FILE__) . '/../leave_lock_lib.php');
+  $plock=cis_plock_check($GLOBALS["__CIS_MYSQLI"],array((int)$st_id),array(array($fdate,($tdate!='' ? $tdate : $fdate))));
+  if(!$plock['ok'])
+  {
+    $final_error_msg=cis_plock_alert($plock['message']);
+    cis_plock_log_blocked('leave request',$plock);
+  }
+}
 if($final_error_msg=='')
 {
   $staff_id=addslashes($staff_id);

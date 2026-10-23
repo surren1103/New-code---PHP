@@ -105,6 +105,10 @@ insert_log($log_object);
 <div class="form">
 
   <div class="form-group ">
+    <div class="col-sm-12 text-right"><a href="leave_lock.php" class="btn btn-default btn-sm">Leave &amp; Permission Lock</a></div>
+  </div>
+
+  <div class="form-group ">
     <label  class="control-label col-sm-2"> Month </label>
     <div class="col-sm-3">
      <select name="payroll_month" id="payroll_month"  class="form-control" required onchange="this.form.submit()" >

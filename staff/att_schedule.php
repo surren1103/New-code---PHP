@@ -200,7 +200,19 @@ $schedule_working_day=$late_permission['o']['day_count'];
                {
                    if($_SERVER['REQUEST_METHOD']=='POST')
                     {
+                    // Leave & Permission Lock: a working-day change that touches a locked payroll period (or whose lock / period cannot be verified) is refused
+                    $plock_sched=array('ok'=>true);
                     if($_POST['Submit']=='Save' && $schedule_type==1)
+                    {
+                         require_once(dirname(__FILE__) . '/../leave_lock_lib.php');
+                         $plock_sched=cis_plock_guard_schedule($GLOBALS["__CIS_MYSQLI"],$st_id);
+                         if(!$plock_sched['ok'])
+                         {
+                              $attendance_details=cis_plock_alert($plock_sched['message']);
+                              cis_plock_log_blocked('working days schedule',$plock_sched);
+                         }
+                    }
+                    if($_POST['Submit']=='Save' && $schedule_type==1 && $plock_sched['ok'])
                     { 
                         $sch_from_date=date('Y-m-d',$_POST['sch_from_date']);
                         $sch_to_date=date('Y-m-d',$_POST['sch_to_date']);

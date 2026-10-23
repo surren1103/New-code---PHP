@@ -12,7 +12,16 @@ cis_admin_page_gate(basename(__FILE__)); // deny before any POST/write below run
 if($_SERVER['REQUEST_METHOD']=='POST')
 {
   $form_reset=$_POST['form_reset'];
-  if($_SESSION['check_form_submit']!=$form_reset)
+  // Leave & Permission Lock: the dates / employees posted AND the stored rows being replaced or deleted decide; a locked payroll period (or a lock / period that cannot be verified) refuses the change
+  require_once(dirname(__FILE__) . '/leave_lock_lib.php');
+  $plock=cis_plock_guard_compensation($GLOBALS["__CIS_MYSQLI"]);
+  $plock_blocked=!$plock['ok'];
+  if($plock_blocked)
+  {
+       $report=cis_plock_alert($plock['message']);
+       cis_plock_log_blocked('compensation',$plock);
+  }
+  if($_SESSION['check_form_submit']!=$form_reset && !$plock_blocked)
   {
   $_SESSION['check_form_submit']=$form_reset;
   if($_POST['delete']=='Confirm')

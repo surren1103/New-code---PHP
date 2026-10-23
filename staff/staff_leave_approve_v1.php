@@ -12,6 +12,18 @@ if($_SERVER['REQUEST_METHOD']=='POST')
   if($_SESSION['check_form_submit']!=$form_reset)
   {
   $_SESSION['check_form_submit']=$form_reset;
+  // Leave & Permission Lock: the stored request's own dates decide; nothing below runs when its payroll period is locked (or the lock cannot be verified)
+  if($_POST['update']=='Confirm')
+  {
+       require_once(dirname(__FILE__) . '/../leave_lock_lib.php');
+       $plock=cis_plock_request($GLOBALS["__CIS_MYSQLI"],'leave',$_POST['rid']);
+       if(!$plock['ok'])
+       {
+            $report=cis_plock_alert($plock['message']);
+            cis_plock_log_blocked('approve/reject leave request '.(int)$_POST['rid'],$plock);
+            $_POST['update']='';
+       }
+  }
   if($_POST['update']=='Confirm')
   {
   $att_status=$_POST['att_status'];

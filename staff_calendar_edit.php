@@ -11,7 +11,24 @@ cis_admin_page_gate(basename(__FILE__)); // deny before any POST/write below run
 if($_SERVER['REQUEST_METHOD']=='POST')
 {
   $form_reset=$_POST['form_reset'];
-  if($_SESSION['check_form_submit']!=$form_reset)
+  // Leave & Permission Lock: the event's dates and employees (new AND stored values) decide; a locked payroll period, or a lock / period that cannot be verified, refuses the save or delete
+  $plock_blocked=false;
+  if($_POST['Submit']=='Update' || $_POST['Submit']=='Delete')
+  {
+       require_once(dirname(__FILE__) . '/leave_lock_lib.php');
+       $plock_db=$GLOBALS["__CIS_MYSQLI"];
+       $plock_new_staff=array();
+       try{ $plock_new_staff=($_POST['Submit']=='Update') ? cis_plock_codes_to_pks($plock_db,(string)$_POST['staff_id']) : array(); }catch(Throwable $e){ $plock_new_staff=array(0); }
+       $plock=cis_plock_dated_rows($plock_db,($_POST['Submit']=='Update') ? (string)$_POST['from_date'] : '',($_POST['Submit']=='Update') ? (string)$_POST['to_date'] : '',$plock_new_staff,
+            array('table'=>'staff_calendar_tb','id'=>(int)$_POST['eid'],'from'=>'from_academic_date','to'=>'to_academic_date','staff'=>'staff_id','staff_is_code'=>true));
+       if(!$plock['ok'])
+       {
+            $plock_blocked=true;
+            $report=cis_plock_alert($plock['message']);
+            cis_plock_log_blocked('manual attendance '.$_POST['Submit'],$plock);
+       }
+  }
+  if($_SESSION['check_form_submit']!=$form_reset && !$plock_blocked)
   {
   $_SESSION['check_form_submit']=$form_reset;
   if($_POST['Submit']=='Update')

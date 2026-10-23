@@ -18,6 +18,19 @@ $st_id=$_SESSION['current_staffid'];
 $session_id=$_SESSION['current_session'];
 if($_SERVER['REQUEST_METHOD']=='POST')
 {
+// Leave & Permission Lock: the stored request's own dates decide (own requests only); nothing below runs when its payroll period is locked or the lock cannot be verified
+if($_POST['ldelete']=='Confirm' || $_POST['pdelete']=='Confirm')
+{
+     require_once(dirname(__FILE__) . '/../leave_lock_lib.php');
+     $plock=cis_plock_request($GLOBALS["__CIS_MYSQLI"],($_POST['ldelete']=='Confirm') ? 'leave' : 'permission',($_POST['ldelete']=='Confirm') ? $_POST['lconfirm'] : $_POST['pconfirm'],(int)$st_id);
+     if(!$plock['ok'])
+     {
+          $report=cis_plock_alert($plock['message']);
+          cis_plock_log_blocked('cancel request '.(int)(($_POST['ldelete']=='Confirm') ? $_POST['lconfirm'] : $_POST['pconfirm']),$plock);
+          $_POST['ldelete']='';
+          $_POST['pdelete']='';
+     }
+}
 if($_POST['ldelete']=='Confirm')
 {
 $confirm=$_POST['lconfirm'];

@@ -21,6 +21,7 @@
  *   - $deps (optional, tests only) replaces the attendance/leave-balance/class engines; $ts replaces "now".
  */
 require_once __DIR__ . '/staff_leave_lib.php';
+require_once __DIR__ . '/leave_lock_lib.php';       // Leave & Permission Lock (payroll-period lock)
 
 const CIS_PL_LOCK = 'cis_post_leave_request';
 const CIS_PL_APPLY = array('Unauthorized', 'Others');
@@ -488,6 +489,9 @@ function cis_pl_submit($db, $staff_code, $entry_id, $raw, $ctx, $expect_fingerpr
         $v = cis_pl_validate($staff, $lp, $entry, $raw, $ctx['strict'] ?? true);
         if (!$v['ok']) return array('ok' => false, 'code' => 'validation', 'message' => $v['error'], 'fields' => $v['fields']);
         $norm = $v['norm'];
+        // Leave & Permission Lock: the entry's days decide (refused when any falls in a locked payroll period or the lock status / period cannot be verified)
+        $lk = cis_plock_check($db, array((int)$staff['id']), array(array($entry['from_date'], $entry['to_date'])));
+        if (!$lk['ok']) return array('ok' => false, 'code' => $lk['code'], 'message' => $lk['message']);
         // 6. duplicate / overlap
         if ($entry['state'] === 'waiting') return array('ok' => false, 'code' => 'exists', 'message' => 'A request for this entry is already waiting for approval.');
         $conflict = cis_pl_find_conflict($db, $staff['id'], $entry);
