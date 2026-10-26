@@ -425,7 +425,16 @@ ul.breadcrumb,.breadcrumb{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0
   .att-io .t24{display:inline}
   .att-io{font-size:11.5px}
 }
-@media (max-width:767.98px){
-  /* the cell's fixed 60px inner box would let a long status note run into the IN/OUT lines: let it grow instead */
-  td.calendar-day>div{height:auto!important;min-height:60px}
+/* The weekday header and the day grid are TWO separate tables (att_report.php, att_schedule.php). With automatic table layout each one sized its
+   columns from its own content, so the weekday names drifted away from the date columns. Fixed layout gives both the same seven equal columns. */
+.fc-col-header,.fc-scrollgrid-sync-table{table-layout:fixed;width:100%!important}
+.fc-scrollgrid-sync-table{height:auto!important}
+.fc-daygrid-body{width:100%!important}
+td.calendar-day,td.calendar-day-np{overflow:hidden;overflow-wrap:anywhere}
+/* the cell's fixed 60px inner box would let a long status note ("Unauthorized: AN: Ab") run into the IN/OUT lines: let it grow instead */
+td.calendar-day>div{height:auto!important;min-height:60px}
+@media (max-width:575.98px){
+  /* phones: seven narrow columns - label above the time so "OUT 18:11" stays inside its own cell */
+  .att-io{white-space:normal}
+  .att-io__row b{display:block;margin-right:0}
 }
