@@ -399,7 +399,7 @@ $sql_search="SELECT id, staff_id, staff_name, staff_initial, staff_title,  staff
     $date_label=date('d-m-Y',strtotime($fdate)).$fsn.' to '.date('d-m-Y',strtotime($tdate)).$asn;
     }
 
-      $row_request= mysqli_fetch_array( mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT id, status FROM att_defaulter WHERE del=1 AND staff_id='".$st_id."' AND from_date='".$fdate."'  AND to_date='".$tdate."' AND f_session='".$fsession."'AND leave_type='".$att_satus['type']."' AND status<=1 "));
+      $row_request= mysqli_fetch_array( mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT id, status, leave_stype FROM att_defaulter WHERE del=1 AND staff_id='".$st_id."' AND from_date='".$fdate."'  AND to_date='".$tdate."' AND f_session='".$fsession."'AND leave_type='".$att_satus['type']."' AND status<=1 "));
 
 
       if($row_request[0]==''){
@@ -422,7 +422,7 @@ $sql_search="SELECT id, staff_id, staff_name, staff_initial, staff_title,  staff
     $result='<tr >
     <td height="35">'.$date_label.' '.$session_label.'</td>
     <td>'.($opt_str[$att_satus['type']]?$opt_str[$att_satus['type']]:$att_satus['type']).'</td>
-    <td>Waiting for Approval</td>
+    <td>Waiting for Approval'.(trim((string)$row_request[2])!==''?'<br>Requested: <strong>'.htmlspecialchars(trim((string)$row_request[2]), ENT_QUOTES, 'UTF-8').'</strong>':'').'</td>
     <td>
     <button type="button" name="submit" class="btn btn-lg btn-block btn-info"   value="'.$row_request[0].'"> <i class="uil uil-process  me-2"></i> Requested </button></td>
     </tr>';

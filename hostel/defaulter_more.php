@@ -307,6 +307,7 @@ if($flag==1)
       }
       if($allow_leave==1){
       $taken_leave[$leave_fill]+=$leave_lmt;
+      $off_prev_dates[]=$cur_date; $off_prev_types[]=$leave_fill; $off_prev_sess[]=$current_session;   // OFF: checked below, never a silent LOP
       $attendance_details.="<tr>
       <td height='30' nowrap>".date('d-m-Y l',strtotime($cur_date))."
       <input type='hidden' name='leave_dt[]' id='leave_dt[]' value='$cur_date' />
@@ -418,7 +419,17 @@ if($flag==1)
       $attendance_details.="</tbody></table></div>";
 
     }
+$off_err='';
 if($counter>0){
+  require_once(dirname(__FILE__) . '/../leave_off_lib.php');
+  $off_err=cis_off_legacy_check($st_id, $fdate, ($leave_opt=='a') ? $leave_type : '', $off_prev_dates ?? array(), $off_prev_types ?? array(), $off_prev_sess ?? array());
+}
+if($off_err!==''){
+    // OFF asked for but not every day can be OFF: say why instead of offering a request with LOP days
+    $final_attendance_status='<div class="alert alert-block alert-danger fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button>'.htmlspecialchars($off_err, ENT_QUOTES, 'UTF-8').'</div>';
+    $request_status=2;
+}
+else if($counter>0){
     $final_attendance_status=$attendance_details;
     $request_status=1;
 }
@@ -511,6 +522,15 @@ if($final_error_msg=='')
     $final_error_msg=cis_plock_alert($plock['message']);
     cis_plock_log_blocked('post-leave request',$plock);
   }
+}
+// OFF: an OFF request is saved only when every posted day is OFF and within the OFF balance / per-request cap, and a day posted as OFF is
+// refused unless the request itself is OFF (request type and day types are not trusted); otherwise nothing is written
+if($final_error_msg=='')
+{
+  require_once(dirname(__FILE__) . '/../leave_off_lib.php');
+  $off_err=cis_off_legacy_check($st_id, $fdate, ($leave_opt=='a') ? $leave_types : '', $leave_dt, $att_leave_type, $leave_session);
+  if($off_err!=='')
+  $final_error_msg='<div class="alert alert-block alert-danger fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button>'.htmlspecialchars($off_err, ENT_QUOTES, 'UTF-8').'</div>';
 }
 $receipt_print_details='';
 if($final_error_msg=='')

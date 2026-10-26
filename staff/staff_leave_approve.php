@@ -631,7 +631,7 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
 
   //  $staff_authentication_str=staffAuthentication("A.");
                $s_no=1;
-               $sql_fee="SELECT DISTINCT(A.id), A.request_id, A.staff_id, A.staff_img, A.from_date, A.to_date, A.leave_for, A.comments, A.status, B.staff_id, B.staff_name, B.staff_initial, B.staff_title, B.job_category, B.att_category, A.updated_dt FROM att_leave_request AS A INNER JOIN staff_profile_tb AS B ON A.staff_id=B.id INNER JOIN staff_designation_tb AS C ON C.staff_id=B.id where A.del=1 AND B.del=1 AND C.del=1 $staff_authentication_str AND B.staff_id!='$a_username' AND A.status='$status_ref' $str_date_ref ORDER BY A.created_dt ASC LIMIT  $start , $limit";
+               $sql_fee="SELECT DISTINCT(A.id), A.request_id, A.staff_id, A.staff_img, A.from_date, A.to_date, A.leave_for, A.comments, A.status, B.staff_id, B.staff_name, B.staff_initial, B.staff_title, B.job_category, B.att_category, A.updated_dt, A.leave_type FROM att_leave_request AS A INNER JOIN staff_profile_tb AS B ON A.staff_id=B.id INNER JOIN staff_designation_tb AS C ON C.staff_id=B.id where A.del=1 AND B.del=1 AND C.del=1 $staff_authentication_str AND B.staff_id!='$a_username' AND A.status='$status_ref' $str_date_ref ORDER BY A.created_dt ASC LIMIT  $start , $limit";
            //    echo $sql_fee;
                $result_fee=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_fee);
                if(mysqli_num_rows($result_fee)>0)
@@ -694,6 +694,8 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
                $job_category=$row_fee[13];
 			   $att_category=$row_fee[14];
 			   $att_updated_dt=$row_fee[15];
+               // what the staff member asked for (Personal / OD : type / OFF): shown so an OFF request is never mistaken for the LOP days it may contain
+               $requested_kind=htmlspecialchars(trim((string)$row_fee[16]), ENT_QUOTES, 'UTF-8');
 			   $att_updated_by=$staff_id;
 
 
@@ -833,7 +835,7 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
 
                $approve_html='<div class="col-sm-12"><div class="form-group col-sm-3 mt-3">
                <label class="control-label col-sm-12">Request ID </label>
-               <div class="col-sm-12">LR'.$request_id.'</div></div>
+               <div class="col-sm-12">LR'.$request_id.($requested_kind!==''?' | Requested: <strong>'.$requested_kind.'</strong>':'').'</div></div>
 
                <div class="form-group col-sm-3 mt-3">
                <label class="control-label col-sm-12">Staff </label>
@@ -882,7 +884,7 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
                 <td height="35">LR'.$request_id.'</td>
                 <td><strong>'.$staff_name.'</strong><br>
                 '.$staff_id.' | '.$job_designation.'<br>'.$job_category.'</td>
-                <td>'.$from_date.$to_date.'<br><strong>'.$number_of_days.($number_of_days>1?' days':' day').'</strong></td>
+                <td>'.$from_date.$to_date.'<br><strong>'.$number_of_days.($number_of_days>1?' days':' day').'</strong>'.($requested_kind!==''?'<br>Requested: <strong>'.$requested_kind.'</strong>':'').'</td>
                	<td>'.$leave_date_string.'</td>
                	<td>'.$status_name_array[$l_status].'</td>
                	<td>'.(($req_date && $status_ref<3)?'<button type="button" class="btn btn-sm btn-danger padding_8" title="Trash"    onClick="callApprove(\'approve_count_'.$counter.'\')"> Approve / Reject</button>':($status_ref==3?$att_updated_by.' @ '.date('d-m-Y h:i a',strtotime($att_updated_dt)):'')).'</td>

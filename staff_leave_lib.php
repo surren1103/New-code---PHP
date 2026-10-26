@@ -329,7 +329,9 @@ function cis_leave_plan($db, $staff, $lp, $norm, $ts = null)
 
     $leave_lmt = ($lsession != 'fullday') ? 0.5 : 1;
     $taken_leave = array('LOP' => 0, 'OD' => 0, 'CL' => 0, 'EL' => 0, 'OFF' => 0);
-    $off_why = array('balance' => 0, 'holiday' => 0, 'cap' => 0);   // why a requested OFF day became LOP (shown to the staff member)
+    $off_why = array('balance' => 0, 'holiday' => 0, 'cap' => 0);   // why a requested OFF day could not get OFF (shown to the staff member)
+    $off_ok = array();
+    $off_refused = array();
     $days = array();
     foreach ($att_day_array as $att_dt) {
         $allow_leave = 0;
@@ -346,10 +348,12 @@ function cis_leave_plan($db, $staff, $lp, $norm, $ts = null)
                 if (($available_off >= $leave_lmt || $available_off === 'Unlimited') && ($inc_off_holiday == 1 || $cur_att_status == 'w') && $taken_leave['OFF'] < $available_allow_off) {
                     $leave_fill = 'OFF';
                     if ($available_off != 'Unlimited') $available_off -= $leave_lmt;
+                    $off_ok[] = $att_dt;
                 } else {
-                    if (!($available_off >= $leave_lmt || $available_off === 'Unlimited')) $off_why['balance']++;
-                    elseif (!($inc_off_holiday == 1 || $cur_att_status == 'w')) $off_why['holiday']++;
-                    else $off_why['cap']++;
+                    if (!($available_off >= $leave_lmt || $available_off === 'Unlimited')) $off_refused[$att_dt] = 'balance';
+                    elseif (!($inc_off_holiday == 1 || $cur_att_status == 'w')) $off_refused[$att_dt] = 'holiday';
+                    else $off_refused[$att_dt] = 'cap';
+                    $off_why[$off_refused[$att_dt]]++;
                 }
                 $allow_leave = 1;
             } else {
@@ -382,8 +386,9 @@ function cis_leave_plan($db, $staff, $lp, $norm, $ts = null)
         'taken' => $taken_leave,
         'available' => array('OD' => $available_leave['a_od'], 'OFF' => $available_leave['a_off'], 'CL' => $available_cl, 'EL' => $available_leave['a_el']),
         'total_available' => $total_leave,
-        // OFF requested but no OFF day allotted: the exact reason (the request is refused at submit, the preview still shows the LOP days)
-        'notice' => ($leave_type == 'OFF' && sizeof($days) > 0 && $taken_leave['OFF'] <= 0) ? cis_off_notice($st_id, $fdate, $available_leave['a_off'], $off_why, true) : '',
+        // OFF requested but some or all days cannot get OFF: the exact reason. Such a request is refused at submit (never saved with OFF days
+        // turned into LOP); the preview still lists the days with the type they would get.
+        'notice' => ($leave_type == 'OFF' && sizeof($days) > 0 && ($taken_leave['OFF'] <= 0 || $off_refused)) ? cis_off_notice($st_id, $fdate, $available_leave['a_off'], $off_why, true, $off_ok, $off_refused, $available_allow_off) : '',
     );
     $out['fingerprint'] = hash('sha256', json_encode(array($norm['kind'], $norm['mode'], $norm['from'], $norm['to'], $norm['session'], $days)));
     return $out;

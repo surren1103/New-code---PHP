@@ -252,6 +252,7 @@ if($flag==1)
     ///////////////////Calculate Leave Types/////////////////////
     $counter=0;
     $taken_leave=array('LOP'=>0, 'OD' => 0, 'CL' => 0, 'EL' => 0, 'OFF' => 0);
+    $off_ok=array(); $off_refused=array(); $off_why=array('balance'=>0, 'holiday'=>0, 'cap'=>0);   // OFF days that can / cannot get OFF (never shown as a silent LOP)
      $leave_type_color=array( 'CL' =>'warning', 'OD' => 'info', 'EL' =>'success', 'LOP' =>'danger', 'OFF' =>'light');
     foreach($att_day_array as $att_dt)
     {
@@ -297,6 +298,14 @@ if($flag==1)
           $leave_fill="OFF";
           if($available_off!='Unlimited')
           $available_off-=$leave_lmt;
+          $off_ok[]=$att_dt;
+        }
+        else
+        {
+          if(!($available_off>=$leave_lmt || $available_off==='Unlimited')) $off_refused[$att_dt]='balance';
+          else if(!($inc_off_holiday==1 ||  $cur_att_status=='w')) $off_refused[$att_dt]='holiday';
+          else $off_refused[$att_dt]='cap';
+          $off_why[$off_refused[$att_dt]]++;
         }
         $allow_leave=1;
       }
@@ -435,7 +444,14 @@ if($flag==1)
       $attendance_details.="</tbody></table></div>";
 
     }
-if($counter>0){
+if($counter>0 && $leave_opt=='a' && $leave_type=='OFF' && ($off_refused || !$off_ok)){
+    // OFF asked for but some or all days cannot get OFF: say why instead of offering a request with those days turned into LOP (submit refuses it too)
+    require_once(dirname(__FILE__) . '/../leave_off_lib.php');
+    $final_attendance_status='<div class="alert alert-danger alert-dismissible fade show" role="alert">
+   <i class="uil uil-exclamation-octagon me-2"></i> '.htmlspecialchars(cis_off_notice($st_id, $fdate, $available_leave['a_off'], $off_why, false, $off_ok, $off_refused, $available_allow_off), ENT_QUOTES, 'UTF-8').' <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>';
+    $request_status=2;
+}
+else if($counter>0){
     $final_attendance_status=$attendance_details;
     $request_status=1;
 }

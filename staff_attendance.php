@@ -528,8 +528,10 @@ $m_el_available_el = (float)$late_permission['yearly_el'] - (float)$m_available_
     $sql_df=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT sum(total_working) FROM staff_hroster WHERE del=1 AND from_date>='2026-08-21' AND off_cal=1 AND  to_date<='$lr_date' AND (staff_id='$st_id' OR staff_id LIKE '%,$st_id' OR staff_id LIKE '$st_id,%' OR staff_id LIKE '%,$st_id,%') "));
     $available_off=$sql_df[0];
 
-    $sql_lr=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT  sum(off_days) FROM att_leave_request_more WHERE del=1  AND req_date<='$cl_month_last'  AND staff_id='$st_id' AND status<=1 $except_date $leave_except_id"));
-    $sql_df=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT sum(off_days) FROM att_defaulter_more WHERE del=1  AND req_date<='$cl_month_last'  AND staff_id='$st_id' AND status<=1 $except_date $defaulter_except_id"));
+    // OFF already used: every pending/approved OFF day, whatever its date. (Counting only days up to the end of this payroll month let an OFF
+    // used in a LATER month be spent again on an earlier date.) The earned side above is unchanged.
+    $sql_lr=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT  sum(off_days) FROM att_leave_request_more WHERE del=1  AND staff_id='$st_id' AND status<=1 $except_date $leave_except_id"));
+    $sql_df=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT sum(off_days) FROM att_defaulter_more WHERE del=1  AND staff_id='$st_id' AND status<=1 $except_date $defaulter_except_id"));
     $total_off=$sql_lr[0]+$sql_df[0]+0;
     $available_off=$available_off-$total_off;
 

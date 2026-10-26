@@ -6,7 +6,7 @@
  *   - OFF is EARNED by a holiday-roster entry (staff_hroster, off_cal=1; total_working = days worked) and is credited ONLY once that roster
  *     period has ended: the credit counts when staff_hroster.to_date <= the "as of" date (the first date of the request).
  *   - OFF is USED by att_leave_request_more / att_defaulter_more rows whose off_days > 0 (pending and approved rows both count).
- * Nothing in this file changes how a balance is calculated; it only (a) explains in words why a requested OFF day was not given and
+ * Nothing in this file changes how a balance is calculated; it (a) explains in words why requested OFF days cannot be given and
  * (b) checks, before an approval is saved, that the approver does not give more OFF than the staff member has.
  */
 
@@ -31,9 +31,13 @@ if (!function_exists('cis_off_next_credit_date')) {
     }
 }
 
-/* Why an OFF request got no OFF day (plan level). $why = array('balance'=>n, 'holiday'=>n, 'cap'=>n) counted per date. */
+/*
+ * Why an OFF request cannot be saved as requested (plan level). An OFF request is saved only when EVERY requested day gets OFF: a day is
+ * never turned into LOP silently. $why = array('balance'=>n, 'holiday'=>n, 'cap'=>n) counted per date; $ok / $refused = the dates that
+ * could / could not get OFF ($refused: date => 'balance' | 'holiday' | 'cap'); $cap = the policy's OFF days per request (allow_off).
+ */
 if (!function_exists('cis_off_notice')) {
-    function cis_off_notice($st_id, $as_of, $available, $why, $pre_leave)
+    function cis_off_notice($st_id, $as_of, $available, $why, $pre_leave, $ok = array(), $refused = array(), $cap = null)
     {
         $reasons = array();
         if (!empty($why['balance'])) {
@@ -43,9 +47,88 @@ if (!function_exists('cis_off_notice')) {
             $reasons[] = $m;
         }
         if (!empty($why['holiday'])) $reasons[] = 'OFF cannot be applied for a holiday under your attendance policy';
-        if (!empty($why['cap'])) $reasons[] = 'your attendance policy does not allow more OFF days in one request';
+        if (!empty($why['cap'])) $reasons[] = 'your attendance policy allows at most ' . cis_off_fmt($cap) . ' OFF day(s) in one request';
         if (!$reasons) $reasons[] = 'no OFF day could be allotted for the selected date(s)';
-        return 'OFF cannot be applied: ' . implode('; ', $reasons) . '.';
+        $msg = 'OFF cannot be applied: ' . implode('; ', $reasons) . '.';
+        if ($ok && $refused) {
+            $fmt = function ($d) { return date('d-m-Y', strtotime($d)); };
+            $msg .= ' OFF is possible for ' . implode(', ', array_map($fmt, $ok)) . ' but not for ' . implode(', ', array_map($fmt, array_keys($refused)))
+                . '. Nothing was saved: apply for OFF only for the eligible date(s), or choose another leave type for the others.';
+        }
+        return $msg;
+    }
+}
+
+/*
+ * For the request pages that still build their own per-day types (legacy staff / hostel / student pages): an OFF request may be saved only
+ * when EVERY day is OFF, the OFF days fit the balance as of the first date and the policy's OFF-per-request cap (allow_off).
+ * $dates / $types / $sessions are the page's per-day lists (session '' or 'fullday' = 1 day, otherwise 0.5). Returns '' or the message.
+ */
+if (!function_exists('cis_off_legacy_guard')) {
+    function cis_off_legacy_guard($st_id, $from_date, $dates, $types, $sessions)
+    {
+        $pk = (int)$st_id;
+        $types = array_values((array)$types);
+        if (!$types) return 'OFF cannot be applied: no day was selected.';
+        $r = mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT att_category FROM staff_profile_tb WHERE id=$pk LIMIT 1");
+        $row = $r ? mysqli_fetch_row($r) : null;
+        if (!$row) return 'OFF cannot be applied: the staff record was not found.';
+        include_once(dirname(__FILE__) . '/staff_attendance.php');
+        $lp = getLPTime($row[0]);
+        $as_of = date('Y-m-d', strtotime($from_date));
+        $al = getAvailableLeave($pk, $as_of, $lp);
+        $avail = $al['a_off'];
+        $cap = $lp['o']['allow_off'];
+        $dates = array_values((array)$dates);
+        $sessions = array_values((array)$sessions);
+        $ok = array();
+        $refused = array();
+        $off_total = 0.0;
+        $all_total = 0.0;
+        foreach ($types as $i => $t) {
+            $d = (isset($dates[$i]) && trim((string)$dates[$i]) !== '') ? date('Y-m-d', strtotime($dates[$i])) : $as_of;
+            $lmt = (isset($sessions[$i]) && $sessions[$i] !== '' && $sessions[$i] !== 'fullday') ? 0.5 : 1;
+            $all_total += $lmt;
+            if (strtoupper(trim((string)$t)) === 'OFF') { $off_total += $lmt; $ok[] = $d; }
+            else $refused[$d] = 'other';
+        }
+        $why = array('balance' => 0, 'holiday' => 0, 'cap' => 0);
+        if ($avail !== 'Unlimited' && $all_total > (float)$avail + 0.0001) $why['balance'] = 1;
+        elseif ((float)$cap > 0 && $all_total > (float)$cap + 0.0001) $why['cap'] = 1;
+        if (!$refused && !$why['balance'] && !$why['cap']) return '';
+        return cis_off_notice($pk, $as_of, $avail, $why, true, $ok, $refused, $cap);
+    }
+}
+
+/*
+ * Entry point for the legacy request pages, on preview AND before any write. $kind = the request type the page received (any case);
+ * $dates / $types / $sessions = the per-day lists. Nothing here is trusted:
+ *   - not an OFF request and no day typed OFF        -> '' (not an OFF case; the page's own rules apply unchanged)
+ *   - any day typed OFF but the request is not OFF   -> refused (OFF days only come from an OFF request)
+ *   - OFF request                                    -> the lists must be arrays of the same length with valid dates and sessions, then
+ *                                                       cis_off_legacy_guard(): every day OFF, within balance / roster-end / cap.
+ */
+if (!function_exists('cis_off_legacy_check')) {
+    function cis_off_legacy_check($st_id, $from_date, $kind, $dates, $types, $sessions)
+    {
+        $is_off = function ($v) { return is_scalar($v) && strtoupper(trim((string)$v)) === 'OFF'; };
+        $off_request = $is_off($kind);
+        $off_day = false;
+        foreach ((is_array($types) ? $types : array($types)) as $t) if ($is_off($t)) { $off_day = true; break; }
+        if (!$off_request && !$off_day) return '';
+        if (!$off_request) return 'OFF days can only be applied for in an OFF request. Nothing was saved.';
+        if (!is_array($types) || !is_array($dates) || !is_array($sessions) || !$types
+            || count($types) !== count($dates) || count($types) !== count($sessions)) return 'OFF cannot be applied: the request details are incomplete. Nothing was saved.';
+        $dates = array_values($dates); $types = array_values($types); $sessions = array_values($sessions);
+        foreach ($dates as $i => $d) {
+            if (!is_scalar($d) || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', trim((string)$d), $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1]))
+                return 'OFF cannot be applied: a requested date is not valid. Nothing was saved.';
+            $s = $sessions[$i] ?? '';
+            if (!is_scalar($s) || !in_array((string)$s, array('', 'fullday', 'forenoon', 'afternoon'), true))
+                return 'OFF cannot be applied: a requested session is not valid. Nothing was saved.';
+            if (!is_scalar($types[$i] ?? null)) return 'OFF cannot be applied: the request details are incomplete. Nothing was saved.';
+        }
+        return cis_off_legacy_guard($st_id, $from_date, array_values($dates), array_values($types), array_values($sessions));
     }
 }
 
@@ -100,6 +183,18 @@ if (!function_exists('cis_off_approval_precheck')) {
         $row = $r ? mysqli_fetch_assoc($r) : null;
         if (!$row) return 'This ' . $label . ' request was not found (it may have been deleted). Please reload the page.';
         if ((string)$row['status'] === '3') return 'This ' . $label . ' request was cancelled by the staff member and can no longer be approved or rejected.';
+        // a REJECTED request made active again must not overlap another active (pending/approved) request of the same staff member
+        if ((string)$row['status'] === '2' && $status !== '2') {
+            $more = ($kind === 'defaulter') ? 'att_defaulter_more' : 'att_leave_request_more';
+            $pk = (int)$row['staff_id'];
+            $clash = array();
+            foreach (array('att_leave_request_more' => ($kind === 'leave') ? $rid : 0, 'att_defaulter_more' => ($kind === 'defaulter') ? $rid : 0) as $other => $self) {
+                $r2 = mysqli_query($db, "SELECT DISTINCT b.req_date FROM $more a JOIN $other b ON b.staff_id=a.staff_id AND b.req_date=a.req_date AND b.del=1 AND b.status<=1 AND b.request_id<>$self"
+                    . " AND (a.r_session='fullday' OR b.r_session='fullday' OR a.r_session=b.r_session) WHERE a.request_id=$rid AND a.del=1 AND a.staff_id='$pk' ORDER BY b.req_date");
+                while ($r2 && ($x = mysqli_fetch_row($r2))) $clash[$x[0]] = date('d-m-Y', strtotime($x[0]));
+            }
+            if ($clash) return 'This ' . $label . ' request was rejected and another active request now covers ' . implode(', ', $clash) . '. Reject or cancel that request first.';
+        }
         if ($status !== '1') return '';
         $requested = cis_off_requested($kind, $post);
         if ($requested <= 0) return '';

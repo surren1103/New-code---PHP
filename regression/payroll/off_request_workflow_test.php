@@ -141,6 +141,7 @@ if (!$ents) { echo "NOTE: no absent Post-Leave entry for the fixture staff; the 
 else {
     $e = $ents[0]; $d = $e['from_date']; $raw = array('leave_apply' => 'Others', 'kind' => 'OFF', 'od_type' => '', 'reason' => 'off test');
     $dctx = array('ip' => '127.0.0.1', 'user' => 'off-test', 'now' => '2026-10-26 12:00:00', 'ts' => $TS, 'log_session' => 1, 'agent' => 'off-test');
+    q("UPDATE basic_setup_payroll_tb SET allow_off=31 WHERE id=27"); q("UPDATE staff_hroster SET total_working=10");   // enough OFF and no cap, so every day of the entry can be OFF
     // (a) OFF earned by a roster that ENDED before the entry date: accepted as OFF
     q("UPDATE staff_hroster SET from_date='" . date('Y-m-d', strtotime("$d -6 day")) . "', to_date='" . date('Y-m-d', strtotime("$d -1 day")) . "'");
     $n0 = cnt('att_defaulter', "staff_id='$P1'");
@@ -159,4 +160,61 @@ else {
     $r = cis_pl_submit($DB, $C1, $e['entry_id'], array('leave_apply' => 'Others', 'kind' => 'Personal', 'od_type' => '', 'reason' => 'off test'), $dctx);
     t('4 post-leave: a Personal request for the same entry still works (CL/EL/LOP rules unchanged)', $r['ok'] === true, $r);
 }
+
+/* ---------------------------------------------------------------- 5. no silent OFF -> LOP; one OFF cannot be used twice */
+$clearAll = function () use ($P1) { foreach (array('att_leave_request_more', 'att_leave_request', 'att_defaulter_more', 'att_defaulter') as $t) q("DELETE FROM $t WHERE staff_id='$P1'"); };
+$clearAll();
+q("UPDATE basic_setup_payroll_tb SET allow_off=2, inc_off_holiday=1 WHERE id=27");
+q("DELETE FROM staff_hroster");
+foreach (array('sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday') as $i => $dn) ins('staff_hroster', array('ref_id' => 9001, 'category' => 255, 'staff_id' => (string)$P1, 'att_group' => 1, 'from_date' => '2026-10-21', 'to_date' => '2026-10-25', 'days' => $dn, 'total_working' => ($i == 1 || $i == 2) ? 0 : 1, 'off_cal' => 1, 'del' => 1));
+// partial eligibility: 3 working days, the policy allows 2 OFF per request
+$p = cis_leave_plan($DB, $staff, $lp, norm('OFF', '2026-10-27', '2026-10-29'), $TS);
+t('5 pre-leave plan: 3 OFF days with a cap of 2 -> notice names the eligible and the refused dates', strpos($p['notice'], 'OFF is possible for 27-10-2026, 28-10-2026 but not for 29-10-2026') !== false && strpos($p['notice'], 'at most 2') !== false, $p['notice']);
+$n0 = reqs($P1); $r = cis_leave_submit($DB, $staff, $lp, norm('OFF', '2026-10-27', '2026-10-29'), ctx(1));
+t('5 pre-leave submit: partial OFF is refused (no_off), nothing saved - no day silently becomes LOP', $r['ok'] === false && $r['code'] === 'no_off' && reqs($P1) == $n0, $r);
+$r = cis_leave_submit($DB, $staff, $lp, norm('OFF', '2026-10-27', '2026-10-28'), ctx(1));
+$rid5 = (int)one("SELECT id FROM att_leave_request WHERE staff_id='$P1' ORDER BY id DESC LIMIT 1");
+t('5 pre-leave submit: the 2 eligible days alone are accepted, every saved day is OFF', $r['ok'] === true && cnt('att_leave_request_more', "request_id=$rid5 AND m_att='OFF' AND off_days=1") === 2 && cnt('att_leave_request_more', "request_id=$rid5 AND m_att<>'OFF'") === 0, $r);
+$p = cis_leave_plan($DB, $staff, $lp, norm('OFF', '2026-10-24', '2026-10-27'), $TS);
+t('5 pre-leave plan: a range starting before the roster ends -> refused with the balance and the first usable date', strpos($p['notice'], 'OFF balance is 0 as of 24-10-2026') !== false && strpos($p['notice'], '25-10-2026') !== false, $p['notice']);
+// the same earned OFF cannot be used twice (later payroll month first, then an earlier date)
+$clearAll();
+mk_off_leave($P1, array('2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'), 1);
+t('5 balance: 5 OFF approved in December use the 5 earned - available as of 27-Oct is 0, not 5', off_avail('2026-10-27')[0] == 0, off_avail('2026-10-27'));
+list($idx, $mx) = mk_off_leave($P1, array('2026-10-28'), 0);
+$h = run_page('staff_leave_approve.php', $S_GLOBAL, post_leave($idx, $mx, 1, array('OFF')));
+t('5 approval: an OFF on 28-Oct after all OFF is used in December is refused (Insufficient OFF balance)', stt('att_leave_request', $idx) === '0' && strpos($h, 'Insufficient OFF balance') !== false, stt('att_leave_request', $idx));
+// rejected / cancelled requests do not use OFF; re-activating a rejected request over an active one is refused
+$clearAll();
+list($ra, $ma) = mk_off_def($P1, array('2026-11-05'), 2);
+mk_off_def($P1, array('2026-11-05'), 0, array('CL'));
+t('5 balance: a rejected OFF request does not use OFF (available 5)', off_avail('2026-11-05')[0] == 5, off_avail('2026-11-05'));
+$h = run_page('staff_defaulter_approve.php', $S_GLOBAL, post_def($ra, $ma, 1, array('OFF')));
+t('5 approval: re-approving a REJECTED OFF request while another active request covers the date is refused', stt('att_defaulter', $ra) === '2' && strpos($h, 'another active request now covers 05-11-2026') !== false, stt('att_defaulter', $ra));
+$clearAll();
+list($ca, $cm) = mk_off_leave($P1, array('2026-11-06'), 3);
+t('5 balance: a cancelled OFF request does not use OFF (available 5)', off_avail('2026-11-06')[0] == 5, off_avail('2026-11-06'));
+// approval screens show what was requested
+$clearAll();
+list($ia, $ma2) = mk_off_def($P1, array('2026-11-04'), 0, array('LOP'));
+foreach (array('staff_defaulter_approve.php' => $S_GLOBAL, 'staff/staff_defaulter_approve.php' => staff_session($P2, $C2)) as $pg => $ss) {
+    $h = run_page($pg, $ss, null, array('a_status' => '0'));
+    t("5 $pg: the list shows the requested type (Requested: OFF) next to the stored LOP day", strpos($h, 'Requested: <strong>OFF</strong>') !== false, strlen($h));
+}
+// attendance: an approved OFF day is a holiday half in the staff view and payroll; a rejected one is not
+$clearAll();
+list($ok1, ) = mk_off_leave($P1, array('2026-11-04'), 1);
+$base = getAttendance($P1, $C1, '2026-11-04', $lp);
+$v0 = modifiedAttendance($P1, $C1, '2026-11-04', $lp, $base, 0); $v1 = modifiedAttendance($P1, $C1, '2026-11-04', $lp, $base, 1);
+t('5 attendance: an approved OFF day is H in the staff view and in payroll alike', $v0['m'] === 'h' && $v0['e'] === 'h' && $v1['m'] === 'h' && $v1['e'] === 'h', array($v0['m'], $v0['e'], $v1['m'], $v1['e']));
+q("UPDATE att_leave_request_more SET status=2 WHERE request_id=$ok1");
+$v0 = modifiedAttendance($P1, $C1, '2026-11-04', $lp, $base, 0);
+t('5 attendance: a rejected OFF day is not shown as OFF', $v0['m'] !== 'h' && $v0['e'] !== 'h', array($v0['m'], $v0['e']));
+// mobile and web entry points use the same refusal
+$src = function ($f) use ($root) { return file_get_contents($root . '/' . $f); };
+t('5 mobile: both previews refuse with 422 no_off when the plan has an OFF notice', strpos($src('mobile_api/pre_leave_preview.php'), "api_error(422, 'no_off', \$plan['notice'])") !== false && strpos($src('mobile_api/post_leave_preview.php'), "api_error(422, 'no_off', \$plan['notice'])") !== false);
+t('5 mobile: both submits map no_off to 422 with the message', strpos($src('mobile_api/pre_leave_submit.php'), "case 'no_off'") !== false && strpos($src('mobile_api/_post_leave.php'), "case 'no_off'") !== false);
+t('5 mobile history: staff_leave.php reports the requested type (leave_stype)', strpos($src('mobile_api/staff_leave.php'), 'leave_stype') !== false);
+t('5 web post-leave preview: shows the OFF reason instead of offering LOP days', strpos($src('staff/defaulter_request_more.php'), "\$leave_type=='OFF' && (\$off_refused || !\$off_ok)") !== false);
+$clearAll();
 echo "\nPASS=$pass FAIL=$fail\n"; exit($fail ? 1 : 0);
