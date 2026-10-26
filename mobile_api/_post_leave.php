@@ -136,6 +136,8 @@ function ppl_send_failure($r)
             api_error(409, 'request_exists', $r['message']);
         case 'no_days':
             api_error(422, 'no_days', 'No days can be recorded for this entry.');
+        case 'no_off':
+            api_error(422, 'no_off', $r['message']);
         case 'plan_changed':
             api_error(409, 'preview_stale', $r['message']);
         case 'rate_limited':

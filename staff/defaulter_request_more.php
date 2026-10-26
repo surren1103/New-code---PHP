@@ -711,7 +711,7 @@ if($final_error_msg=='')
     $dr_msg='Please try later...';
     switch($dr_r['code'])
     {
-      case 'conflict': case 'exists': case 'validation': case 'busy': case 'rate_limited': case 'plan_changed': case 'no_days':
+      case 'conflict': case 'exists': case 'validation': case 'busy': case 'rate_limited': case 'plan_changed': case 'no_days': case 'no_off':
       case 'period_locked': case 'period_unresolved': case 'period_lock_unverified':    // Leave & Permission Lock
         $dr_msg=$dr_r['message']; break;
       case 'entry_not_found':

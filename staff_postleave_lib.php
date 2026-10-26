@@ -22,6 +22,7 @@
  */
 require_once __DIR__ . '/staff_leave_lib.php';
 require_once __DIR__ . '/leave_lock_lib.php';       // Leave & Permission Lock (payroll-period lock)
+require_once __DIR__ . '/leave_off_lib.php';        // OFF: reasons shown to the staff member
 
 const CIS_PL_LOCK = 'cis_post_leave_request';
 const CIS_PL_APPLY = array('Unauthorized', 'Others');
@@ -359,6 +360,7 @@ function cis_pl_plan($db, $staff, $lp, $entry, $norm, $ts = null, $deps = array(
     }
 
     $taken = array('LOP' => 0, 'OD' => 0, 'CL' => 0, 'EL' => 0, 'OFF' => 0, 'LA' => 0, 'PE' => 0);
+    $off_why = array('balance' => 0, 'holiday' => 0, 'cap' => 0);   // why a requested OFF day became LOP (shown to the staff member)
     $days = array();
     $session_of = function ($d) use ($from_s, $to_s, $fdate, $tdate, $mode) {
         if ($from_s != 'fullday' && $d == $fdate) return array($from_s, 0.5);
@@ -394,7 +396,9 @@ function cis_pl_plan($db, $staff, $lp, $entry, $norm, $ts = null, $deps = array(
                     if (($available_off >= $lmt || $available_off === 'Unlimited') && ($inc_off_holiday == 1 || $cur == 'w') && ($taken['OFF'] + $lmt) <= $allow_off_cap) {
                         $fill = 'OFF';
                         if ($available_off != 'Unlimited') $available_off -= $lmt;
-                    }
+                    } elseif (!($available_off >= $lmt || $available_off === 'Unlimited')) $off_why['balance']++;
+                    elseif (!($inc_off_holiday == 1 || $cur == 'w')) $off_why['holiday']++;
+                    else $off_why['cap']++;
                     $allow = 1;
                 } else {
                     if (($available_el >= $lmt || $available_el === 'Unlimited') && ($taken['EL'] + $lmt) <= $lp['max_el'] && $el_allow_flag == 1 && $taken['CL'] == 0 && ($inc_el_holiday == 1 || $cur == 'w') && ($c_datediff <= $el_def)) {
@@ -437,6 +441,8 @@ function cis_pl_plan($db, $staff, $lp, $entry, $norm, $ts = null, $deps = array(
         'available' => array('CL' => $available_cl, 'EL' => $al['a_el'], 'OD' => $al['a_od'], 'OFF' => $al['a_off']),
         'raw_available' => array('a_cl' => $al['a_cl'], 'a_el' => $al['a_el'], 'a_od' => $al['a_od'], 'a_off' => $al['a_off']),
         'total_available' => $total_available,
+        // OFF requested but no OFF day allotted: the exact reason (submit refuses it; the preview still shows the LOP days)
+        'notice' => ($leave_opt == 'a' && $leave_type === 'OFF' && $taken['OFF'] <= 0) ? cis_off_notice($st_id, $fdate, $al['a_off'], $off_why, false) : '',
         'fingerprint' => hash('sha256', json_encode(array($entry['entry_id'], $norm['leave_apply'], $norm['kind'], $norm['od_type'], $fp_days))));
 }
 
@@ -499,6 +505,7 @@ function cis_pl_submit($db, $staff_code, $entry_id, $raw, $ctx, $expect_fingerpr
         // 7-8. re-run the rules and recompute the plan
         $plan = cis_pl_plan($db, $staff, $lp, $entry, $norm, $ts, $deps);
         if (!$plan['ok']) return array('ok' => false, 'code' => 'no_days', 'message' => $plan['error']);
+        if (($plan['notice'] ?? '') !== '') return array('ok' => false, 'code' => 'no_off', 'message' => $plan['notice']);   // OFF asked for, none allotted: say why
         // 9. what the user confirmed must still be what the server would record
         if ($expect_fingerprint !== null && !hash_equals((string)$expect_fingerprint, $plan['fingerprint'])) {
             return array('ok' => false, 'code' => 'plan_changed', 'message' => 'The calculation changed since you reviewed it. Please review it again.');

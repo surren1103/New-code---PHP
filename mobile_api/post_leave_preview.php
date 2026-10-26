@@ -23,6 +23,7 @@ $conflict = cis_pl_find_conflict($db, $staff['id'], $entry);
 if ($conflict !== null) api_error(409, 'request_exists', $conflict);
 $plan = cis_pl_plan($db, $staff, $lp, $entry, $v['norm']);
 if (!$plan['ok']) api_error(422, 'no_days', 'No days can be recorded for this entry.');
+if (($plan['notice'] ?? '') !== '') api_error(422, 'no_off', $plan['notice']);
 $classes = array();
 foreach ($plan['days'] as $d) $classes[$d['date']] = cis_leave_classes($db, $staff['id'], $d['date'], $d['session']);
 list($token, $expires) = ppl_issue_token($staff['id'], $raw, $plan);

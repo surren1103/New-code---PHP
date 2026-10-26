@@ -26,6 +26,17 @@ if($_SERVER['REQUEST_METHOD']=='POST')
             $_POST['update']='';
        }
   }
+  // OFF / approval input checks: refuse (nothing written) with the exact reason instead of the generic "Wrong!"
+  if($_POST['update']=='Confirm')
+  {
+       require_once(dirname(__FILE__) . '/leave_off_lib.php');
+       $off_err=cis_off_approval_precheck('leave',$_POST);
+       if($off_err!=='')
+       {
+            $report=cis_off_alert($off_err,false);
+            $_POST['update']='';
+       }
+  }
   if($_POST['update']=='Confirm')
   {
   $att_status=$_POST['att_status'];
@@ -223,7 +234,7 @@ if($att_status>0)
   }
   else
   {
-  $report='<div class="alert alert-block alert-danger fade in" id="f_status"> <button data-dismiss="alert" class="close close-sm" type="button"> <i class="icon-remove"></i> </button> <strong>Wrong!</strong> Please try again...</div>';
+  $report='<div class="alert alert-block alert-danger fade in" id="f_status"> <button data-dismiss="alert" class="close close-sm" type="button"> <i class="icon-remove"></i> </button> <strong>Not saved.</strong> The request could not be updated and nothing was changed. Please reload the page and try again.</div>';
   ///////////////Update Log////////////////
   $log_object=array($url_ref,'Update', 'Unsuccessful', $rid.' - '.$att_status, $a_user_dt, $a_user_ip, $a_user_os, $a_username);
   insert_log($log_object);
@@ -952,7 +963,7 @@ function deleteRow(rowid)
      var available_el1=(document.getElementById('available_el').value);
      var available_od1=(document.getElementById('available_od').value);
      var available_off1=(document.getElementById('available_off').value);
-     var total_cl=0, total_el=0, total_od=0;
+     var total_cl=0, total_el=0, total_od=0, total_off=0;
      for(var i=0;i<total_row;i++){
        var att_m=document.getElementsByName("att_m_"+i);
        var inct=parseFloat(document.getElementById('ref_day_'+i).value);

@@ -162,13 +162,13 @@ if($flag==1)
     </tbody>
     </table></div></div></div></div>";
 
-    if($plan['ok']){
+    if($plan['ok'] && ($plan['notice']??'')===''){
       $final_attendance_status='<div class="col-sm-12 row">'.$attendance_details.'</div>';
       $request_status=1;
     }
     else {
     $final_attendance_status='<div class="alert alert-danger alert-dismissible fade show" role="alert">
-   <i class="uil uil-exclamation-octagon me-2"></i> <strong>Wrong!!</strong>Please Try Again <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>';
+   <i class="uil uil-exclamation-octagon me-2"></i> '.(($plan['notice']??'')!=='' ? htmlspecialchars($plan['notice'], ENT_QUOTES, 'UTF-8') : '<strong>Wrong!!</strong>Please Try Again').' <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>';
       $request_status=2;
     }
   }
