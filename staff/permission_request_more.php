@@ -65,15 +65,11 @@ $fdate=date('Y-m-d H:i:s', strtotime($fdate));
 $tdate=date('Y-m-d H:i:s', strtotime($tdate));
 if(strtotime($fdate)<strtotime($a_user_dt))
 {
-  $final_error_msg='<div class="alert alert-block alert-danger fade in">
-  <button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button>
-  Invalid time selection...  </div>';
+  $final_error_msg=pr_alert('Invalid time selection...');
 }
 else if(strtotime($tdate)<strtotime($fdate))
 {
-$final_error_msg='<div class="alert alert-block alert-danger fade in">
-<button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button>
-Invalid time selection...  </div>';
+$final_error_msg=pr_alert('Invalid time selection...');
 }
 }
 
@@ -100,8 +96,23 @@ $permission_type=addslashes($permission_type ?? '');
   $pre_ref='SAP'.call_rnumber(4);
   $post_ref=call_rnumber(4);
 
+  // One permission request is saved at a time (which also keeps request numbers unique), an identical request that is still pending or
+  // approved is not saved again (a repeated click or a re-sent form), and success is reported only when the row was really inserted
+  // (the INSERT ... SELECT below inserts nothing, without an error, when it finds no row to number from).
+  $pr_db=$GLOBALS["__CIS_MYSQLI"];
+  $pr_lock=mysqli_fetch_row(mysqli_query($pr_db, "SELECT GET_LOCK('cis_permission_request', 10)"));
+  $result=false;
+  if(!$pr_lock || (int)$pr_lock[0]!==1)
+  $final_error_msg=pr_alert('The system is busy. Please try again in a moment.');
+  else if((int)mysqli_fetch_row(mysqli_query($pr_db, "SELECT COUNT(*) FROM att_permission_request WHERE del=1 AND status<=1 AND staff_id='".(int)$st_id."' AND from_date='".mysqli_real_escape_string($pr_db, $fdate)."' AND to_date='".mysqli_real_escape_string($pr_db, $tdate)."'"))[0]>0)
+  $final_error_msg=pr_alert('A permission request for this time already exists.');
+  else
+  {
   $sql_rel1="INSERT INTO att_permission_request(request_id, staff_id, staff_img,  from_date, to_date, p_type, req_reference, created_dt, created_ip, created_by) SELECT (request_id+1),  '$st_id', '$staff_image', '$fdate', '$tdate', '$permission_type', CONCAT('$pre_ref', (id+1) ,'$post_ref'), '$a_user_dt', '$a_user_ip', '$a_username' FROM att_permission_request WHERE del=1  ORDER BY request_id+0 DESC LIMIT 0,1";
-  $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_rel1);
+  $result=mysqli_query($pr_db, $sql_rel1) && mysqli_affected_rows($pr_db)===1;
+  if(!$result)
+  $final_error_msg=pr_alert('The request could not be saved. Please try again.');
+  }
   if($result)
   {
 $row_request= mysqli_fetch_array( mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT request_id, req_reference FROM att_permission_request WHERE del=1 AND staff_id='".$st_id."' AND staff_img='".$staff_image."'  AND created_dt='".$a_user_dt."' AND created_ip='".$a_user_ip."' AND created_by='".$a_username."' "));
@@ -200,6 +211,12 @@ insert_log($log_object);
         </div>';
         $request_status=1;
   }
+  mysqli_query($pr_db, "SELECT RELEASE_LOCK('cis_permission_request')");
+  if($final_error_msg!='')
+  {
+    $final_attendance_status=$final_error_msg;
+    $request_status=2;
+  }
 }
 else {
   $final_attendance_status=$final_error_msg;
@@ -212,6 +229,14 @@ else {
   
  }
  echo $request_status.'^^^^^'.$final_attendance_status;
+
+/** A Bootstrap 5 error alert (the staff portal loads Bootstrap 5.3; the old "fade in" alerts were invisible). */
+function pr_alert($message)
+{
+  return '<div class="alert alert-danger alert-dismissible fade show" role="alert">
+<i class="uil uil-exclamation-octagon me-2"></i>
+'.htmlspecialchars($message).'  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>';
+}
 
  
 ?>

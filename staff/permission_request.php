@@ -209,6 +209,18 @@ function formResets()
   $("#signupForm").trigger('reset');
   callDays();
 }
+// Messages as Bootstrap 5 alerts: the staff portal loads Bootstrap 5.3, where an alert with the old "fade in" classes (no "show") is fully
+// transparent - the acknowledgement was written to the page but could not be seen. text: fixed text only (no user data).
+function req_alert(kind, text)
+{
+  return '<div class="alert alert-'+kind+' alert-dismissible fade show" role="alert">'+text+' <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>';
+}
+// Submit stays disabled while a request is being saved, and after a save until a permission type is chosen again
+function req_submit_busy(on)
+{
+  var b=document.querySelector('#submit_ref button');
+  if(b) b.disabled=on;
+}
 
 
 
@@ -229,7 +241,8 @@ function formResets()
    if(from_date && from_time && to_time && permission_type)
    {
      dataString="permission_type="+permission_type+"&fdate="+from_date+"&ftime="+from_time+"&ttime="+to_time+"&flag=1";
-     document.getElementById("req_emsg").innerHTML = '<div class="alert alert-block alert-success fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button>Processing... </div>';
+     req_submit_busy(true);
+     document.getElementById("req_emsg").innerHTML = req_alert('info', 'Processing...');
    $.ajax({
      type: "POST",
      url: "permission_request_more.php",
@@ -247,16 +260,24 @@ function formResets()
           //document.getElementById("request_form").style.display='none';
           formResets();
           //print_receipt(0);
-          document.getElementById("req_emsg").innerHTML = '<div class="alert alert-block alert-success fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button>Permission request added... </div>';
+          // the server answers 1 only after the permission row was actually inserted (permission_request_more.php)
+          document.getElementById("req_emsg").innerHTML = req_alert('success', 'Request raised successfully.');
           }
           else {
           document.getElementById("req_emsg").innerHTML = response_arr[1];
+          setTimeout(function(){ req_submit_busy(false); }, 800);
           }
+        },
+      error:function(xhr)
+        {
+          var parts=(xhr.responseText||'').split( "^^^^^" );
+          document.getElementById("req_emsg").innerHTML = parts.length>1 ? parts[1] : req_alert('danger', 'Could not submit the request. Please reload the page and try again.');
+          setTimeout(function(){ req_submit_busy(false); }, 800);
         }
   });
  }
  else {
-   document.getElementById("req_emsg").innerHTML='<div class="alert alert-block alert-danger fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button>Please fill all fields... </div>';
+   document.getElementById("req_emsg").innerHTML=req_alert('danger', 'Please fill all fields...');
  }
  }
 
@@ -313,6 +334,7 @@ $("#to_time_picker").datetimepicker({pickDate: false, pick12HourFormat: true, pi
  function callDays()
  {
    var permission_type=document.getElementsByName('permission_type');
+   if(permission_type[0].checked==true || permission_type[1].checked==true) req_submit_busy(false);
    if(permission_type[0].checked==true)
    {
      document.getElementById("fromdate_ref").style.display='block';

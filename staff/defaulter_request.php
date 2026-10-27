@@ -488,7 +488,7 @@ $sql_search="SELECT id, staff_id, staff_name, staff_initial, staff_title,  staff
  <div id="print_container" style="display:none;"></div>
  
    <?PHP    echo $basic_js_details_array['basic'].$basic_js_details_array['date_picker'];?> 
-<script type="text/javascript" src="defaulter_request.js?v=1"></script>
+<script type="text/javascript" src="defaulter_request.js?v=2"></script>
 <script>
 $(document).ready(function(){
 $("#clear_btn").on('click', function(event) {
