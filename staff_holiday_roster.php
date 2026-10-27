@@ -10,6 +10,7 @@ cis_admin_page_gate(basename(__FILE__)); // deny before any POST/write below run
 
 if($_SERVER['REQUEST_METHOD']=='POST')
 {
+  $roster_error='';
   $form_reset=$_POST['form_reset'];
   // Leave & Permission Lock: the dates / employees posted AND the stored rows being replaced or deleted decide; a locked payroll period (or a lock / period that cannot be verified) refuses the change
   require_once(dirname(__FILE__) . '/leave_lock_lib.php');
@@ -52,6 +53,13 @@ if($_SERVER['REQUEST_METHOD']=='POST')
   $log_object=array($url_ref,'Delete', 'Unsuccessful', $academic_date_ref.' - '.$confirm, $a_user_dt, $a_user_ip, $a_user_os, $a_username);
   insert_log($log_object);
   }
+  }
+  else if($_POST['Submit']=='Update' && ($roster_error=cis_roster_validate($_POST))!=='')
+  {
+    // checked before anything is written (see cis_roster_validate): nothing of this save is stored
+    $report='<div class="alert alert-block alert-danger fade in" id="f_status"> <button data-dismiss="alert" class="close close-sm" type="button"> <i class="icon-remove"></i> </button> <strong>Not saved.</strong> '.htmlspecialchars($roster_error, ENT_QUOTES, 'UTF-8').'</div>';
+    $log_object=array($url_ref,'Update','Unsuccessful',addslashes($_POST['academic_date'].' - '.$roster_error),$a_user_dt,$a_user_ip,$a_user_os,$a_username);
+    insert_log($log_object);
   }
   else if($_POST['Submit']=='Update')
   {
@@ -179,7 +187,11 @@ if($_SERVER['REQUEST_METHOD']=='POST')
   }
 
 
-  if($result)
+  if($roster_error!=='')
+  {
+    // $report already says why nothing was saved
+  }
+  else if($result)
   {
 
   ////////////Update Log///////////////
@@ -212,6 +224,56 @@ $log_object=array($url_ref,'View','Successful',$bs_post_data,$a_user_dt,$a_user_
 insert_log($log_object);
 }
 
+
+/*
+ * Checks a roster save BEFORE anything is written; returns '' or why nothing was saved.
+ *  - a row that is saved needs From / To dates inside the roster period, From not after To. (The save soft-deletes a group's rows first and
+ *    then re-saves only rows that pass this test, so a group failing it used to vanish while the page reported success.)
+ *  - a person may not be on two active roster rows for the same weekday on overlapping dates: that day would earn OFF twice
+ *    (getAvailableLeave adds every roster row) and get two timings. Checked between the rows of this save and against every other active
+ *    roster; the groups of this roster period that this save rewrites are left out (they are replaced).
+ * A blank row (no staff, no days, no dates) is ignored, as before.
+ */
+function cis_roster_validate($post)
+{
+  $db=$GLOBALS["__CIS_MYSQLI"];
+  $win_f=trim((string)($post['h_from_date'] ?? '')); $win_t=trim((string)($post['h_to_date'] ?? ''));
+  $wf=$win_f!=='' ? strtotime($win_f) : false; $wt=$win_t!=='' ? strtotime($win_t) : false;
+  $cfg=(string)($post['academic_date'] ?? '');
+  $groups=is_array($post['group_id'] ?? null) ? $post['group_id'] : array();
+  $planned=array(); $replaced=array();
+  for($i=0;$i<sizeof($groups);$i++)
+  {
+    $staff=array_values(array_filter(array_map('intval', is_array($post['staff_id_'.$i] ?? null) ? $post['staff_id_'.$i] : array())));
+    $days=array_map('strtolower', array_map('strval', is_array($post['att_days_'.$i] ?? null) ? $post['att_days_'.$i] : array()));
+    $f=trim((string)($post['from_date'][$i] ?? '')); $t=trim((string)($post['to_date'][$i] ?? ''));
+    if((string)$groups[$i]!=='') $replaced[(string)$groups[$i]]=1;
+    if(!$staff && !$days && $f==='' && $t==='') continue;
+    $fs=$f!=='' ? strtotime($f) : false; $ts=$t!=='' ? strtotime($t) : false;
+    if(!$wf || !$wt || !$fs || !$ts || $fs<$wf || $ts>$wt || $fs>$ts)
+      return 'Row '.($i+1).': the From and To dates must be inside the roster period ('.$win_f.' to '.$win_t.') and From cannot be after To. Nothing was saved.';
+    if($staff && $days) $planned[]=array('row'=>$i+1, 'staff'=>$staff, 'days'=>$days, 'f'=>date('Y-m-d',$fs), 't'=>date('Y-m-d',$ts));
+  }
+  $name=function($pk) use ($db) { $r=mysqli_fetch_row(mysqli_query($db, "SELECT staff_id FROM staff_profile_tb WHERE id='".(int)$pk."'")); return $r ? $r[0] : $pk; };
+  foreach($planned as $a=>$p)
+  {
+    foreach($planned as $b=>$q)
+    {
+      if($b<=$a || $p['f']>$q['t'] || $q['f']>$p['t']) continue;
+      $s=array_intersect($p['staff'],$q['staff']); $d=array_intersect($p['days'],$q['days']);
+      if($s && $d) return 'Rows '.$p['row'].' and '.$q['row'].' both put '.$name(reset($s)).' on '.ucwords(reset($d)).' between '.max($p['f'],$q['f']).' and '.min($p['t'],$q['t']).'. Nothing was saved.';
+    }
+    $res=mysqli_query($db, "SELECT A.ref_id, A.att_group, A.staff_id, A.days, A.from_date, A.to_date, B.from_date bf, B.to_date bt FROM staff_hroster A INNER JOIN staff_hroster_config B ON B.id=A.ref_id AND B.del=1 WHERE A.del=1 AND A.from_date<='".$p['t']."' AND A.to_date>='".$p['f']."'");
+    while($res && ($r=mysqli_fetch_assoc($res)))
+    {
+      if((string)$r['ref_id']===$cfg && isset($replaced[(string)$r['att_group']])) continue;
+      if(!in_array(strtolower($r['days']), $p['days'], true)) continue;
+      $s=array_intersect($p['staff'], array_map('intval', explode(',', (string)$r['staff_id'])));
+      if($s) return 'Row '.$p['row'].': '.$name(reset($s)).' is already on the holiday roster for '.ucwords(strtolower($r['days'])).' between '.$r['from_date'].' and '.$r['to_date'].' (roster period '.$r['bf'].' to '.$r['bt'].'). Nothing was saved.';
+    }
+  }
+  return '';
+}
 
 function daycount($day, $startdate, $enddate) {
 $counter=0;

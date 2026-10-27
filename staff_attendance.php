@@ -826,7 +826,11 @@ function getAttendance_original($sid,$staff_id,$att_date,$late_permission,$att_t
     }
     if($override_matched==0)
     {
-    $hr_row_check=mysqli_num_rows(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT B.id FROM staff_hroster AS A INNER JOIN staff_hroster_config AS B ON A.ref_id=B.id  WHERE A.del=1 $staff_id_like AND B.del=1 AND B.from_date<='$att_date' AND B.to_date>='$att_date'"));
+    // The day follows the holiday roster only when one of the person's own roster rows covers it (A.from_date..A.to_date), as the
+    // roster times query below and the OFF credit (getAvailableLeave) already require. Checking only the roster window (B) made every
+    // window day outside the person's rows "not scheduled" - e.g. a roster narrowed to 21-25 Oct inside a 26 Sep-25 Oct window
+    // turned 26 Sep-20 Oct into days off instead of the person's normal schedule.
+    $hr_row_check=mysqli_num_rows(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT B.id FROM staff_hroster AS A INNER JOIN staff_hroster_config AS B ON A.ref_id=B.id  WHERE A.del=1 $staff_id_like AND A.from_date<='$att_date' AND A.to_date>='$att_date' AND B.del=1 AND B.from_date<='$att_date' AND B.to_date>='$att_date'"));
     if($hr_row_check>0)
     {
 
