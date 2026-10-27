@@ -1,4 +1,17 @@
 
+// Messages as Bootstrap 5 alerts: the staff portal loads Bootstrap 5.3, where an alert with the old "fade in" classes (no "show") is fully
+// transparent - the acknowledgement was written to the page but could not be seen. text: fixed text only (no user data).
+function req_alert(kind, text)
+{
+  return '<div class="alert alert-'+kind+' alert-dismissible fade show" role="alert">'+text+' <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>';
+}
+// Submit stays disabled while a request is being saved, and after a save until the next preview (no second request from a repeated click)
+function req_submit_busy(on)
+{
+  var b=document.querySelector('#submit_ref button');
+  if(b) b.disabled=on;
+}
+
 function formResets()
 {
 document.getElementById("print_container").innerHTML = '';
@@ -83,6 +96,7 @@ function callDays()
                document.getElementById("leavetype_ref").innerHTML = response_arr[1];
                if(response_arr[0]==1){
                document.getElementById("submit_ref").style.display='block';
+               req_submit_busy(false);
              }
            }
      });
@@ -99,7 +113,8 @@ function generate_lrequest() {
 
     dataString = $("#signupForm").serialize();
     dataString=dataString+"&flag=2";
-    document.getElementById("req_emsg").innerHTML = '<div class="alert alert-block alert-success fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button>Processing... </div>';
+    req_submit_busy(true);
+    document.getElementById("req_emsg").innerHTML = req_alert('info', 'Processing...');
   $.ajax({
     type: "POST",
     url: "defaulter_request_more.php",
@@ -117,11 +132,19 @@ function generate_lrequest() {
          document.getElementById("submit_ref").style.display='none';
          //document.getElementById("request_form").style.display='none';
          //print_receipt(0);
-         document.getElementById("req_emsg").innerHTML = '<div class="alert alert-block alert-success fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button>Leave request added... </div>';
+         // the server answers 1 only after the request and its day rows are saved (staff_postleave_lib.php cis_pl_submit)
+         document.getElementById("req_emsg").innerHTML = req_alert('success', 'Request raised successfully.');
          }
          else {
          document.getElementById("req_emsg").innerHTML = response_arr[1];
+         setTimeout(function(){ req_submit_busy(false); }, 800);
          }
+       },
+     error:function(xhr)
+       {
+         var parts=(xhr.responseText||'').split( "^^^^^" );
+         document.getElementById("req_emsg").innerHTML = parts.length>1 ? parts[1] : req_alert('danger', 'Could not submit the request. Please reload the page and try again.');
+         setTimeout(function(){ req_submit_busy(false); }, 800);
        }
  });
 

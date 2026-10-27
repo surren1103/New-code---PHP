@@ -21,7 +21,7 @@ $alp_array=array("a" => "Absent", "la" => "Late", "pe" => 'Permission', "p" => '
  if(!cis_staff_page_allowed('defaulter_request.php'))
  {
    http_response_code(403);
-   echo '2^^^^^<div class="alert alert-block alert-danger fade in">You do not have permission to apply for Post-Leave.</div>';
+   echo '2^^^^^<div class="alert alert-danger fade show" role="alert">You do not have permission to apply for Post-Leave.</div>';
    exit;
  }
 if($flag==1)
@@ -519,8 +519,9 @@ $att_leave_type=$_POST['att_leave_type']; // leave type list
 
 
 $final_error_msg='';
-$dr_alert_open='<div class="alert alert-block alert-danger fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button> ';
-$dr_alert_close='  </div>';
+// Bootstrap 5 alert (the staff portal loads Bootstrap 5.3: the old "fade in" classes made every one of these error messages invisible)
+$dr_alert_open='<div class="alert alert-danger alert-dismissible fade show" role="alert"> ';
+$dr_alert_close=' <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>';
 
 // every scalar field must be a plain string and the three per-day lists must be lists of strings (no arrays, no objects)
 $dr_shape_ok=true;

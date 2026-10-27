@@ -224,7 +224,7 @@ $leave_csrf=cis_leave_web_csrf_token();
  <div id="print_container" style="display:none;"></div>
  
    <?PHP    echo $basic_js_details_array['basic'].$basic_js_details_array['date_picker'];?> 
-<script type="text/javascript" src="leave_request.js?v=2"></script>
+<script type="text/javascript" src="leave_request.js?v=3"></script>
 <script>
 
 function setfromtodate() {

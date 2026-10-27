@@ -236,7 +236,9 @@ $stf_id=$row_search['id'];
          //   $st_id=$_SESSION['current_staffid'];
             $session_id=$_SESSION['current_session'];
             $current_date=date('Y-m-d');
-            $sql_search="SELECT A.staff_id, A.staff_name, A.staff_initial, A.staff_title, A.staff_gender, A.job_category, B.staff_image, B.created_dt, A.att_category, A.id FROM staff_profile_tb AS A INNER JOIN att_access_tb AS B ON A.id = B.staff_id WHERE A.del=1 AND A.id=$stf_id AND (A.releaving_date>$current_date OR A.releaving_date='0000-00-00') AND B.del=1 AND B.staff_id=$stf_id  ";
+            // att_access_tb (legacy attendance-app table, only read for staff_image / created_dt, which this page does not use) is optional:
+            // with an INNER JOIN, a staff member without a row - every staff member, where the table is empty - saw no request at all
+            $sql_search="SELECT A.staff_id, A.staff_name, A.staff_initial, A.staff_title, A.staff_gender, A.job_category, B.staff_image, B.created_dt, A.att_category, A.id FROM staff_profile_tb AS A LEFT JOIN att_access_tb AS B ON B.staff_id = A.id AND B.del=1 WHERE A.del=1 AND A.id=$stf_id AND (A.releaving_date>$current_date OR A.releaving_date='0000-00-00')  ";
         //    echo $sql_search;
             $result_search=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_search);
             if(mysqli_num_rows($result_search)>0)
