@@ -807,10 +807,10 @@ if($pg_attendance_details1)
     <tr class="td_head_color">
     <th width="20" height="10" title="Not Showing" class="att_in_header">N</th>
     <th width="20" title="Leave" class="att_in_header">L</th>
-    <th width="20" title="Waiting for Approval" class="att_in_header">A</th>
+    <th width="20" title="Approved" class="att_in_header">A</th>
     <th width="20" title="Not Showing" class="att_out_header">N</th>
     <th width="20" title="Leave" class="att_out_header">L</th>
-    <th width="20" title="Waiting for Approval" class="att_out_header">A</th>
+    <th width="20" title="Approved" class="att_out_header">A</th>
     </tr>'.$pg_attendance_details1.'<tr class="td_bottom_border" bgcolor="#F4F4F4">
     <td ><p class="class_name"> Total </p></td>
     <td class="att_work_header"><p class="class_name cinfo"onclick="call_pgatt(\'\',\''.strtotime($current_date).'\',\'all\')"><strong>'.($pg_late_permission['tot']+0).'</strong></p></td>
@@ -834,9 +834,9 @@ $pg_attendance_details2='<table width="283" cellpadding="0" cellspacing="0" clas
   </tr>
   <tr class="td_head_color">
   <th width="20" height="10" title="Apply" class="att_in_header">A</th>
-  <th width="20" title="Waiting for Approval" class="att_in_header">A</th>
+  <th width="20" title="Approved" class="att_in_header">A</th>
   <th width="20" title="Apply" class="att_out_header">A</th>
-  <th width="20" title="Waiting for Approval" class="att_out_header">A</th>
+  <th width="20" title="Approved" class="att_out_header">A</th>
   </tr>'.$pg_attendance_details2.'
   <tr class="td_bottom_border" bgcolor="#F4F4F4">
 <td nowrap><p class="class_name" > Total </p></td>
@@ -1163,10 +1163,10 @@ if($intern_attendance_details1)
     <tr class="td_head_color">
     <th width="20" height="10" title="Not Showing" class="att_in_header">N</th>
     <th width="20" title="Leave" class="att_in_header">L</th>
-    <th width="20" title="Waiting for Approval" class="att_in_header">A</th>
+    <th width="20" title="Approved" class="att_in_header">A</th>
     <th width="20" title="Not Showing" class="att_out_header">N</th>
     <th width="20" title="Leave" class="att_out_header">L</th>
-    <th width="20" title="Waiting for Approval" class="att_out_header">A</th>
+    <th width="20" title="Approved" class="att_out_header">A</th>
     </tr>'.$intern_attendance_details1.'<tr class="td_bottom_border" bgcolor="#F4F4F4">
     <td ><p class="class_name"> Total </p></td>
     <td class="att_work_header"><p class="class_name cinfo"onclick="call_internatt(\'\',\''.strtotime($current_date).'\',\'all\')"><strong>'.($total_intern_student+0).'</strong></p></td>
@@ -1190,9 +1190,9 @@ $intern_attendance_details2='<table width="283" cellpadding="0" cellspacing="0" 
   </tr>
   <tr class="td_head_color">
   <th width="20" height="10" title="Apply" class="att_in_header">A</th>
-  <th width="20" title="Waiting for Approval" class="att_in_header">A</th>
+  <th width="20" title="Approved" class="att_in_header">A</th>
   <th width="20" title="Apply" class="att_out_header">A</th>
-  <th width="20" title="Waiting for Approval" class="att_out_header">A</th>
+  <th width="20" title="Approved" class="att_out_header">A</th>
   </tr>'.$intern_attendance_details2.'
   <tr class="td_bottom_border" bgcolor="#F4F4F4">
 <td nowrap><p class="class_name" > Total </p></td>
@@ -1674,10 +1674,10 @@ function staff_attendance($current_date)
       <tr class="td_head_color">
       <th width="20" height="10" title="Not Showing" class="att_in_header">N</th>
       <th width="20" title="Leave" class="att_in_header">L</th>
-      <th width="20" title="Waiting for Approval" class="att_in_header">A</th>
+      <th width="20" title="Approved" class="att_in_header">A</th>
       <th width="20" title="Not Showing" class="att_out_header">N</th>
       <th width="20" title="Leave" class="att_out_header">L</th>
-      <th width="20" title="Waiting for Approval" class="att_out_header">A</th>
+      <th width="20" title="Approved" class="att_out_header">A</th>
       </tr>';
   $category_wise_att=array();
   $total_att_array=array();
@@ -1876,9 +1876,9 @@ function staff_permission($current_date)
     </tr>
     <tr class="td_head_color">
     <th width="20" height="10" title="Apply" class="att_in_header">A</th>
-    <th width="20" title="Waiting for Approval" class="att_in_header">A</th>
+    <th width="20" title="Approved" class="att_in_header">A</th>
     <th width="20" title="Apply" class="att_out_header">A</th>
-    <th width="20" title="Waiting for Approval" class="att_out_header">A</th>
+    <th width="20" title="Approved" class="att_out_header">A</th>
     </tr>';
     $category_wise_att=array();
     $total_att_array=array();
