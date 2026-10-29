@@ -13,7 +13,7 @@
  *   the teaching endpoint apply it only when day_type != 1.
  * Unchanged on purpose: the report's own rule above (payroll does not have it), and everything else the Monthly branch shows.
  *
- * Checks: Over All has one cell per calendar month and the same summary as Monthly; Monthly differs from the committed (HEAD) endpoint only on the
+ * Checks: Over All has one cell per calendar month and the same summary as Monthly; Monthly differs from the endpoint as it was BEFORE this fix only on the
  * unscheduled Sundays described above (and, for day_type=1, on the overlay dates), with the totals moving by exactly those days; the Present rule for an
  * unscheduled Monday-Saturday is kept; the absent count equals the payroll calculation's for the same period; the report writes nothing.
  * The payroll calculation (generate_payroll_more.php, flag=1) runs in the DISPOSABLE database for 4 employees and their rows are restored afterwards.
@@ -25,9 +25,15 @@ $root = dirname(__DIR__, 2);
 $sess = array('empusername_login' => 'lop-test', 'empuserauth_login' => 'Global', 'empuserid_login' => '0');
 $maxLog = (int)one("SELECT COALESCE(MAX(id),0) FROM log_tb");
 
+// Reference = the endpoint as it was before this fix: the parent of the newest commit whose diff adds or removes the fix's "$m is this branch's day"
+// comment. While the fix is not committed yet there is no such commit and the reference is HEAD. (Comparing with HEAD alone stops working once the fix
+// is committed: both sides are then the fixed code.)
+$fixRev = trim((string)shell_exec('git -C ' . escapeshellarg($root) . ' log -1 --format=%H -G ' . escapeshellarg("is this branch.s day") . ' -- staff_att_report_more.php'));
+$refRev = $fixRev !== '' ? "$fixRev^" : 'HEAD';
+echo "INFO reference endpoint: staff_att_report_more.php at " . ($fixRev !== '' ? substr($fixRev, 0, 7) . '^ (before the fix commit)' : 'HEAD (fix not committed yet)') . "\n";
 $headCopy = 'zz_tmp_head_staff_att_report_more.php';
-$headSrc = shell_exec('git -C ' . escapeshellarg($root) . ' show HEAD:staff_att_report_more.php');
-t('the committed (HEAD) endpoint can be read for the comparison', is_string($headSrc) && strlen($headSrc) > 1000);
+$headSrc = shell_exec('git -C ' . escapeshellarg($root) . ' show ' . escapeshellarg("$refRev:staff_att_report_more.php"));
+t('the endpoint before the fix can be read for the comparison (and does not contain the fix)', is_string($headSrc) && strlen($headSrc) > 1000 && strpos($headSrc, "is this branch's day") === false);
 file_put_contents("$root/$headCopy", $headSrc);
 register_shutdown_function(function () use ($root, $headCopy) { @unlink("$root/$headCopy"); });
 
@@ -99,7 +105,7 @@ foreach ($p27 as $e) {
 }
 t("fixture: unscheduled Sundays whose calendar entry is not a holiday exist in $F..$T (calendar \"Working\" Sundays)", $flips >= 1, $flips);
 t('Monthly: every unscheduled Sunday outside an absence run is a weekly off (H), never Present', !$sundayPresent, $sundayPresent);
-t('Monthly: the cells differ from the committed endpoint only on those Sundays (H now; HEAD showed X unless run on a Sunday)', !$bad, $bad);
+t('Monthly: the cells differ from the endpoint before the fix only on those Sundays (H now; before: X unless run on a Sunday)', !$bad, $bad);
 t('Monthly: the totals move by exactly those days (Pr and W.D down, WO up; T.D and Ab unchanged)', !$badTot, $badTot);
 
 /* the report's own Present rule for an unscheduled Monday-Saturday is unchanged (fixture: day-wise employees without a schedule row for Monday 5 Oct 2026) */
@@ -129,7 +135,7 @@ foreach ($p28 as $e) {
     }
 }
 t('fixture: day_type=1 employees have days off inside unapplied absence runs', $ov >= 1, $ov);
-t('day_type=1: a day off inside an absence run is no longer marked absent (HEAD marked it A)', !$badOv, $badOv);
+t('day_type=1: a day off inside an absence run is no longer marked absent (before the fix: A)', !$badOv, $badOv);
 
 $after = tables();
 t('the report requests wrote nothing (punch, request, payroll, roster, leave balance tables unchanged)', $before === $after, array($before, $after));
@@ -149,7 +155,7 @@ foreach ($pay as $e) {
     if ($e['att_category'] === '28' && count($pr) === 1) $headPay28[] = (float)summary(cells($headCopy, $e['id'], $f, $t, 'Monthly'))['Ab'] > (float)$pr[0]['a_absent'];
 }
 t('report vs payroll calculation, same period: total days and absent days are equal (day-wise and day_type=1 employees)', !$badPay, $badPay);
-t('day_type=1: the committed endpoint counted more absent days than payroll for the same period (the overlay payroll does not apply)', !empty($headPay28) && !in_array(false, $headPay28, true), $headPay28 ?? null);
+t('day_type=1: the endpoint before the fix counted more absent days than payroll for the same period (the overlay payroll does not apply)', !empty($headPay28) && !in_array(false, $headPay28, true), $headPay28 ?? null);
 restore_all();
 $sorted = function ($rows) { usort($rows, function ($a, $b) { return (int)$a['id'] - (int)$b['id']; }); return md5(json_encode($rows)); };
 t('the payroll rows of the fixture employees are restored', $sorted(rowsOf("SELECT * FROM staff_payroll_tb WHERE " . $SNAP[0][1])) === $sorted($SNAP[0][2]));
