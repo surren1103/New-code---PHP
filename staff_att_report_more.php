@@ -65,26 +65,24 @@ $total_att_od=0;
 $total_att_absent=0;
 $total_att_permission=0;
 $total_att_late=0;
+$lop_list=array();
+// Unapplied absence runs are overlaid only for day-wise policies, as payroll (payroll_attendance_lib.php), both calendars and the teaching endpoint do.
+if($late_permission['o']['day_type']!=1)
 $lop_list=calDefaulterPending($s_id,$staff_id,$late_permission,date('Y-m-d',$from_date_str),date('Y-m-d',$to_date_str),1);
 if($report_type=='Overall')
 {
-  $att_current_date=date('Y-m-d',$att_from_date);
-  for($m=$att_from_date;$m<=$att_to_date;$m=strtotime(date('Y-m-d',strtotime($att_current_date.' +1 month'))))
+  // One cell per calendar month, from the month of the start date to the month of the end date (the same months the page header draws).
+  // The first and last month are clipped to the selected dates, e.g. 26-09-2026 to 25-10-2026 -> 26..30 Sep and 01..25 Oct.
+  // Each day is evaluated as itself ($matt_current_date / $ma); this loop used to evaluate every day as the month's start date and stopped
+  // after the first month of a range such as a payroll period (the same fix as teaching_staff_att_report_more.php).
+  $att_first_month=strtotime(date('Y-m',$from_date_str).'-01');
+  $att_last_month=strtotime(date('Y-m',$to_date_str).'-01');
+  $att_current_date=date('Y-m-d',$att_first_month);
+  for($m=$att_first_month;$m<=$att_last_month;$m=strtotime(date('Y-m-d',strtotime($att_current_date.' +1 month'))))
   {
     $att_current_date=date('Y-m-d',$m);
-    if(date('m',$from_date_str)==date('m',$m))
-    $month_att_from=date('Y-m-d',$from_date_str);
-    else
-    $month_att_from=date('Y-m',$m).'-01';
-
-    if(date('m',$to_date_str)==date('m',$m))
-    $month_att_to=date('Y-m-d',$to_date_str);
-    else
-    $month_att_to=date('Y-m-t',$m);
-
-
-    $month_att_from=strtotime($month_att_from);
-    $month_att_to=strtotime($month_att_to);
+    $month_att_from=max($from_date_str,$m);
+    $month_att_to=min($to_date_str,strtotime(date('Y-m-t',$m)));
 
     $matt_current_date=date('Y-m-d',$month_att_from);
     $monthly_total_working_days=0;
@@ -95,7 +93,7 @@ if($report_type=='Overall')
       if(($releaving_date=='0000-00-00' || strtotime($releaving_date)>$ma) && ($joined_date=='0000-00-00' || strtotime($joined_date)<=$ma))
       {
           
-      $attendance_status1=getAttendance($s_id,$staff_id,$att_current_date,$late_permission);
+      $attendance_status1=getAttendance($s_id,$staff_id,$matt_current_date,$late_permission);
       
       
       $lop_check_flag=1;  
@@ -117,10 +115,10 @@ if($report_type=='Overall')
           $attendance_status1['e']="h";   
         } 
       }
-      $attendance_status=modifiedAttendance($s_id,$staff_id,$att_current_date,$late_permission,$attendance_status1,1);
+      $attendance_status=modifiedAttendance($s_id,$staff_id,$matt_current_date,$late_permission,$attendance_status1,1);
       $total_att_no_of_days++;
 
-      if(in_array($m,$lop_list['m']??[])==true)   // calDefaulterPending() has no 'm' key when the employee has no pending LOP days: null would be a TypeError on PHP 8
+      if(in_array($ma,$lop_list['m']??[])==true)   // calDefaulterPending() has no 'm' key when the employee has no pending LOP days: null would be a TypeError on PHP 8
       {
         $attendance_status['m']='a';
         $total_att_absent+=0.5;
@@ -142,7 +140,7 @@ if($report_type=='Overall')
       $monthly_total_working_days+=0.5;
       }
 
-      if(in_array($m,$lop_list['e']??[])==true)
+      if(in_array($ma,$lop_list['e']??[])==true)
       {
         $attendance_status['e']='a';
         $total_att_absent+=0.5;
@@ -191,7 +189,9 @@ else {
       	$academic_events1 =$row_academic_aca['academic_events']; 
         //$academic_events=strtolower(substr($academic_events1,0,7));
         $academic_events = strtolower(substr($academic_events1 ?? '', 0, 7)); 
-        if($academic_events!='holiday' && strtolower(date('l',$ma))!='sunday')
+        // $m is this branch's day; $ma (the Over All loop's day) is not set here, and date('l', null) is TODAY's weekday, so a Sunday was
+        // counted as Present whenever the report was not run on a Sunday.
+        if($academic_events!='holiday' && strtolower(date('l',$m))!='sunday')
         { 
           $attendance_status1['m']="p";
           $attendance_status1['e']="p"; 

@@ -9,7 +9,8 @@
  *
  * Also checks that the employee data the report reads is not modified (read-only endpoint) and that the teaching endpoint's Overall report still works.
  * Employees are chosen BY DATA, not by position: two WITHOUT pending LOP days (the crash case) and two WITH pending LOP days (calDefaulterPending() has the 'm'/'e' keys). For the
- * employees WITH LOP days the committed (HEAD) endpoint does not crash, so the fixed endpoint's complete output must be IDENTICAL to HEAD's - the fix must not change a report that worked.
+ * employees WITH LOP days the Overall summary must equal the Monthly summary. (This used to require output identical to the committed endpoint; the Over All date fix
+ * - staff_att_report_dates_test.php - changes the Overall output on purpose: it now has a cell for every month of the range and evaluates each day as itself.)
  *
  * Host PHP, DISPOSABLE database only (name must end in _test):   php regression/payroll/staff_att_report_overall_test.php
  */
@@ -41,12 +42,7 @@ function report($ep, $id, $mid, $type = 'Overall')
     global $sess;
     return app_run($ep, array('session' => $sess, 'get' => array('fmonth' => (string)strtotime('-15 days', $mid), 'tmonth' => (string)strtotime('+15 days', $mid), 'rtype' => $type, 'id' => '0', 's_staff' => (string)$id, 'flag' => '1')));
 }
-function lf_json($o) { $j = json_decode($o, true); if ($j === null) return $o; array_walk_recursive($j, function (&$v) { if (is_string($v)) $v = str_replace("", '', $v); }); return json_encode($j); }
-$headCopy = 'zz_tmp_head_staff_att_report_more.php';
-$headSrc = shell_exec('git -C ' . escapeshellarg($root) . ' show HEAD:staff_att_report_more.php');
-t('the committed (HEAD) staff endpoint can be read for the comparison', is_string($headSrc) && strlen($headSrc) > 1000);
-file_put_contents("$root/$headCopy", $headSrc);
-register_shutdown_function(function () use ($root, $headCopy) { @unlink("$root/$headCopy"); });
+function summary15($o) { $j = json_decode($o, true); preg_match_all('~<td[^>]*>(.*?)</td>~s', $j[0] ?? '', $m); return array_slice(array_map(function ($c) { return trim(strip_tags($c)); }, $m[1]), -15, 15); }   // AvOD AvCL AvEL T.D W.D Pr OD CL EL Le WO Ab La Pe %
 foreach ($ids as $i => $id) {
     $o = report('staff_att_report_more.php', $id, $mid);
     $j = json_decode($o, true);
@@ -55,9 +51,9 @@ foreach ($ids as $i => $id) {
     $d = report('staff_att_report_more.php', $id, $mid, 'Daily');
     t("staff endpoint, Daily, employee " . ($i + 1) . ": still returns a report (unchanged path)", is_array(json_decode($d, true)) && strpos($d, 'Fatal error') === false);
     if (in_array($id, $withLop, true)) {
-        $h = report($headCopy, $id, $mid);
-        t("staff endpoint, Overall, employee " . ($i + 1) . " (WITH LOP days): output identical to the committed code (the fix changes nothing where it did not crash)", strpos($h, 'Fatal error') === false && lf_json($h) === lf_json($o),   // (git show returns LF text, the working tree file is CRLF: only the line endings inside the HTML string differ)
-             strlen($h) . ' vs ' . strlen($o));
+        $so = summary15($o); $sd = summary15($d);
+        t("staff endpoint, Overall, employee " . ($i + 1) . " (WITH LOP days): summary columns equal the Monthly report's for the same dates", count($so) === 15 && array_slice($so, 3) === array_slice($sd, 3),
+             array(array_slice($so, 3), array_slice($sd, 3)));
     }
     $tt = report('teaching_staff_att_report_more.php', $id, $mid);
     t("teaching endpoint, Overall, employee " . ($i + 1) . ": still returns a report", is_array(json_decode($tt, true)) && strpos($tt, 'Fatal error') === false);

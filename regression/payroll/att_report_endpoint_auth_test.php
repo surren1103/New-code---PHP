@@ -8,7 +8,8 @@
  * report row (employee name and attendance) next to the 302. They also applied no page permission, so any signed-in administrator could fetch any report.
  * Expected now: no session / expired session / staff-portal or student-portal session only -> nothing emitted (redirect); non-Global administrator without the
  * report page's permission -> nothing emitted (cis_admin_page_gate redirects to welcome.php and exits); Global administrator and non-Global administrator with
- * the permission -> the report, unchanged (compared with the committed endpoint output from `git show HEAD`).
+ * the permission -> the report, unchanged (compared with the committed endpoint output from `git show HEAD`). Exception: staff_att_report_more.php
+ * "Overall", whose output the Over All date fix changes on purpose (staff_att_report_dates_test.php) - there its summary must equal the Daily report's.
  *
  * In-process part: the endpoints run as child PHP processes with injected sessions (as the other suites do). Optional HTTP part: set AUTH_TEST_BASE_URL
  * (e.g. http://127.0.0.1:8090) to also check status, Location header and empty body over HTTP, with and without X-Requested-With: XMLHttpRequest.
@@ -102,7 +103,12 @@ register_shutdown_function(function () use ($head, $root) { foreach ($head as $c
 foreach ($EP as $ep => $page) foreach ($allowed as $label => $s) foreach (array('Daily', 'Overall') as $mode) foreach (array('GET', 'POST') as $method) {
     $out = run_ep($ep, $s, $mode, $method); $row = report_row($out);
     t("$ep [$label, $method, $mode]: the report row is returned", $row !== null, array('bytes' => strlen($out)));
-    if ($label === 'Global administrator') {
+    if ($label === 'Global administrator' && $ep === 'staff_att_report_more.php' && $mode === 'Overall') {
+        $sum = function ($r) { preg_match_all('~<td[^>]*>(.*?)</td>~s', (string)$r, $m); return array_slice(array_map(function ($c) { return trim(strip_tags($c)); }, $m[1]), -12); };   // T.D W.D Pr OD CL EL Le WO Ab La Pe %
+        $daily = report_row(run_ep($ep, $s, 'Daily', $method));
+        t("$ep [Global, $method, Overall]: summary columns equal the Daily report's (Overall output changed on purpose by the Over All date fix)", $row !== null && $daily !== null && $sum($row) === $sum($daily), array($sum($row), $sum($daily)));
+    }
+    else if ($label === 'Global administrator') {
         $ref = report_row(run_ep($head[$ep], $s, $mode, $method));
         if ($ref === null) echo "INFO $ep [$mode, $method]: the committed endpoint returns no report row for this case (it ends in the PHP 8 fatal fixed in the working tree); output comparison not possible\n";
         else t("$ep [Global, $method, $mode]: output identical to the committed endpoint (git show HEAD)", $row === $ref, array(strlen((string)$row), strlen($ref)));
