@@ -78,7 +78,7 @@ td.calendar-day{ padding:4px 0 0 4px!important; }
   
         $attendance_details='';
            
-            $sql_search="SELECT A.staff_id, A.staff_name, A.staff_initial, A.staff_title, A.staff_gender, A.job_category,  A.att_category, A.id, A.releaving_date,A.joined_date FROM staff_profile_tb AS A  WHERE A.del=1 AND A.staff_id='$staff_id_ref' AND (A.releaving_date>DATE(NOW()) OR A.releaving_date='0000-00-00')  "; 
+            $sql_search="SELECT A.staff_id, A.staff_name, A.staff_initial, A.staff_title, A.staff_gender, A.job_category,  A.att_category, A.id, A.releaving_date,A.joined_date, A.staff_bio_id FROM staff_profile_tb AS A  WHERE A.del=1 AND A.staff_id='$staff_id_ref' AND (A.releaving_date>DATE(NOW()) OR A.releaving_date='0000-00-00')  "; 
             $result_search=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_search);
             if(mysqli_num_rows($result_search)>0)
             {
@@ -96,7 +96,8 @@ include_once('staff_attendance.php');
             $st_id=$row_search[7];
             $releaving_date=$row_search[8];
             $joined_date=$row_search[9];
-            
+            $staff_bio_id=mysqli_real_escape_string($GLOBALS["__CIS_MYSQLI"], trim((string)$row_search[10]));   // the punch rows' tktno (see the IN / OUT lookup below)
+
             if($staff_title)$staff_title.='. ';
             $staff_name=trim(addslashes($staff_title.' '.$staff_initial.' '.$staff_name));
              /////////Get Payroll from to month///////////
@@ -266,75 +267,37 @@ include_once('staff_attendance.php');
             //   print_r($attendance_status1);
             //   print_r($attendance_status);
               
-    $from_att_punch='';
-    $to_att_punch=''; 
-     $session1_id='';
+    // IN / OUT shown in the cell: the date's biometric punches, looked up the way the attendance engine reads them (getBiomericAtt():
+    // tktno = staff_bio_id or '0'+staff_bio_id, any device; IN = first punch, OUT = latest punch at least 10 minutes later). This page used to
+    // look them up by the staff code and a list of device names, which the punch import does not store (tktno is the biometric ID and flag the
+    // device number), so no time was shown. Shown on every date, days off included, so a punch on a day that is not scheduled stays visible.
+    $from_att_punch=$to_att_punch=$from_att_punch_flag=$to_att_punch_flag=$in_out_cmd='';
     $tbl_name='punchtimedetails_'.date('Y',strtotime($cur_date)).ceil(date('m',strtotime($cur_date))/4);
-    $sql_att_s1_in=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT id,p_date,flag FROM $tbl_name where (tktno='$staff_id' OR tktno='$staff_id1') AND  p_date LIKE '$cur_date%' AND (flag='Admin Block' OR flag='Clinical Block' OR flag='adm off' OR flag='Admin Office' OR flag='Hostel Office' OR flag='Hosteloffice' OR flag='Hostel' OR flag='RITOPBIO' OR flag='AZ - Clinical Block' OR flag='CZ - Admin Block' OR flag='AZ - Admin Block' OR flag='CZ - Clinical Block' OR flag='RIT-Ayush')  ORDER BY p_date ASC LIMIT 0,1");
-    try {
-    $sql_att_s1_in = mysqli_query($GLOBALS["__CIS_MYSQLI"],
-        "SELECT id,p_date,flag FROM $tbl_name 
-         WHERE (tktno='$staff_id' OR tktno='$staff_id1') 
-         AND p_date LIKE '$cur_date%' 
-         AND (flag='Admin Block' OR flag='Clinical Block' OR flag='adm off' OR flag='Admin Office' 
-              OR flag='Hostel Office' OR flag='Hosteloffice' OR flag='Hostel' OR flag='RITOPBIO' 
-              OR flag='AZ - Clinical Block' OR flag='CZ - Admin Block' OR flag='AZ - Admin Block' 
-              OR flag='CZ - Clinical Block' OR flag='RIT-Ayush') 
-         ORDER BY p_date ASC LIMIT 0,1"
-    );
-    // ...use $sql_att_s1_in here...
-} catch (mysqli_sql_exception $e) {
-    error_log('individual_calendar.php: '.$e->getMessage());
-}
-    $sql_att_s1_in = mysqli_query($GLOBALS["__CIS_MYSQLI"],
-    "SELECT id,p_date,flag FROM $tbl_name 
-     WHERE (tktno='$staff_id' OR tktno='$staff_id1') 
-     AND p_date LIKE '$cur_date%' 
-     AND (flag='Admin Block' OR flag='Clinical Block' OR flag='adm off' OR flag='Admin Office' 
-          OR flag='Hostel Office' OR flag='Hosteloffice' OR flag='Hostel' OR flag='RITOPBIO' 
-          OR flag='AZ - Clinical Block' OR flag='CZ - Admin Block' OR flag='AZ - Admin Block' 
-          OR flag='CZ - Clinical Block' OR flag='RIT-Ayush') 
-     ORDER BY p_date ASC LIMIT 0,1"
-);
-
-if ($sql_att_s1_in === false) {
-    // query failed — log it instead of letting PHP 8.2 crash downstream
-    error_log("Query failed: " . mysqli_error($GLOBALS["__CIS_MYSQLI"]));
-    $sql_att_s1_in = null; // or handle gracefully below
-}
-    //echo "SELECT id,p_date FROM $tbl_name where (tktno='$staff_id' OR tktno='$staff_id1') AND  p_date LIKE '$cur_date%' AND (flag='Admin Block' OR flag='Clinical Block' OR flag='adm off' OR flag='Admin Office' OR flag='Hosteloffice' OR flag='RITOPBIO')  ORDER BY p_date ASC LIMIT 0,1";
-    $total_s1_in=mysqli_num_rows($sql_att_s1_in);
-    if($total_s1_in>0)
+    if($staff_bio_id!='')
     {
-      $row_att=mysqli_fetch_array($sql_att_s1_in);
-      $session1_id=$row_att[0];
-     $from_att_punch=$row_att[1];
-     $from_att_punch_flag=$row_att[2];
-    }
-    if($session1_id)
-    {
-      $fatt_str=strtotime($from_att_punch)+600;
-      $fatt_str=date('Y-m-d H:i:s', $fatt_str);
-      $sql_att_s1_out=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT p_date,flag FROM $tbl_name where (tktno='$staff_id' OR tktno='$staff_id1') AND id!='$session1_id' AND p_date LIKE '$cur_date%' AND p_date>='$fatt_str' AND (flag='Admin Block' OR flag='Clinical Block' OR flag='adm off' OR flag='Admin Office' OR flag='Hostel Office' OR flag='Hosteloffice' OR flag='Hostel' OR flag='RITOPBIO' OR flag='AZ - Clinical Block' OR flag='CZ - Admin Block' OR flag='AZ - Admin Block' OR flag='CZ - Clinical Block' OR flag='RIT-Ayush') ORDER BY p_date DESC LIMIT 0,1");
-      $total_s1_out=mysqli_num_rows($sql_att_s1_out);
-      if($total_s1_out>0)
-      {
-        $row_att=mysqli_fetch_array($sql_att_s1_out);
-        $to_att_punch=$row_att[0];
-        $to_att_punch_flag=$row_att[1];
+      try {
+        $sql_att_s1_in=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT id,p_date,flag FROM $tbl_name where (tktno='$staff_bio_id' OR tktno='0$staff_bio_id') AND p_date LIKE '$cur_date%' ORDER BY p_date ASC LIMIT 0,1");
+        if($sql_att_s1_in && mysqli_num_rows($sql_att_s1_in)>0)
+        {
+          $row_att=mysqli_fetch_array($sql_att_s1_in);
+          $session1_id=$row_att[0];
+          $from_att_punch=$row_att[1];
+          $from_att_punch_flag=$row_att[2];
+          $fatt_str=date('Y-m-d H:i:s', strtotime($from_att_punch)+600);
+          $sql_att_s1_out=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT p_date,flag FROM $tbl_name where (tktno='$staff_bio_id' OR tktno='0$staff_bio_id') AND id!='$session1_id' AND p_date LIKE '$cur_date%' AND p_date>='$fatt_str' ORDER BY p_date DESC LIMIT 0,1");
+          if($sql_att_s1_out && mysqli_num_rows($sql_att_s1_out)>0)
+          {
+            $row_att=mysqli_fetch_array($sql_att_s1_out);
+            $to_att_punch=$row_att[0];
+            $to_att_punch_flag=$row_att[1];
+          }
+        }
+      } catch (mysqli_sql_exception $e) {   // e.g. no punch table for that period: no time is shown
+        error_log('individual_calendar.php: '.$e->getMessage());
       }
-    } 
-    $from_att_punch_str=$to_att_punch_str=$in_out_cmd='';
-    
-    if($from_att_punch || $to_att_punch)
-    {
-        $to_att_punch_str=date(strtotime($to_att_punch));
-        if($to_att_punch_str>1)$to_att_punch_str=date('h:i a',strtotime($to_att_punch));
-        else $to_att_punch_str='';
-  $in_out_cmd= '<strong>In: </strong>'.$from_att_punch_str=date('h:i a',strtotime($from_att_punch)).' - '.$from_att_punch_flag.' <br><strong>Out: </strong>'.$to_att_punch_str.' - '.$to_att_punch_flag;
-  $from_att_punch_flag='';
-    $to_att_punch_flag='';
     }
+    if($from_att_punch)
+    $in_out_cmd='<strong>In: </strong>'.date('h:i a',strtotime($from_att_punch)).' - '.$from_att_punch_flag.' <br><strong>Out: </strong>'.($to_att_punch ? date('h:i a',strtotime($to_att_punch)).' - '.$to_att_punch_flag : '');
               
        /*************************************/       
               
@@ -365,12 +328,10 @@ if ($sql_att_s1_in === false) {
                 // echo in_array($m,$lop_list['m']).in_array($m,$lop_list['e']).$m_date."<br>";
                 
                   //if(in_array($m,$lop_list['m'])==true && in_array($m,$lop_list['e'])==true)
-                  if (in_array($m, $lop_list['m']??[]) && in_array($m, $lop_list['e']??[])) {
+                  if (in_array($m, $lop_list['m']??[]) && in_array($m, $lop_list['e']??[]))
                    $attendance_status['minfo']='<span style="color:#E73400">Unauthorized: Ab</span>';
-                  //else if(in_array($m,$lop_list['m'])==true)
-                  $other_deduction = $other_deduction + (float)($row_arrear['d_amount'] ?? 0);
+                  else if(in_array($m,$lop_list['m']??[])==true)
                    $attendance_status['minfo']='<span style="color:#E73400">Unauthorized: FN: Ab</span>';
-                  }
                   else if(in_array($m,$lop_list['e']??[])==true)
                    $attendance_status['minfo']='<span style="color:#E73400">Unauthorized: AN: Ab</span>';
 
