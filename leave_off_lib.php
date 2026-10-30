@@ -165,7 +165,8 @@ if (!function_exists('cis_off_requested')) {
  * Checks an approve / reject POST BEFORE anything is written. Returns '' when it may proceed, else the message to show.
  * $kind: 'leave' (att_leave_request) or 'defaulter' (att_defaulter, Post-Leave / SMR).
  * Rules: a valid request id; a status of Pending / Approved / Rejected; the request exists and is not cancelled;
- * when it is APPROVED, the OFF days chosen must not exceed the OFF balance (balance as of the request's first date, the request's own days excluded).
+ * when it is saved as APPROVED or PENDING, the OFF days chosen must not exceed the OFF balance (balance as of the request's first date, the request's
+ * own days excluded) - a pending OFF day already uses the balance (getAvailableLeave counts status<=1). A REJECTED save is not checked (it uses none).
  * Personal leave / OD / LOP / CL / EL choices are not checked here (unchanged).
  */
 if (!function_exists('cis_off_approval_precheck')) {
@@ -195,7 +196,7 @@ if (!function_exists('cis_off_approval_precheck')) {
             }
             if ($clash) return 'This ' . $label . ' request was rejected and another active request now covers ' . implode(', ', $clash) . '. Reject or cancel that request first.';
         }
-        if ($status !== '1') return '';
+        if ($status === '2') return '';
         $requested = cis_off_requested($kind, $post);
         if ($requested <= 0) return '';
         include_once(dirname(__FILE__) . '/staff_attendance.php');
