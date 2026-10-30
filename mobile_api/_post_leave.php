@@ -147,6 +147,7 @@ function ppl_send_failure($r)
             header('Retry-After: 2');
             api_error(503, 'busy', $r['message']);
         case 'period_locked':
+        case 'payroll_closed':
         case 'period_unresolved':
             api_error(409, $r['code'], $r['message']);
         case 'period_lock_unverified':

@@ -19,10 +19,10 @@ if($_SERVER['REQUEST_METHOD']=='POST')
   if($_POST['update']=='Confirm')
   {
        require_once(dirname(__FILE__) . '/leave_lock_lib.php');
-       $plock=cis_plock_request($GLOBALS["__CIS_MYSQLI"],'defaulter',$_POST['rid']);
+       $plock=cis_plock_request($GLOBALS["__CIS_MYSQLI"],'defaulter',$_POST['rid'],0,true);   // ANY status save (approve, reject, back to pending / un-approve): a closed payroll period (Payroll Close) refuses it too
        if(!$plock['ok'])
        {
-            $report=cis_plock_alert($plock['message']);
+            $report=cis_plock_alert($plock['message'],$plock['code']);
             cis_plock_log_blocked('approve/reject post-leave request '.(int)$_POST['rid'],$plock);
             $_POST['update']='';
        }
@@ -116,7 +116,7 @@ for($i=0;$i<sizeof($ref_id??[]);$i++)
   	updated_dt= "'.$a_user_dt.'",
   	updated_ip= "'.$a_user_ip.'",
   	updated_by= "'.$a_username.'"
-  	where id = "'.$frid.'"';
+  	where id = "'.$frid.'" AND request_id = "'.$rid.'"';   // only a day row of THIS request (the one whose dates the lock / closed-period check read)
   $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_query);
   }
 }
@@ -654,6 +654,8 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
                $staff_img=$row_fee[3];
                $from_date=$row_fee[4];
                $to_date=$row_fee[5];
+               require_once(dirname(__FILE__) . '/leave_lock_lib.php');
+               $pclose_note=cis_plock_closed_note($GLOBALS["__CIS_MYSQLI"],$st_id,$from_date,$to_date);   // "Period Closed" indicator (display only; the handler's own check decides)
                $fsession=$row_fee[6];
                $tsession=$row_fee[7];
                $leave_for=$row_fee[8];
@@ -936,9 +938,9 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
                <div class="form-group">
                <label class="control-label col-sm-2">Status</label>
                <div class="col-sm-8">
-               <label><input name="att_status" type="radio" id="att_status1" value="0" '.$c1.'/> Pending</label>
-               <label><input name="att_status" type="radio" id="att_status2" value="1" '.$c2.'/> Approved</label>
-               <label><input name="att_status" type="radio" id="att_status3" value="2" '.$c3.'/> Rejected</label></div></div>
+               <label><input name="att_status" type="radio" id="att_status1" value="0" '.$c1.cis_plock_closed_choice($pclose_note,$c1).'/> Pending</label>
+               <label><input name="att_status" type="radio" id="att_status2" value="1" '.$c2.cis_plock_closed_choice($pclose_note,$c2).'/> Approved</label>
+               <label><input name="att_status" type="radio" id="att_status3" value="2" '.$c3.cis_plock_closed_choice($pclose_note,$c3).'/> Rejected</label>'.cis_plock_closed_form_note($pclose_note).'</div></div>
                
                <div class="form-group">
                <label class="control-label col-sm-2">Reason</label>
@@ -965,7 +967,7 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
 
                echo  '
                 <tr >
-                <td height="35">DR'.$request_id.'</td>
+                <td height="35">DR'.$request_id.cis_plock_closed_badge($pclose_note).'</td>
                 <td><strong>'.$staff_name.'</strong><br>
                 '.$staff_id.' | '.$job_designation.'<br>'.$job_category.'</td>
                 <td>'.$from_date.$fsn.$to_date.$asn.'<br><strong>'.$number_of_days.($number_of_days>1?' '.$day_ses_str.'s':' '.$day_ses_str).'</strong> | '.$leave_auth.($requested_kind!==''?'<br>Requested: <strong>'.$requested_kind.'</strong>':'').'</td>

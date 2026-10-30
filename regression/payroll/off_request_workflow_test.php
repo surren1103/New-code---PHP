@@ -136,8 +136,9 @@ foreach (array(
 
 /* ---------------------------------------------------------------- 4. Post-Leave submit (live, OFF) */
 q("DELETE FROM att_leave_request_more WHERE staff_id='$P1'"); q("DELETE FROM att_leave_request WHERE staff_id='$P1'"); q("DELETE FROM att_defaulter_more WHERE staff_id='$P1'"); q("DELETE FROM att_defaulter WHERE staff_id='$P1'");
-$ents = array_values(array_filter(cis_pl_entries($DB, $staff, $lp, $TS), function ($e) { return ($e['type'] ?? '') === 'a'; }));
-if (!$ents) { echo "NOTE: no absent Post-Leave entry for the fixture staff; the live Post-Leave OFF submit is skipped\n"; }
+// an absence outside a closed payroll period (Payroll Close refuses those first: closed_payroll_period_test.php)
+$ents = array_values(array_filter(cis_pl_entries($DB, $staff, $lp, $TS), function ($e) use ($DB, $P1) { return ($e['type'] ?? '') === 'a' && cis_plock_check($DB, array($P1), array(array($e['from_date'], $e['to_date'])), false, 'only')['ok']; }));
+if (!$ents) { echo "NOTE: no absent Post-Leave entry in an open payroll period for the fixture staff; the live Post-Leave OFF submit is skipped\n"; }
 else {
     $e = $ents[0]; $d = $e['from_date']; $raw = array('leave_apply' => 'Others', 'kind' => 'OFF', 'od_type' => '', 'reason' => 'off test');
     $dctx = array('ip' => '127.0.0.1', 'user' => 'off-test', 'now' => '2026-10-26 12:00:00', 'ts' => $TS, 'log_session' => 1, 'agent' => 'off-test');

@@ -502,8 +502,11 @@ function cis_pl_submit($db, $staff_code, $entry_id, $raw, $ctx, $expect_fingerpr
         if (!$v['ok']) return array('ok' => false, 'code' => 'validation', 'message' => $v['error'], 'fields' => $v['fields']);
         $norm = $v['norm'];
         // Leave & Permission Lock: the entry's days decide (refused when any falls in a locked payroll period or the lock status / period cannot be verified)
-        $lk = cis_plock_check($db, array((int)$staff['id']), array(array($entry['from_date'], $entry['to_date'])));
-        if (!$lk['ok']) return array('ok' => false, 'code' => $lk['code'], 'message' => $lk['message']);
+        $lk = cis_plock_check($db, array((int)$staff['id']), array(array($entry['from_date'], $entry['to_date'])), false, true);   // locked or CLOSED payroll period
+        if (!$lk['ok']) {
+            cis_leave_log_blocked($db, 'defaulter', 'new post-leave request ' . $entry['from_date'] . '..' . $entry['to_date'], $lk['code'], $staff['id'], $ctx);
+            return array('ok' => false, 'code' => $lk['code'], 'message' => $lk['message']);
+        }
         // 6. duplicate / overlap
         if ($entry['state'] === 'waiting') return array('ok' => false, 'code' => 'exists', 'message' => 'A request for this entry is already waiting for approval.');
         $conflict = cis_pl_find_conflict($db, $staff['id'], $entry);

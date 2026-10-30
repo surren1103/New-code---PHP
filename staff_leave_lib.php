@@ -40,6 +40,17 @@ function cis_leave_q($db, $sql, $types = '', $params = array())
 }
 
 /** INSERT/UPDATE/DELETE with prepared parameters; returns the insert id (0 for non-inserts). Throws on failure. */
+/* audit row for a submission refused by the Leave & Permission Lock / Payroll Close: log_operation Blocked, log_status Locked and the check's code,
+   as the web pages' cis_plock_log_blocked() writes it. Best effort - the refusal stands even if the row cannot be written. */
+function cis_leave_log_blocked($db, $page, $what, $code, $staff_pk, $ctx)
+{
+    try {
+        cis_leave_x($db, 'INSERT INTO staff_log_tb(log_page, log_operation, log_status, log_description, log_timestamp, log_ipaddress, log_os, log_username, log_session) VALUES (?, "Blocked", "Locked", ?, ?, ?, ?, ?, ?)',
+            'ssssssi', array($page, substr($what . ' : ' . $code, 0, 250), (string)$ctx['now'], substr((string)$ctx['ip'], 0, 15), substr((string)($ctx['agent'] ?? ''), 0, 500), (string)(int)$staff_pk, (int)($ctx['log_session'] ?? 0)));
+    } catch (Throwable $e) {
+    }
+}
+
 function cis_leave_x($db, $sql, $types = '', $params = array())
 {
     $stmt = mysqli_prepare($db, $sql);
@@ -472,9 +483,12 @@ function cis_leave_submit($db, $staff, $lp, $norm, $ctx, $expect_fingerprint = n
 
         $v = cis_leave_validate($staff, $lp, $norm, true, $ts);
         if (!$v['ok']) return array('ok' => false, 'code' => 'validation', 'message' => $v['error'], 'fields' => $v['fields']);
-        // Leave & Permission Lock: a request touching a locked payroll period is refused; so is one whose lock status / period cannot be verified
-        $lk = cis_plock_check($db, array((int)$staff['id']), array(array($norm['from'], $norm['to'])));
-        if (!$lk['ok']) return array('ok' => false, 'code' => $lk['code'], 'message' => $lk['message']);
+        // Leave & Permission Lock and Payroll Close: a request touching a locked or a CLOSED payroll period is refused; so is one whose lock status / period cannot be verified
+        $lk = cis_plock_check($db, array((int)$staff['id']), array(array($norm['from'], $norm['to'])), false, true);
+        if (!$lk['ok']) {
+            cis_leave_log_blocked($db, 'leave_request', 'new leave request ' . $norm['from'] . '..' . $norm['to'], $lk['code'], $staff['id'], $ctx);
+            return array('ok' => false, 'code' => $lk['code'], 'message' => $lk['message']);
+        }
         $conflict = cis_leave_find_conflict($db, $staff['id'], $norm);
         if ($conflict !== null) return array('ok' => false, 'code' => 'conflict', 'message' => $conflict);
         if (cis_leave_rate_limited($db, $staff['id'], $now)) return array('ok' => false, 'code' => 'rate_limited', 'message' => 'Too many leave requests in the last hour. Please try again later.');

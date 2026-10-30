@@ -58,10 +58,10 @@ if($final_error_msg=='' && $r_date)
 {
   require_once(dirname(__FILE__) . '/../leave_lock_lib.php');
   $plk_day=is_numeric($r_date) ? date('Y-m-d',(int)$r_date) : '';
-  $plock=cis_plock_check($GLOBALS["__CIS_MYSQLI"],array((int)$st_id),array(array($plk_day,$plk_day)));
+  $plock=cis_plock_check($GLOBALS["__CIS_MYSQLI"],array((int)$st_id),array(array($plk_day,$plk_day)),false,true);   // locked or CLOSED payroll period
   if(!$plock['ok'])
   {
-    $final_error_msg=cis_plock_alert($plock['message']);
+    $final_error_msg=cis_plock_alert($plock['message'],$plock['code']);
     cis_plock_log_blocked('post-leave request',$plock);
   }
 }

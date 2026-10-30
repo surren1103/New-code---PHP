@@ -19,10 +19,10 @@ if($_SERVER['REQUEST_METHOD']=='POST')
   if($_POST['update']=='Confirm')
   {
        require_once(dirname(__FILE__) . '/leave_lock_lib.php');
-       $plock=cis_plock_request($GLOBALS["__CIS_MYSQLI"],'permission',$_POST['rid']);
+       $plock=cis_plock_request($GLOBALS["__CIS_MYSQLI"],'permission',$_POST['rid'],0,true);   // ANY status save (approve, reject, back to pending / un-approve): a closed payroll period (Payroll Close) refuses it too
        if(!$plock['ok'])
        {
-            $report=cis_plock_alert($plock['message']);
+            $report=cis_plock_alert($plock['message'],$plock['code']);
             cis_plock_log_blocked('approve/reject permission request '.(int)$_POST['rid'],$plock);
             $_POST['update']='';
        }
@@ -320,6 +320,8 @@ insert_log($log_object);
                $staff_img=$row_fee[3];
                $l_from_date=$row_fee[4];
                $l_to_date=$row_fee[5];
+               require_once(dirname(__FILE__) . '/leave_lock_lib.php');
+               $pclose_note=cis_plock_closed_note($GLOBALS["__CIS_MYSQLI"],$st_id,$l_from_date,$l_to_date);   // "Period Closed" indicator (display only; the handler's own check decides)
                $l_p_type=$row_fee[6];
                $l_comments=$row_fee[7];
                $l_status=$row_fee[8];
@@ -372,9 +374,9 @@ insert_log($log_object);
                <tr><td>Leave Date</td><td>'.$from_date.' | <strong>'.$l_p_type.'</strong></td></tr>
                <tr><td>Days</td><td>'.$leave_date_string.'</td></tr>
                <tr><td>Status</td><td>
-               <label><input name="att_status" type="radio" id="att_status1" value="0" '.$c1.'/> Pending</label>
-               <label><input name="att_status" type="radio" id="att_status2" value="1" '.$c2.'/> Approved</label>
-               <label><input name="att_status" type="radio" id="att_status3" value="2" '.$c3.'/> Rejected</label></td></tr>
+               <label><input name="att_status" type="radio" id="att_status1" value="0" '.$c1.cis_plock_closed_choice($pclose_note,$c1).'/> Pending</label>
+               <label><input name="att_status" type="radio" id="att_status2" value="1" '.$c2.cis_plock_closed_choice($pclose_note,$c2).'/> Approved</label>
+               <label><input name="att_status" type="radio" id="att_status3" value="2" '.$c3.cis_plock_closed_choice($pclose_note,$c3).'/> Rejected</label>'.cis_plock_closed_form_note($pclose_note).'</td></tr>
                <tr><td>Comments</td><td><textarea name="l_comments" class="form-control" >'.$l_comments.'</textarea><input type="hidden" name="rid" value="'.$r_id.'" /> </td></tr>
                </table> ';
                if($status_ref!=3)
@@ -384,7 +386,7 @@ insert_log($log_object);
 
                echo  '
                 <tr >
-                <td height="35">LR'.$request_id.'</td>
+                <td height="35">LR'.$request_id.cis_plock_closed_badge($pclose_note).'</td>
                 <td><strong>'.$staff_name.'</strong><br>
                 '.$staff_id.' | '.$job_designation.'<br>'.$job_category.'</td>
                 <td>'.$from_date.'<br>

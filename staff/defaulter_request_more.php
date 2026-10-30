@@ -729,7 +729,7 @@ if($final_error_msg=='')
     switch($dr_r['code'])
     {
       case 'conflict': case 'exists': case 'validation': case 'busy': case 'rate_limited': case 'plan_changed': case 'no_days': case 'no_off':
-      case 'period_locked': case 'period_unresolved': case 'period_lock_unverified':    // Leave & Permission Lock
+      case 'period_locked': case 'payroll_closed': case 'period_unresolved': case 'period_lock_unverified':    // Leave & Permission Lock / Payroll Close
         $dr_msg=$dr_r['message']; break;
       case 'entry_not_found':
         $dr_msg='This entry is not available any more. Please reload the page.'; break;
