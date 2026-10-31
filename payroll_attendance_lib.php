@@ -317,6 +317,19 @@ function cis_payroll_month_ref_for_date($date,$payroll_start)
 }
 }
 
+if (!function_exists('cis_payroll_month_closed'))
+{
+/* Payroll Close: is the 'Salary' payroll of payroll month $ref (its first day) marked Completed (staff_payroll_log.payroll_complete=1)?
+ * A failed lookup counts as closed (nothing is regenerated when the state cannot be read). */
+function cis_payroll_month_closed($ref)
+{
+	$ref=date('Y-m-d',strtotime($ref));
+	$r=mysqli_query($GLOBALS["__CIS_MYSQLI"],"SELECT id FROM staff_payroll_log WHERE del=1 AND payroll_type='Salary' AND payroll_month='$ref' AND payroll_complete=1");
+	if(!$r) return true;
+	return mysqli_num_rows($r)>0;
+}
+}
+
 if (!function_exists('cis_transport_refresh_payroll_snapshot'))
 {
 /*

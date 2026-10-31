@@ -1324,15 +1324,16 @@ function modifiedAttendance($st_id,$staff_id,$att_current_date,$late_permission,
   $status_search=' AND status <=1';
   if($rtype==1)
   $status_search=' AND status =1';
-  // The staff-facing views ($rtype 0) also list requests that are still PENDING. An On-Duty (OD) request is read as Present ('p'), so a pending OD
-  // would turn an absent day into Present before anybody approved it. Only an APPROVED OD may overlay the day; leave / LOP / OFF keep their
-  // existing (pending-coloured) display. Admin reports and payroll ($rtype 1) already read approved requests only.
+  // The staff-facing views ($rtype 0) also list requests that are still PENDING. An On-Duty (OD) request is read as Present ('p') and an OFF request
+  // as a day off ('h'), so a pending OD or OFF would turn an absent day into Present / an OFF day before anybody approved it. Only an APPROVED OD or
+  // OFF may overlay the day; leave / LOP keep their existing (pending-coloured) display. Admin reports and payroll ($rtype 1) already read approved
+  // requests only.
   $status_search_od=$status_search;
   $status_search_od_df=$status_search;
   if($rtype!=1)
   {
-    $status_search_od.=" AND (status=1 OR LOWER(COALESCE(m_att,''))<>'od')";
-    $status_search_od_df.=" AND (status=1 OR (LOWER(COALESCE(m_att,''))<>'od' AND LOWER(COALESCE(e_att,''))<>'od'))";
+    $status_search_od.=" AND (status=1 OR LOWER(COALESCE(m_att,'')) NOT IN ('od','off'))";
+    $status_search_od_df.=" AND (status=1 OR (LOWER(COALESCE(m_att,'')) NOT IN ('od','off') AND LOWER(COALESCE(e_att,'')) NOT IN ('od','off')))";
   }
 
   $lp_details=array();

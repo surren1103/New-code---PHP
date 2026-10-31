@@ -506,10 +506,10 @@ Leave request exist...  </div>';
 if($final_error_msg=='')
 {
   require_once(dirname(__FILE__) . '/../leave_lock_lib.php');
-  $plock=cis_plock_check($GLOBALS["__CIS_MYSQLI"],array((int)$st_id),array(array($fdate,($tdate!='' ? $tdate : $fdate))));
+  $plock=cis_plock_check($GLOBALS["__CIS_MYSQLI"],array((int)$st_id),array(array($fdate,($tdate!='' ? $tdate : $fdate))),false,true);   // locked or CLOSED payroll period
   if(!$plock['ok'])
   {
-    $final_error_msg=cis_plock_alert($plock['message']);
+    $final_error_msg=cis_plock_alert($plock['message'],$plock['code']);
     cis_plock_log_blocked('leave request',$plock);
   }
 }

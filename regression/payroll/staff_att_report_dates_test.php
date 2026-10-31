@@ -143,7 +143,10 @@ t('the report requests wrote nothing (punch, request, payroll, roster, leave bal
 /* ---- consistency with payroll: absent days of the payroll period (payroll month 2026-09-01) */
 $pay = array_merge(array_slice($p27, 0, 2), $p28);
 snapshot('staff_payroll_tb', "payroll_month='2026-09-01' AND staff_id IN ('" . implode("','", array_column($pay, 'id')) . "')");
+snapshot('staff_payroll_log', "payroll_type='Salary' AND payroll_month='2026-09-01'");
 register_shutdown_function('restore_all');
+// generate_payroll_more.php refuses a month marked Completed in Payroll Close: the month is reopened for this check (restored below)
+q("UPDATE staff_payroll_log SET payroll_complete=0 WHERE payroll_type='Salary' AND payroll_month='2026-09-01'");
 $badPay = array();
 foreach ($pay as $e) {
     list($f, $t) = $PP[$e['att_category']];

@@ -77,10 +77,10 @@ $final_error_msg=pr_alert('Invalid time selection...');
 if($final_error_msg=='' && $fdate && $tdate)
 {
   require_once(dirname(__FILE__) . '/../leave_lock_lib.php');
-  $plock=cis_plock_check($GLOBALS["__CIS_MYSQLI"],array((int)$st_id),array(array($fdate,$tdate)));
+  $plock=cis_plock_check($GLOBALS["__CIS_MYSQLI"],array((int)$st_id),array(array($fdate,$tdate)),false,true);   // locked or CLOSED payroll period
   if(!$plock['ok'])
   {
-    $final_error_msg=cis_plock_alert($plock['message']);
+    $final_error_msg=cis_plock_alert($plock['message'],$plock['code']);
     cis_plock_log_blocked('permission request',$plock);
   }
 }

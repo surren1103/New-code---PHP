@@ -125,9 +125,12 @@ t('3 Permission reports success only after exactly one row was inserted', strpos
 $list = $run('staff/defaulter_request.php');
 $arr = function ($name) use ($list) { preg_match_all('/name="' . preg_quote($name, '/') . '\[\]" value="([^"]*)"/', $list, $m); return $m[1]; };
 $fd = $arr('f_date'); $fs = $arr('f_session'); $td = $arr('t_date'); $ts = $arr('t_session'); $lt = $arr('leave_type');
-if (!$fd) echo "NOTE 4: the fixture staff has no Post-Leave entry here; the Post-Leave submission checks are skipped\n";
+// an entry outside a closed payroll period (Payroll Close refuses those first: closed_payroll_period_test.php)
+require_once $root . '/leave_lock_lib.php';
+$pick = null; foreach ($fd as $i => $d) if (cis_plock_check($db, array($P), array(array($d, $td[$i] ?? $d)), false, 'only')['ok']) { $pick = $i; break; }
+if ($pick === null) echo "NOTE 4: the fixture staff has no Post-Leave entry in an open payroll period here; the Post-Leave submission checks are skipped\n";
 else {
-    $form = $run('staff/defaulter_request.php', array('submit' => '0', 'f_date' => $fd, 'f_session' => $fs, 't_date' => $td, 't_session' => $ts, 'leave_type' => $lt));
+    $form = $run('staff/defaulter_request.php', array('submit' => (string)$pick, 'f_date' => $fd, 'f_session' => $fs, 't_date' => $td, 't_session' => $ts, 'leave_type' => $lt));
     $hid = function ($name) use ($form) { return preg_match('/name="' . $name . '" id="' . $name . '" value="([^"]*)"/', $form, $m) ? $m[1] : ''; };
     $e = array('leave_day' => $hid('leave_day'), 'leave_opt' => $hid('leave_opt'), 'from_date' => $hid('from_date'), 'to_date' => $hid('to_date'), 'from_session' => $hid('from_session'), 'to_session' => $hid('to_session'), 'csrf_token' => $hid('csrf_token'));
     $kind = $e['leave_opt'] === 'a' ? 'Personal' : '';

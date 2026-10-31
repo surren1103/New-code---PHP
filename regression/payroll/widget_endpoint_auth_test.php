@@ -1,6 +1,7 @@
 <?PHP
 /*
- * Regression test: login exit of the widget/ copies of the remediated endpoints (security batch 7).
+ * Regression test: login exit of the widget/ copies of the remediated endpoints (security batch 7; the stipend payroll generator, retired: a Global request
+ * is refused instead of compared with the committed copy).
  *
  * widget/ is a separate legacy copy of the application (its own widget.php / config.php, not linked from the main application or its menus) that is
  * still reachable over HTTP. Its copies of the remediated endpoints redirected requests without an admin session to "logout" without exiting.
@@ -30,6 +31,8 @@ $EPS = array(
     'student_profile_temp_edit_more.php'   => array(array('flag' => '3', 'sid' => '1')),
     'alumni_profile_edit_more.php'         => array(array('flag' => '6', 'search_str' => 'a'), array('flag' => '3', 'sid' => '1')),
     'student_profile_temp_export_more.php' => array(array('t' => 'ajax', 'flag' => '1', 'course_name' => 'All---All', 'search_by' => 'year', 'academic_year' => 'All___', 'list_text' => 'Name,', 'report_title' => 'x', 's_no' => '1', 'header' => '1', 'discontinued' => '')),
+    // the stipend generator writes: its requests here do nothing even when they run (no register number / no categories), so the committed copy never writes
+    'stipend_generate_payroll_more.php'    => array(array('flag' => '1', 's_staff' => 'zz-none', 'pmonth' => '0'), array('flag' => '2', 'pmonth' => '0', 's_cate' => '')),
 );
 $denied = array(
     'no session'                                => array(),
@@ -75,8 +78,16 @@ foreach ($EPS as $f => $cases) {
             $out = app_run($C, array('session' => $s, $w => $p));
             t("$EP [$label, $method, $cl]: denied with a working database - nothing is emitted", $out === '', array('bytes' => strlen($out), 'xlsx' => substr($out, 0, 2) === 'PK'));
         }
-        $out = app_run($C, array('session' => $G, 'get' => $p)); $ref = app_run($H, array('session' => $G, 'get' => $p));
-        if ($f === 'staff_profile_export_xls.php') {
+        $lg0 = (int)one("SELECT COALESCE(MAX(id),0) FROM log_tb");
+        $out = app_run($C, array('session' => $G, 'get' => $p)); $lg1 = (int)one("SELECT COALESCE(MAX(id),0) FROM log_tb"); $ref = app_run($H, array('session' => $G, 'get' => $p));
+        if ($f === 'stipend_generate_payroll_more.php') {
+            // retired (fix/stipend-payroll-security: the copy had no permission check and built its SQL from the request): every generation request is
+            // refused and logged, nothing is read or written - the details are in stipend_payroll_security_test.php (section 12)
+            $r = json_decode(trim($out), true);
+            // (the entries of the current copy's run only: once committed, the committed copy is the retired one as well)
+            $lg = rowsOf("SELECT log_status, log_description FROM log_tb WHERE id>$lg0 AND id<=$lg1 AND log_page='stipend_generate_payroll_more.php' AND log_username='auth-test-global'");
+            t("$EP [Global, $cl]: retired - refused ('retired') with one Denied audit entry", is_array($r) && ($r[1] ?? '') === 'retired' && count($lg) === 1 && $lg[0]['log_status'] === 'Denied' && $lg[0]['log_description'] === $cl . ' (retired endpoint, widget/ copy)', array(substr($out, 0, 200), $lg));
+        } else if ($f === 'staff_profile_export_xls.php') {
             $a = xtexts($out); $b = xtexts($ref);
             t("$EP [Global, $cl]: valid .xlsx with the same rows and cell texts as the committed copy", $a !== null && $a === $b, array($a ? $a[1] : null, $b ? $b[1] : null));
         } else if ($f === 'staff_careers_profile_edit_more.php' && strpos($ref, 'staff_award()') !== false && strpos($ref, 'TypeError') !== false) {
