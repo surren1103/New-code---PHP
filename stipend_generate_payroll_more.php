@@ -7,6 +7,13 @@ exit;
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
 include_once('igsCache.php');
+require_once(dirname(__FILE__) . '/page_gate.php');
+require_once(dirname(__FILE__) . '/stipend_payroll_lib.php');
+$stipend_log_ctx=array($a_user_dt,$a_user_ip,$a_user_os,$a_username);
+// Only users who hold the stipend payroll right may generate: the live rule of the stipend_generate_payroll.php page, strict - while that page has no enabled
+// menu row (it is disabled in the menu) only Global accounts pass. The page calls this endpoint by AJAX, so a refusal answers JSON; nothing is calculated or written.
+if(!cis_admin_page_allowed('stipend_generate_payroll.php', true))
+cis_stipend_refuse($_REQUEST['flag'] ?? '','not_authorized','Not generated: you do not have the stipend payroll permission.','Denied','flag '.cis_stipend_log_value($_REQUEST['flag'] ?? ''),$stipend_log_ctx);
 
 $flag=$_REQUEST['flag'];
 $s_student=$_REQUEST['s_staff'];
@@ -26,6 +33,29 @@ $counter=$_REQUEST['id']+1;
 $ac_year=$_REQUEST['ac_year'];
 
 $fresult[0]='';
+// Generation requests are checked before anything is read or written (stipend_payroll_lib.php): every parameter must have the form the page sends (all
+// values are bound as statement parameters below), and a completed stipend period is never written - a completed month is refused as a whole, flag 1 is
+// refused for a student of a completed category and flag 2 leaves completed categories out. Every refusal is logged.
+if($flag==1 || $flag==2)
+{
+$stipend_bad=cis_stipend_invalid_param($flag,$_REQUEST);
+if($stipend_bad!=='')
+cis_stipend_refuse($flag,'invalid_input','Not generated: invalid request ('.$stipend_bad.').','Unsuccessful','flag '.(int)$flag.' invalid '.$stipend_bad.': '.cis_stipend_log_value($_REQUEST[$stipend_bad] ?? ''),$stipend_log_ctx);
+$stipend_ref=date('Y-m-d',(int)$fmonth);
+$stipend_label=date('F Y',(int)$fmonth);
+$stipend_who=($flag==1) ? ' student '.cis_stipend_log_value($s_student) : ' categories '.cis_stipend_log_value($s_cate);
+$stipend_state=cis_stipend_month_state($GLOBALS["__CIS_MYSQLI"],$stipend_ref);
+if($stipend_state['error'])
+cis_stipend_refuse($flag,'payroll_closed','Not generated: the completion status of the stipend payroll of '.$stipend_label.' could not be read.','Closed','flag '.(int)$flag.' '.$stipend_ref.$stipend_who.' (status unreadable)',$stipend_log_ctx);
+if($stipend_state['month'])
+cis_stipend_refuse($flag,'payroll_closed','Not generated: the stipend payroll of '.$stipend_label.' is completed.','Closed','flag '.(int)$flag.' '.$stipend_ref.$stipend_who.' (month completed)',$stipend_log_ctx);
+$stipend_in_done=($flag==1 && $stipend_state['types']) ? cis_stipend_student_completed($GLOBALS["__CIS_MYSQLI"],$s_student,$stipend_state['types']) : false;
+if($stipend_in_done===true)
+cis_stipend_refuse($flag,'payroll_closed','Not generated: the stipend payroll of '.$stipend_label.' is completed for this student\'s category.','Closed','flag 1 '.$stipend_ref.$stipend_who.' (category completed: '.cis_stipend_log_value(implode(',',$stipend_state['types'])).')',$stipend_log_ctx);
+if($stipend_in_done===null)
+cis_stipend_refuse($flag,'payroll_closed','Not generated: the completion status of the stipend payroll of '.$stipend_label.' could not be read for this student.','Closed','flag 1 '.$stipend_ref.$stipend_who.' (category status undecided: '.cis_stipend_log_value(implode(',',$stipend_state['types'])).')',$stipend_log_ctx);
+}
+
 if($flag==1 && $s_student && is_numeric($s_student) && $fmonth && is_numeric($fmonth)  )
 {
 $a_username=$_SESSION['empusername_login'];
@@ -36,13 +66,16 @@ $sql_staff_list=explode(',', $sql_desig[0]);
 
 $payroll_month_ref=date('Y-m-d',$fmonth);
 $attendance_body='';
-$sql_sub="SELECT * FROM student_profile_tb WHERE del=1 AND register_no='$s_student' ";
-$result_sub=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_sub);
+$stmt_sub=mysqli_prepare($GLOBALS["__CIS_MYSQLI"], "SELECT * FROM student_profile_tb WHERE del=1 AND register_no=?");   // s_staff / ac_year from the request: bound as text, as the quoted literals were
+mysqli_stmt_bind_param($stmt_sub, 's', $s_student);
+mysqli_stmt_execute($stmt_sub);
+$result_sub=mysqli_stmt_get_result($stmt_sub);
 
 
-$sql_sub1="SELECT * FROM student_academic_tb WHERE del=1  AND academic_year='".$ac_year."'  AND register_no='$s_student'";
-        //   echo $sql_sub;
-$result_sub1=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_sub1));
+$stmt_sub1=mysqli_prepare($GLOBALS["__CIS_MYSQLI"], "SELECT * FROM student_academic_tb WHERE del=1  AND academic_year=?  AND register_no=?");
+mysqli_stmt_bind_param($stmt_sub1, 'ss', $ac_year, $s_student);
+mysqli_stmt_execute($stmt_sub1);
+$result_sub1=mysqli_fetch_array(mysqli_stmt_get_result($stmt_sub1));
 $b_course_id=$result_sub1['course_id'];
 $b_academic_year=$result_sub1['academic_year'];
 $b_current_year=$result_sub1['current_year'];
@@ -260,8 +293,7 @@ $final_att_statement['ava_cl']=$available_cl1;
 $final_att_statement['ava_el']=$available_el;
 $final_att_statement['ava_od']=$available_od;
 
-$att_stmt_data = json_encode($final_att_statement, true);
-$att_stmt_data = addslashes($att_stmt_data);
+$att_stmt_data = json_encode($final_att_statement, true);   // bound as a parameter when stored: not escaped here any more
 
 
 $attendance_body.=$attendance_body_pre.
@@ -277,34 +309,10 @@ $attendance_body.=$attendance_body_pre.
 <td align="right">'.$per_attend.'</td> 
 </tr>  ';
 
-     $sql_pcal='SELECT * FROM  stipend_payroll_tb WHERE del=1 AND staff_id="'.$s_id.'" AND payroll_month="'.$payroll_month_ref.'"';
-        $result_pcal=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_pcal);
-        $row_pcal=mysqli_fetch_array($result_pcal);
-        $pcal_id=$row_pcal['id'];
-        if($pcal_id=='')
-        {
-        mysqli_query($GLOBALS["__CIS_MYSQLI"], "INSERT INTO stipend_payroll_tb(staff_id, payroll_month, total_days, scheduled_days, working_days, a_present, a_late, a_permission, a_leave, a_absent, a_llp, p_from_date, p_to_date, att_statement, created_dt, created_ip, created_by) VALUES ('$s_id', '$payroll_month_ref', '$total_att_no_of_days', '$total_att_no_of_days', '$total_att_working_days', '$total_att_present', '$total_att_late', '$total_att_permission', '$total_leave_count', '$total_att_absent', '$total_att_absent', '$att_stmt_fdate', '$att_stmt_tdate',  '$att_stmt_data', '$a_user_dt', '$a_user_ip', '$a_username')");
-        }
-        else
-        {
-        mysqli_query($GLOBALS["__CIS_MYSQLI"], "UPDATE stipend_payroll_tb SET
-        total_days='".$total_att_no_of_days."',
-        scheduled_days='".$total_att_no_of_days."',
-        working_days='".$total_att_working_days."',
-        a_present='".$total_att_present."',
-        a_late='".$total_att_late."',
-        a_permission='".$total_att_permission."',
-        a_leave='".$total_leave_count."',
-        a_absent='".$total_att_absent."',
-        a_llp='".$total_att_absent."',
-        p_from_date='".$att_stmt_fdate."',
-        p_to_date='".$att_stmt_tdate."',
-        att_statement='".$att_stmt_data."',
-        updated_dt='".$a_user_dt."',
-        updated_ip='".$a_user_ip."',
-        updated_by='".$a_username."'
-        WHERE id='".$pcal_id."'");
-        }
+     // insert, or update of the live row: the same columns and values as before, every value bound (stipend_payroll_lib.php)
+        cis_stipend_payroll_save($GLOBALS["__CIS_MYSQLI"], $s_id, $payroll_month_ref, array('total_days' => $total_att_no_of_days, 'working_days' => $total_att_working_days,
+        'a_present' => $total_att_present, 'a_late' => $total_att_late, 'a_permission' => $total_att_permission, 'a_leave' => $total_leave_count, 'a_absent' => $total_att_absent,
+        'p_from_date' => $att_stmt_fdate, 'p_to_date' => $att_stmt_tdate, 'att_statement' => $att_stmt_data), $a_username, $a_user_dt, $a_user_ip);
 
 
 
@@ -491,8 +499,7 @@ $final_att_statement['ava_cl']=$available_cl1;
 $final_att_statement['ava_el']=$available_el;
 $final_att_statement['ava_od']=$available_od;
 
-$att_stmt_data = json_encode($final_att_statement, true);
-$att_stmt_data = addslashes($att_stmt_data);
+$att_stmt_data = json_encode($final_att_statement, true);   // bound as a parameter when stored: not escaped here any more
     
     $attendance_body.=$attendance_body_pre.
     '
@@ -509,34 +516,10 @@ $att_stmt_data = addslashes($att_stmt_data);
     </tr>  ';
     
     
-    $sql_pcal='SELECT * FROM  stipend_payroll_tb WHERE del=1 AND staff_id="'.$s_id.'" AND payroll_month="'.$payroll_month_ref.'"';
-        $result_pcal=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_pcal);
-        $row_pcal=mysqli_fetch_array($result_pcal);
-        $pcal_id=$row_pcal['id'];
-        if($pcal_id=='')
-        {
-        mysqli_query($GLOBALS["__CIS_MYSQLI"], "INSERT INTO stipend_payroll_tb(staff_id, payroll_month, total_days, scheduled_days, working_days, a_present, a_late, a_permission, a_leave, a_absent, a_llp, p_from_date, p_to_date, att_statement, created_dt, created_ip, created_by) VALUES ('$s_id', '$payroll_month_ref', '$total_att_no_of_days', '$total_att_no_of_days', '$total_att_working_days', '$total_att_present', '$total_att_late', '$total_att_permission', '$total_leave_count', '$total_att_absent', '$total_att_absent', '$att_stmt_fdate', '$att_stmt_tdate',  '$att_stmt_data', '$a_user_dt', '$a_user_ip', '$a_username')");
-        }
-        else
-        {
-        mysqli_query($GLOBALS["__CIS_MYSQLI"], "UPDATE stipend_payroll_tb SET
-        total_days='".$total_att_no_of_days."',
-        scheduled_days='".$total_att_no_of_days."',
-        working_days='".$total_att_working_days."',
-        a_present='".$total_att_present."',
-        a_late='".$total_att_late."',
-        a_permission='".$total_att_permission."',
-        a_leave='".$total_leave_count."',
-        a_absent='".$total_att_absent."',
-        a_llp='".$total_att_absent."',
-        p_from_date='".$att_stmt_fdate."',
-        p_to_date='".$att_stmt_tdate."',
-        att_statement='".$att_stmt_data."',
-        updated_dt='".$a_user_dt."',
-        updated_ip='".$a_user_ip."',
-        updated_by='".$a_username."'
-        WHERE id='".$pcal_id."'");
-        }
+    // insert, or update of the live row: the same columns and values as before, every value bound (stipend_payroll_lib.php)
+        cis_stipend_payroll_save($GLOBALS["__CIS_MYSQLI"], $s_id, $payroll_month_ref, array('total_days' => $total_att_no_of_days, 'working_days' => $total_att_working_days,
+        'a_present' => $total_att_present, 'a_late' => $total_att_late, 'a_permission' => $total_att_permission, 'a_leave' => $total_leave_count, 'a_absent' => $total_att_absent,
+        'p_from_date' => $att_stmt_fdate, 'p_to_date' => $att_stmt_tdate, 'att_statement' => $att_stmt_data), $a_username, $a_user_dt, $a_user_ip);
     
     
 }
@@ -554,37 +537,21 @@ $fresult[0]=$attendance_body;
 else if($flag==2 && $s_cate && $pmonth && is_numeric($pmonth))
 {
 $payroll_month_ref=date('Y-m-d',$pmonth);
-$search_category=explode(',',$s_cate);
-for($i=0;$i<sizeof($search_category);$i++)
+$search_category=cis_stipend_categories($s_cate);
+$stipend_skipped=array();
+foreach($search_category as $payroll_types)
 {
-$search_category[$i]=trim($search_category[$i]);
-if($search_category[$i]!='')
-{
-  $payroll_types=$search_category[$i];
-  $sql_pcal='SELECT * FROM  stipend_payroll_log WHERE del=1 AND payroll_month="'.$payroll_month_ref.'" AND payroll_type="'.$payroll_types.'"';
-  $result_pcal=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_pcal);
-  $row_pcal=mysqli_fetch_array($result_pcal);
-  $pcal_id=$row_pcal['id'];
-  if($pcal_id=='')
+  // a completed category of this month keeps its generation stamp; the other categories are stamped (insert, or update of the live row), every value bound
+  if(cis_stipend_type_in($payroll_types,$stipend_state['types']))
   {
-  $update_query="INSERT INTO stipend_payroll_log(payroll_type, payroll_month, generated_by, generated_on, generated_ip, updated_dt, updated_ip, updated_by) VALUES ('$payroll_types', '$payroll_month_ref', '$a_username', '$a_user_dt', '$a_user_ip', '$a_user_dt', '$a_user_ip', '$a_username')";
-  $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $update_query);
+  $stipend_skipped[]=$payroll_types;
+  cis_stipend_log_blocked('Closed','flag 2 '.$payroll_month_ref.' category '.cis_stipend_log_value($payroll_types).' (category completed, not stamped)',$stipend_log_ctx);
+  continue;
   }
-  else
-  {
-  $update_query="UPDATE stipend_payroll_log SET
-  generated_by='".$a_username."',
-  generated_on='".$a_user_dt."',
-  generated_ip='".$a_user_ip."',
-  updated_dt='".$a_user_dt."',
-  updated_ip='".$a_user_ip."',
-  updated_by='".$a_username."'
-  WHERE id='".$pcal_id."'";
-  $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $update_query);
-  }
+  cis_stipend_log_stamp($GLOBALS["__CIS_MYSQLI"],$payroll_types,$payroll_month_ref,$a_username,$a_user_dt,$a_user_ip);
 }
-}
-$fresult[0]=1;
+$fresult[0]=(sizeof($stipend_skipped)==sizeof($search_category)) ? 0 : 1;
+if($stipend_skipped) $fresult[1]='payroll_closed';
 }
 
 echo json_encode($fresult);

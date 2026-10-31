@@ -2,18 +2,86 @@
 session_start();
 if(!$_SESSION['empusername_login']){
 header("location:logout");
+exit;   // stop here: without exit the page went on and ran its queries for requests without a session
 }
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
+require_once(dirname(__FILE__) . '/page_gate.php');
+require_once(dirname(__FILE__) . '/stipend_payroll_lib.php');
+$stipend_log_ctx=array($a_user_dt,$a_user_ip,$a_user_os,$a_username);
+$stipend_method=($_SERVER['REQUEST_METHOD']=='POST') ? 'Generate' : 'View';
+// Only users who hold the stipend payroll right may open this page: its live rule, strict - while it has no enabled menu row (the stipend menu is disabled)
+// only Global accounts pass, as for stipend_generate_payroll_more.php, which it calls. Refused before any query, form handling or output (audit entry).
+if(!cis_admin_page_allowed('stipend_generate_payroll.php', true))
+{
+cis_stipend_log_blocked('Denied',$_SERVER['REQUEST_METHOD'].' (no stipend payroll permission)',$stipend_log_ctx,'stipend_generate_payroll.php',$stipend_method);
+if(headers_sent()) echo '<script>window.location="welcome.php";</script>'; else header("location:welcome.php");
+exit;
+}
+
+$report='';
+$search_category=array();
+$stipend_open_categories=array();   // the selected categories that are listed for generation (a completed category of the month is left out)
+$stipend_blocked=false;             // a refused generation request: nothing is listed
+// the completion status of the stipend payroll: when it cannot be read no month is offered (and nothing can be generated)
+$stipend_probe=cis_stipend_month_state($GLOBALS["__CIS_MYSQLI"],date('Y-m-01'));
+if($stipend_probe['error'])
+$report.='<div class="alert alert-danger">The completion status of the stipend payroll could not be read: no month can be generated.</div>';
 
 if($_SERVER['REQUEST_METHOD']=='POST'){
-  $search_category=$_POST['search_category'];
-  $payroll_month=$_POST['payroll_month'];
-  $g_staff_list=$_POST['g_staff_list'];
+  // the form is checked before anything else (stipend_payroll_lib.php): categories of the page's list, a month the page offers, register numbers of letters
+  // and digits; the values are bound as statement parameters below. A refused form is logged and nothing is listed.
+  $stipend_bad=cis_stipend_page_invalid_param($_POST,cis_stipend_page_categories($GLOBALS["__CIS_MYSQLI"]),date('Y-m-01',strtotime(ATT_MONTH_FROM)),date('Y-m-01'));
+  if($stipend_bad!=='')
+  {
+  $stipend_v=$_POST[$stipend_bad];
+  if(is_array($stipend_v)) $stipend_v='array: '.implode(',',array_filter($stipend_v,'is_string'));
+  cis_stipend_log_blocked('Unsuccessful','invalid '.$stipend_bad.': '.cis_stipend_log_value($stipend_v),$stipend_log_ctx,'stipend_generate_payroll.php');
+  $report.='<div class="alert alert-danger">Not generated: invalid request ('.$stipend_bad.').</div>';
+  $payroll_month='';
+  $g_staff_list='';
+  $stipend_blocked=true;
+  }
+  else
+  {
+  $search_category=isset($_POST['search_category']) ? array_values($_POST['search_category']) : array();
+  $payroll_month=(string)($_POST['payroll_month'] ?? '');
+  $g_staff_list=(string)($_POST['g_staff_list'] ?? '');
+  $stipend_open_categories=$search_category;
+  if(($_POST['Submit'] ?? '')=='Generate' && $search_category && $payroll_month)
+  {
+  // a completed stipend period is not generated: a completed month is refused as a whole, a completed category of the month is left out (audit entries)
+  $stipend_ref=substr($payroll_month,3,4).'-'.substr($payroll_month,0,2).'-01';
+  $stipend_label=date('F Y',strtotime($stipend_ref));
+  $stipend_state=cis_stipend_month_state($GLOBALS["__CIS_MYSQLI"],$stipend_ref);
+  $stipend_what=$stipend_ref.' categories '.cis_stipend_log_value(implode(',',$search_category));
+  if($stipend_state['error'] || $stipend_state['month'])
+  {
+  cis_stipend_log_blocked('Closed',$stipend_what.($stipend_state['error'] ? ' (status unreadable)' : ' (month completed)'),$stipend_log_ctx,'stipend_generate_payroll.php');
+  $report.='<div class="alert alert-danger">Not generated: '.($stipend_state['error'] ? 'the completion status of the stipend payroll of '.$stipend_label.' could not be read.' : 'the stipend payroll of '.$stipend_label.' is completed.').'</div>';
+  $stipend_open_categories=array();
+  $stipend_blocked=true;
+  }
+  else
+  {
+  $stipend_done=array_values(array_filter($search_category,function($c) use ($stipend_state){ return cis_stipend_type_in($c,$stipend_state['types']); }));
+  if($stipend_done)
+  {
+  $stipend_open_categories=array_values(array_diff($search_category,$stipend_done));
+  cis_stipend_log_blocked('Closed',$stipend_ref.' categories '.cis_stipend_log_value(implode(',',$stipend_done)).' (category completed, not listed)',$stipend_log_ctx,'stipend_generate_payroll.php');
+  $report.='<div class="alert alert-'.($stipend_open_categories ? 'warning' : 'danger').'">'.($stipend_open_categories ? 'Not listed' : 'Not generated').': the stipend payroll of '.$stipend_label.' is completed for '.htmlspecialchars(implode(', ',$stipend_done)).'.</div>';
+  if(!$stipend_open_categories) $stipend_blocked=true;
+  }
+  }
+  }
+  if(!$stipend_blocked)
+  {
  $postdata=addslashes(implode(',',$search_category).' __ '.$payroll_month);
   ///////////////Update Log////////////////
   $log_object=array($url_ref,'Generate','Successful',$postdata,$a_user_dt,$a_user_ip,$a_user_os,$a_username);
   insert_log($log_object);
+  }
+  }
 }
 else {
 $bs_post_data = print_r($_REQUEST, true);
@@ -93,11 +161,11 @@ insert_log($log_object);
       $month_start_date=$pCurrent; 
       $pmonth_start_date=date('Y-m-d',strtotime($month_start_date));
 
-$sql_mcheck=mysqli_num_rows(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT id FROM stipend_payroll_log where del=1 AND payroll_month='$pmonth_start_date' AND payroll_type='Salary' AND payroll_complete=1"));
-if($sql_mcheck==0){
+// a completed month (its 'Salary' row) is not offered, nor a month whose completion status cannot be read; a month with a completed category is marked
+$stipend_mstate=cis_stipend_month_state($GLOBALS["__CIS_MYSQLI"],$pmonth_start_date);
+if(!$stipend_mstate['error'] && !$stipend_mstate['month']){
       $generated_color='';
-      $result_pcal=mysqli_num_rows(mysqli_query($GLOBALS["__CIS_MYSQLI"], 'SELECT DISTINCT(payroll_type) FROM  stipend_payroll_log WHERE del=1 AND payroll_month="'.$month_start_date.'" AND payroll_complete=1'));
-      if($result_pcal>0)
+      if($stipend_mstate['types'])
       {
       $generated_color='style="background-color:#96CD6D;"';
       }
@@ -208,7 +276,7 @@ if($sql_mcheck==0){
         Register No
         </label>
         <div class="col-sm-3">
-            <textarea name="g_staff_list"  class="form-control"><?PHP echo $g_staff_list ?></textarea>
+            <textarea name="g_staff_list"  class="form-control"><?PHP echo htmlspecialchars((string)$g_staff_list, ENT_QUOTES, 'UTF-8') ?></textarea>
             
         </div>
       </div>
@@ -217,7 +285,7 @@ if($sql_mcheck==0){
 
 <?PHP
 //  echo $payroll_month_ref;
-if($_POST['Submit']=='Generate' && sizeof($search_category)>0 && $payroll_month_ref)
+if($_POST['Submit']=='Generate' && sizeof($stipend_open_categories)>0 && $payroll_month_ref && !$stipend_blocked)
 {
    
     $firstDayDateTime = new DateTime($payroll_month_ref);
@@ -227,28 +295,26 @@ $lastDayOfMonth = $firstDayDateTime->format('Y-m-t');
 
 // $lastDayOfMonth =date('Y-m-d');
 
-$student_search_str='';
+// the Register No filter: one placeholder per register number (checked above), the numbers bound as statement parameters
+$student_search_list=array();
   if($g_staff_list){
       $stf_list=explode(',',$g_staff_list);
       foreach($stf_list as $s_stid){
           $s_stid=trim($s_stid);
           if($s_stid){
-              $student_search_str.=" A.register_no='$s_stid' OR";
+              $student_search_list[]=$s_stid;
           }
           
       }
-      if($student_search_str)
-      {
-          $student_search_str=" AND (".substr($student_search_str,0,-2).")";
-      }
   }
+$student_search_ph=$student_search_list ? " AND (".implode(' OR ',array_fill(0,count($student_search_list),'A.register_no=?')).")" : '';
     
   $search_input_list='';
   $search_details_input_list='
   <input type="hidden" id="pmonth" name="pmonth" value="'.strtotime($payroll_month_ref).'"/>
   <input type="hidden" id="tmonth" name="tmonth" value="'.strtotime($lastDayOfMonth).'"/>
-  <input type="hidden" name="s_cate" id="s_cate" value="'.implode(',',$search_category).'" />';
-  foreach($search_category as $course)
+  <input type="hidden" name="s_cate" id="s_cate" value="'.htmlspecialchars(implode(',',$stipend_open_categories), ENT_QUOTES, 'UTF-8').'" />';
+  foreach($stipend_open_categories as $course)
   {
       
       $course_details=explode('_',$course);
@@ -257,21 +323,25 @@ $student_search_str='';
       $current_year=$course_details[1];
       $course_acyear=$course_details[2];
       
-      $search_details_input_list.='<input type="hidden" id="ac_year" value="'.$course_acyear.'" />';
+      // each student is listed with the academic year of its own category (s_acyear[], read by generatePayroll() for that student): UG and PG categories
+      // can have different academic years, and the endpoint looks the student's record up by that year
       if($course_name=='ug')
       {
           $course_id_res=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"],"SELECT id FROM `basic_setup_course_tb` WHERE course_name='U.G' AND del=1"));
           $course_id=$course_id_res[0];
           
-          $sql_sub='SELECT A.register_no FROM student_academic_tb AS A INNER JOIN student_profile_tb AS B ON A.register_no=B.register_no WHERE A.del=1 AND B.del=1 AND A.course_id="'.$course_id.'" AND A.academic_year="'.$course_acyear.'"  AND A.current_year="'.$current_year.'" AND (B.releaving_date="0000-00-00" OR B.releaving_date>"'.$payroll_month_ref.'") '.$student_search_str.'  ORDER BY A.academic_year DESC, A.register_no ASC';
-          $result_sub=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_sub); 
+          $stmt_params=array_merge(array((string)$course_id,$course_acyear,$current_year,$payroll_month_ref),$student_search_list);   // bound as text, as the quoted literals were
+          $stmt_sub=mysqli_prepare($GLOBALS["__CIS_MYSQLI"], "SELECT A.register_no FROM student_academic_tb AS A INNER JOIN student_profile_tb AS B ON A.register_no=B.register_no WHERE A.del=1 AND B.del=1 AND A.course_id=? AND A.academic_year=?  AND A.current_year=? AND (B.releaving_date='0000-00-00' OR B.releaving_date>?) ".$student_search_ph."  ORDER BY A.academic_year DESC, A.register_no ASC");
+          mysqli_stmt_bind_param($stmt_sub, str_repeat('s',count($stmt_params)), ...$stmt_params);
+          mysqli_stmt_execute($stmt_sub);
+          $result_sub=mysqli_stmt_get_result($stmt_sub);
           while(($row_section=mysqli_fetch_array($result_sub))!=false)
           {
               $sid=trim($row_section[0]);
             //   echo $sid."-".$course_name."<br>";
               
               $search_details_input_list.='
-                <input type="hidden" name="s_student[]" value="'.$sid.'" />';
+                <input type="hidden" name="s_student[]" value="'.htmlspecialchars($sid, ENT_QUOTES, 'UTF-8').'" /><input type="hidden" name="s_acyear[]" value="'.htmlspecialchars($course_acyear, ENT_QUOTES, 'UTF-8').'" />';
                 
           }
       }
@@ -281,23 +351,21 @@ $student_search_str='';
           
           $course_id_sel=mysqli_query($GLOBALS["__CIS_MYSQLI"],"SELECT id FROM `basic_setup_course_tb` WHERE course_name='P.G' AND del=1");
           
-          $course_id_str='';
+          $course_id_list=array();
           while(($course_id_res=mysqli_fetch_array($course_id_sel))!=false)
           {
-              $course_id=$course_id_res[0];
-              
-              $course_id_str.=' A.course_id="'.$course_id.'" OR ';
+              $course_id_list[]=(string)$course_id_res[0];
           }
           
-          if($course_id_str)
-          {
-              $course_id_str=' AND ('.substr($course_id_str,0,-3).')';
-          }
+          $course_id_ph=$course_id_list ? ' AND ('.implode(' OR ',array_fill(0,count($course_id_list),'A.course_id=?')).')' : '';
           
           
-          $sql_sub='SELECT A.register_no FROM student_academic_tb AS A INNER JOIN student_profile_tb AS B ON A.register_no=B.register_no WHERE A.del=1 AND B.del=1 AND A.academic_year="'.$course_acyear.'"  AND A.current_year="'.$current_year.'"  '.$course_id_str.' AND (B.releaving_date="0000-00-00" OR B.releaving_date>"'.$payroll_month_ref.'") '.$student_search_str.' ORDER BY A.academic_year DESC, A.register_no ASC';
+          $stmt_params=array_merge(array($course_acyear,$current_year),$course_id_list,array($payroll_month_ref),$student_search_list);
+          $stmt_sub=mysqli_prepare($GLOBALS["__CIS_MYSQLI"], "SELECT A.register_no FROM student_academic_tb AS A INNER JOIN student_profile_tb AS B ON A.register_no=B.register_no WHERE A.del=1 AND B.del=1 AND A.academic_year=?  AND A.current_year=?  ".$course_id_ph." AND (B.releaving_date='0000-00-00' OR B.releaving_date>?) ".$student_search_ph." ORDER BY A.academic_year DESC, A.register_no ASC");
+          mysqli_stmt_bind_param($stmt_sub, str_repeat('s',count($stmt_params)), ...$stmt_params);
+          mysqli_stmt_execute($stmt_sub);
         //   echo $sql_sub;
-          $result_sub=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_sub); 
+          $result_sub=mysqli_stmt_get_result($stmt_sub);
           while(($row_section=mysqli_fetch_array($result_sub))!=false)
           {
               $sid=trim($row_section[0]);
@@ -305,7 +373,7 @@ $student_search_str='';
             //   echo $sid."-".$course_name."<br>";
               
               $search_details_input_list.='
-                <input type="hidden" name="s_student[]" value="'.$sid.'" />';
+                <input type="hidden" name="s_student[]" value="'.htmlspecialchars($sid, ENT_QUOTES, 'UTF-8').'" /><input type="hidden" name="s_acyear[]" value="'.htmlspecialchars($course_acyear, ENT_QUOTES, 'UTF-8').'" />';
           }
           
       }
@@ -411,11 +479,12 @@ $student_search_str='';
    {
      i=parseInt(i);
      var s_staff=document.getElementsByName('s_student[]');
+     var s_acyear=document.getElementsByName('s_acyear[]');   // the academic year of each student's own category (UG and PG years can differ)
     //  console.log(s_staff);
      var s_cate=document.getElementById('s_cate').value;
      var pmonth=document.getElementById('pmonth').value;
      var tmonth=document.getElementById('tmonth').value;
-     var ac_year=document.getElementById('ac_year').value;
+     var ac_year=(i<s_acyear.length) ? s_acyear[i].value : '';
      var slength=s_staff.length;
      var precentage=0;
      $('#generated_last_id').val(i);
