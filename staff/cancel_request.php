@@ -20,10 +20,10 @@ if($_SERVER['REQUEST_METHOD']=='POST')
 if($_POST['ldelete']=='Confirm' || $_POST['pdelete']=='Confirm')
 {
      require_once(dirname(__FILE__) . '/../leave_lock_lib.php');
-     $plock=cis_plock_request($GLOBALS["__CIS_MYSQLI"],($_POST['ldelete']=='Confirm') ? 'leave' : 'permission',($_POST['ldelete']=='Confirm') ? $_POST['lconfirm'] : $_POST['pconfirm'],(int)$st_id);
+     $plock=cis_plock_request($GLOBALS["__CIS_MYSQLI"],($_POST['ldelete']=='Confirm') ? 'leave' : 'permission',($_POST['ldelete']=='Confirm') ? $_POST['lconfirm'] : $_POST['pconfirm'],(int)$st_id,true);   // and a closed payroll period (Payroll Close): a cancellation is a status change too
      if(!$plock['ok'])
      {
-          $report=cis_plock_alert($plock['message']);
+          $report=cis_plock_alert($plock['message'],$plock['code']);
           cis_plock_log_blocked('cancel request '.(int)(($_POST['ldelete']=='Confirm') ? $_POST['lconfirm'] : $_POST['pconfirm']),$plock);
           $_POST['ldelete']='';
           $_POST['pdelete']='';
@@ -276,6 +276,7 @@ $stf_id=$row_search['id'];
             if($staff_title)$staff_title.='. ';
             $staff_name=trim(addslashes($staff_title.' '.$staff_initial.' '.$staff_name));
             $attendance_details='';
+            require_once(dirname(__FILE__) . '/../leave_lock_lib.php');   // "Period Closed" indicator of the lists below
             ///////////////////////Leave Request///////////////////////
             $sql_fee="SELECT * FROM 	att_leave_request  where del=1 AND staff_id='$stf_id' AND from_date>='$current_date' AND status<'3'  ORDER BY created_dt ASC";
         
@@ -308,12 +309,13 @@ $stf_id=$row_search['id'];
                $leave_date_string=substr($leave_date_string,0,-2);
 
 
+               $pclose_note=cis_plock_closed_note($GLOBALS["__CIS_MYSQLI"],$stf_id,$from_date,$to_date);   // "Period Closed" indicator (display only; the handler's own check decides)
                $attendance_details.='<tr>
-               <td height="35"><strong>LR'.$request_id.(trim($leave_type)?' | '.$leave_type:'').'</strong><br> '.$leave_date_string.'
+               <td height="35"><strong>LR'.$request_id.(trim($leave_type)?' | '.$leave_type:'').'</strong>'.cis_plock_closed_badge($pclose_note).'<br> '.$leave_date_string.'
                '.(trim($l_comments)?'<br>'.$l_comments:'').'</td>
                <td>'.$status_string[$l_status].' </td>
                
-               <td><a class="btn btn-lg btn-block btn-danger" title="Trash"  data-bs-toggle="modal" data-bs-target="#myModal2" onClick="document.getElementById(\'lreqid\').innerHTML=\'LR'.$request_id.'\'; document.getElementById(\'lconfirm\').value=\''.$r_id.'\';"><i class="uil uil-trash " ></i> Cancel </a></td>
+               <td>'.($pclose_note!=='' ? cis_plock_closed_cancel($pclose_note) : '<a class="btn btn-lg btn-block btn-danger" title="Trash"  data-bs-toggle="modal" data-bs-target="#myModal2" onClick="document.getElementById(\'lreqid\').innerHTML=\'LR'.$request_id.'\'; document.getElementById(\'lconfirm\').value=\''.$r_id.'\';"><i class="uil uil-trash " ></i> Cancel </a>').'</td>
 
 
                </tr>
@@ -344,12 +346,13 @@ $stf_id=$row_search['id'];
 
 
 
+               $pclose_note=cis_plock_closed_note($GLOBALS["__CIS_MYSQLI"],$st_id,$from_date,$to_date);   // "Period Closed" indicator (display only; the handler's own check decides)
                $attendance_details.='<tr>
-               <td height="35"><strong>PR'.$request_id.' | '.$leave_type.'</strong><br>'.$date_str.'
+               <td height="35"><strong>PR'.$request_id.' | '.$leave_type.'</strong>'.cis_plock_closed_badge($pclose_note).'<br>'.$date_str.'
                '.(trim($l_comments)?'<br>'.$l_comments:'').'</td>
                <td>'.$status_string[$l_status].' </td>
                <td></td>
-               <td><a class="btn btn-lg btn-block btn-danger" title="Trash"  data-bs-toggle="modal" data-bs-target="#myModal3" onClick="document.getElementById(\'preqid\').innerHTML=\'PR'.$request_id.'\'; document.getElementById(\'pconfirm\').value=\''.$r_id.'\';"><i class="uil uil-trash " ></i> Cancel </a></td>
+               <td>'.($pclose_note!=='' ? cis_plock_closed_cancel($pclose_note) : '<a class="btn btn-lg btn-block btn-danger" title="Trash"  data-bs-toggle="modal" data-bs-target="#myModal3" onClick="document.getElementById(\'preqid\').innerHTML=\'PR'.$request_id.'\'; document.getElementById(\'pconfirm\').value=\''.$r_id.'\';"><i class="uil uil-trash " ></i> Cancel </a>').'</td>
                </tr>
                ';
 

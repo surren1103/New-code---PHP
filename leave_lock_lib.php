@@ -17,7 +17,12 @@
  * FAIL CLOSED: if the lock table is missing, the lock status cannot be read, or the employee's period cannot be resolved (no usable
  * attendance policy), the write is refused with an administrative message. Reading/viewing is never blocked.
  *
- * Result of every check: array('ok' => bool, 'state' => 'ok'|'locked'|'unverified'|'unresolved', 'code' => '', 'message' => '', 'month' => '', 'period' => array(from, to))
+ * CLOSED PAYROLL (opt-in, $closed_payroll): a payroll month whose 'Salary' row in staff_payroll_log is marked Completed (payroll_complete=1, set and
+ * reopened only through Payroll Close) is closed. The request-creation handlers, every status change of the approval handlers (approve, reject,
+ * back to pending / un-approve) and the staff cancel handlers also refuse a request touching a closed month, even when the month has no lock.
+ * The roster / calendar / schedule guards keep the lock-only rule.
+ *
+ * Result of every check: array('ok' => bool, 'state' => 'ok'|'locked'|'closed'|'unverified'|'unresolved', 'code' => '', 'message' => '', 'month' => '', 'period' => array(from, to))
  */
 require_once(dirname(__FILE__) . '/payroll_period_lib.php');        // cis_payroll_period_start()
 require_once(dirname(__FILE__) . '/payroll_attendance_lib.php');    // cis_payroll_month_ref_for_date()
@@ -60,6 +65,14 @@ if (!function_exists('cis_plock_result')) {
                 $msg .= ' (' . date('d-m-Y', strtotime($period[0])) . ' to ' . date('d-m-Y', strtotime($period[1])) . ')';
             }
             $msg .= ' is locked. Leave, permission and attendance changes that affect it are not allowed. Please contact HR or the system administrator.';
+        } elseif ($state === 'closed') {
+            $code = 'payroll_closed';
+            $msg = 'The payroll period ' . cis_plock_month_label($month);
+            if ($ps > 0) {
+                $period = cis_plock_period_range($month, $ps);
+                $msg .= ' (' . date('d-m-Y', strtotime($period[0])) . ' to ' . date('d-m-Y', strtotime($period[1])) . ')';
+            }
+            $msg .= ' is closed: its payroll is marked Completed in Payroll Close. New requests and any status change (approval, rejection, back to pending, cancellation) that affect it are not allowed. It can be changed only after it is reopened in Payroll Close.';
         } elseif ($state === 'unresolved') {
             $code = 'period_unresolved';
             $msg = 'The payroll period for this employee could not be determined (the attendance policy is missing or invalid), so this change was not saved. Please contact the system administrator.';
@@ -73,10 +86,10 @@ if (!function_exists('cis_plock_result')) {
 }
 
 if (!function_exists('cis_plock_alert')) {
-    /* HTML alert for the web pages (message is escaped). */
-    function cis_plock_alert($message)
+    /* HTML alert for the web pages (message is escaped). $code: the check's code - a closed payroll period is titled as such. */
+    function cis_plock_alert($message, $code = '')
     {
-        return '<div class="alert alert-danger" role="alert"><strong>Locked.</strong> ' . htmlspecialchars($message, ENT_QUOTES, 'UTF-8') . '</div>';
+        return '<div class="alert alert-danger" role="alert"><strong>' . ($code === 'payroll_closed' ? 'Period closed.' : 'Locked.') . '</strong> ' . htmlspecialchars($message, ENT_QUOTES, 'UTF-8') . '</div>';
     }
 }
 
@@ -161,10 +174,14 @@ if (!function_exists('cis_plock_check')) {
      *   $staff_pks: staff_profile_tb.id of every employee the change affects (each is mapped through ITS OWN policy's payroll_start);
      *   $spans:     list of array(from, to) dates (Y-m-d, or any date string; use CIS_PLOCK_OPEN_END for an open-ended range);
      *   $org_wide:  true for a setting that applies to everybody (no employee list): every payroll_start in use is checked.
+     *   $closed_payroll: true = ALSO refuse a date in a closed payroll month ('closed'; a locked month is still reported as 'locked' first);
+     *                    'only' = check closed payroll months only (display helpers); false (default) = the lock alone, as before.
      * No employees and not org-wide = nothing is affected = ok. Never throws: any problem is reported as 'unverified' (fail closed).
      */
-    function cis_plock_check($db, array $staff_pks, array $spans, $org_wide = false)
+    function cis_plock_check($db, array $staff_pks, array $spans, $org_wide = false, $closed_payroll = false)
     {
+        $want_lock = ($closed_payroll !== 'only');
+        $want_closed = ($closed_payroll === true || $closed_payroll === 'only');
         try {
             if (!$db) return cis_plock_result('unverified');
             $norm = array();
@@ -194,10 +211,18 @@ if (!function_exists('cis_plock_check')) {
                 foreach ($norm as $sp) {
                     $a = cis_payroll_month_ref_for_date($sp[0], $ps);
                     $b = cis_payroll_month_ref_for_date($sp[1], $ps);
-                    $res = mysqli_query($db, "SELECT lock_month FROM att_period_lock WHERE is_locked=1 AND lock_month>='$a' AND lock_month<='$b' ORDER BY lock_month LIMIT 1");
-                    if (!$res) return cis_plock_result('unverified');                 // includes a missing table
-                    $row = mysqli_fetch_assoc($res);
-                    if ($row) return cis_plock_result('locked', $row['lock_month'], $ps);
+                    if ($want_lock) {
+                        $res = mysqli_query($db, "SELECT lock_month FROM att_period_lock WHERE is_locked=1 AND lock_month>='$a' AND lock_month<='$b' ORDER BY lock_month LIMIT 1");
+                        if (!$res) return cis_plock_result('unverified');                 // includes a missing table
+                        $row = mysqli_fetch_assoc($res);
+                        if ($row) return cis_plock_result('locked', $row['lock_month'], $ps);
+                    }
+                    if ($want_closed) {                                                    // Payroll Close: the month's 'Salary' row marked Completed
+                        $res = mysqli_query($db, "SELECT payroll_month FROM staff_payroll_log WHERE del=1 AND payroll_type='Salary' AND payroll_complete=1 AND payroll_month>='$a' AND payroll_month<='$b' ORDER BY payroll_month LIMIT 1");
+                        if (!$res) return cis_plock_result('unverified');
+                        $row = mysqli_fetch_assoc($res);
+                        if ($row) return cis_plock_result('closed', date('Y-m-d', strtotime($row['payroll_month'])), $ps);
+                    }
                 }
             }
             return cis_plock_result('ok');
@@ -213,8 +238,9 @@ if (!function_exists('cis_plock_request')) {
      * $kind: 'leave' (att_leave_request), 'defaulter' (att_defaulter, post-leave), 'permission' (att_permission_request).
      * A request that does not exist has nothing to protect (the caller's own "not found" handling applies).
      * $only_staff > 0 restricts the lookup to that employee's own request (cancel pages): somebody else's id counts as "not found".
+     * $closed_payroll: as in cis_plock_check() - the approval and cancel pages pass true (any status change).
      */
-    function cis_plock_request($db, $kind, $id, $only_staff = 0)
+    function cis_plock_request($db, $kind, $id, $only_staff = 0, $closed_payroll = false)
     {
         $tables = array('leave' => 'att_leave_request', 'defaulter' => 'att_defaulter', 'permission' => 'att_permission_request');
         if (!isset($tables[$kind])) return cis_plock_result('unverified');
@@ -226,10 +252,45 @@ if (!function_exists('cis_plock_request')) {
             if (!$res) return cis_plock_result('unverified');
             $row = mysqli_fetch_assoc($res);
             if (!$row) return cis_plock_result('ok');
-            return cis_plock_check($db, array((int)$row['staff_id']), array(array($row['from_date'], $row['to_date'])));
+            return cis_plock_check($db, array((int)$row['staff_id']), array(array($row['from_date'], $row['to_date'])), false, $closed_payroll);
         } catch (Throwable $e) {
             return cis_plock_result('unverified');
         }
+    }
+}
+
+if (!function_exists('cis_plock_closed_note')) {
+    /*
+     * Approval lists (display only - the handlers' own check decides): the "Period Closed" message when ANY date of the request (its staff member,
+     * $from .. $to) is in a closed payroll month, else ''. An unverifiable state shows nothing here; the server check still refuses it.
+     */
+    function cis_plock_closed_note($db, $staff_pk, $from, $to)
+    {
+        $r = cis_plock_check($db, array((int)$staff_pk), array(array($from, $to)), false, 'only');
+        return ($r['state'] === 'closed') ? $r['message'] : '';
+    }
+    /* the indicator next to the request number (inline style: the admin pages use Bootstrap 3, the staff portal Bootstrap 5) */
+    function cis_plock_closed_badge($note)
+    {
+        if ($note === '') return '';
+        return ' <span class="cis-period-closed" style="display:inline-block;background:#c9302c;color:#fff;font-size:11px;font-weight:bold;padding:1px 6px;border-radius:3px;white-space:nowrap;" title="'
+            . htmlspecialchars($note, ENT_QUOTES, 'UTF-8') . '">Period Closed</span>';
+    }
+    /* the line under the Status choices of an approval form: the status cannot be changed */
+    function cis_plock_closed_form_note($note)
+    {
+        if ($note === '') return '';
+        return '<div class="text-danger cis-period-closed-note" style="margin-top:4px;"><strong>Period Closed.</strong> ' . htmlspecialchars($note, ENT_QUOTES, 'UTF-8') . '</div>';
+    }
+    /* attribute for one Status choice of an approval form: in a closed period every choice but the current one is disabled ($checked: ' checked ' or '') */
+    function cis_plock_closed_choice($note, $checked)
+    {
+        return ($note !== '' && trim((string)$checked) === '') ? ' disabled' : '';
+    }
+    /* cancel lists: a disabled Cancel button in place of the active one */
+    function cis_plock_closed_cancel($note)
+    {
+        return '<button type="button" class="btn btn-lg btn-block btn-secondary" disabled title="' . htmlspecialchars($note, ENT_QUOTES, 'UTF-8') . '"> Cancel </button>';
     }
 }
 
