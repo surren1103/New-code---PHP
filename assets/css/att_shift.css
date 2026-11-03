@@ -1,0 +1,22 @@
+/* Monthly Staff Shift Scheduling pages (att_shift_*.php) */
+.shm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.shm-head h4 { margin: 0; }
+.shm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.shm-tools label { margin: 0; font-weight: normal; }
+.shm-note { margin-top: 0; }
+.shm-form, .shm-suggest { border: 1px solid #ddd; border-radius: 4px; padding: 12px; margin-bottom: 16px; background: #fafafa; }
+.shm-form h5, .shm-suggest h5 { margin-top: 0; font-weight: bold; }
+.shm-err { display: block; color: #a94442; font-size: 12px; min-height: 0; }
+.shm-preview { color: #555; }
+.shm-inline { font-weight: normal; margin-top: 7px; }
+.shm-table { font-size: 12px; }
+.shm-table td { vertical-align: middle !important; }
+.shm-chip { display: inline-block; padding: 1px 6px; border-left: 4px solid #999; background: #f2f2f2; font-weight: bold; }
+.shm-badge { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 8px; background: #31708f; color: #fff; font-size: 10px; }
+.shm-inactive td { color: #999; }
+.shm-scope { max-width: 280px; }
+.shm-actions { white-space: nowrap; }
+.shm-actions .btn { margin-right: 4px; }
+.shm-empty { text-align: center; color: #777; }
+.shm-suggest-tools { margin-bottom: 8px; }
+.shm-suggest-tools label { margin-right: 6px; }
