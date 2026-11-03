@@ -60,7 +60,7 @@
       tr.appendChild(el('td', scope.join(' · '), 'shm-scope'));
       tr.appendChild(el('td', s.is_active ? 'Active' : 'Inactive'));
       var act = el('td', null, 'shm-actions');
-      var b1 = el('button', 'Edit', 'btn btn-default btn-xs'); b1.type = 'button'; b1.addEventListener('click', function () { openForm(s); }); act.appendChild(b1);
+      var b1 = el('button', 'Edit', 'btn btn-primary btn-xs shm-btn-edit'); b1.type = 'button'; b1.addEventListener('click', function () { openForm(s); }); act.appendChild(b1);
       var b2 = el('button', s.is_active ? 'Deactivate' : 'Activate', 'btn btn-xs ' + (s.is_active ? 'btn-warning' : 'btn-success')); b2.type = 'button';
       b2.addEventListener('click', function () { setActive(s, !s.is_active); }); act.appendChild(b2);
       tr.appendChild(act);
@@ -134,12 +134,34 @@
     request('POST', fd).then(function (r) { show(r.message, r.ok ? 'success' : 'danger'); load(); });
   }
 
+  /* the browser's own calendar date (YYYY-MM-DD in local time - IST here), not the UTC date (which is the previous day before 05:30 IST) */
+  function localDate() {
+    var d = new Date(), m = d.getMonth() + 1, day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+  }
+  function dmy(ymd) { var p = /^(\d{4})-(\d\d)-(\d\d)$/.exec(ymd || ''); return p ? p[3] + '-' + p[2] + '-' + p[1] : ymd; }
+
+  /*
+   * Suggestions: only the answer to the LATEST request is shown (an older answer that arrives later is ignored), and the table is labelled
+   * with the date its rows belong to - the date the server answered for. When the date field is changed, the old table is cleared at once.
+   */
+  var sgSeq = 0, sgShown = '';
+  function sgLabel(text, stale) { var l = $('sg-shown'); l.textContent = text; l.className = 'shm-sg-shown' + (stale ? ' shm-sg-stale' : ''); }
+  function sgClear(text) { var tb = $('sg-table').tBodies[0]; tb.textContent = ''; var tr = el('tr'), td = el('td', text, 'shm-empty'); td.colSpan = 7; tr.appendChild(td); tb.appendChild(tr); }
+
   function loadSuggestions() {
     var tb = $('sg-table').tBodies[0];
-    tb.textContent = '';
-    request('GET', { action: 'suggest', ref_date: $('sg-date').value }).then(function (r) {
-      if (!r.ok) { show(r.message, 'danger'); return; }
-      if (!r.data.suggestions.length) { var tr = el('tr'), td = el('td', 'No working times cover this date.', 'shm-empty'); td.colSpan = 7; tr.appendChild(td); tb.appendChild(tr); return; }
+    var seq = ++sgSeq, want = $('sg-date').value;
+    sgShown = '';
+    sgClear('Loading…');
+    sgLabel('Loading the working times for ' + (want ? dmy(want) : 'today') + '…', true);
+    request('GET', { action: 'suggest', ref_date: want }).then(function (r) {
+      if (seq !== sgSeq) return;                                    // a newer request was made after this one: drop the stale answer
+      if (!r.ok) { sgClear('Not loaded.'); sgLabel('', false); show(r.message, 'danger'); return; }
+      sgShown = r.data.ref_date;
+      sgLabel('Showing the working times for ' + dmy(r.data.ref_date) + ' (' + r.data.suggestions.length + ' time pair' + (r.data.suggestions.length === 1 ? '' : 's') + ')', false);
+      tb.textContent = '';
+      if (!r.data.suggestions.length) { var tr = el('tr'), td = el('td', 'No working times cover ' + dmy(r.data.ref_date) + '.', 'shm-empty'); td.colSpan = 7; tr.appendChild(td); tb.appendChild(tr); return; }
       r.data.suggestions.forEach(function (g) {
         var tr = el('tr', null, g.valid ? '' : 'shm-inactive');
         tr.appendChild(el('td', g.start_time));
@@ -151,7 +173,7 @@
         tr.appendChild(el('td', notes.join(' ')));
         var a = el('td');
         if (g.valid && !g.exists_as.length) {
-          var b = el('button', 'Use', 'btn btn-default btn-xs'); b.type = 'button';
+          var b = el('button', 'Use', 'btn btn-success btn-xs shm-btn-use'); b.type = 'button';
           b.addEventListener('click', function () {
             openForm(null, { shift_type: g.suggested_type, start_time: g.start_time, end_time: g.end_time, break_minutes: 0,
               source_note: 'suggested from current working times (' + g.staff + ' employees, ' + r.data.ref_date + ')' });
@@ -170,8 +192,11 @@
   $('f-cancel').addEventListener('click', function () { form.hidden = true; clearErrors(); });
   $('shm-new').addEventListener('click', function () { openForm(null); });
   $('shm-status').addEventListener('change', load);
-  $('shm-suggest-open').addEventListener('click', function () { $('shm-suggest').hidden = false; if (!$('sg-date').value) $('sg-date').value = new Date().toISOString().slice(0, 10); loadSuggestions(); });
+  $('shm-suggest-open').addEventListener('click', function () { $('shm-suggest').hidden = false; if (!$('sg-date').value) $('sg-date').value = localDate(); loadSuggestions(); });
   $('sg-load').addEventListener('click', loadSuggestions);
+  $('sg-date').addEventListener('change', function () {
+    if (sgShown !== '' && $('sg-date').value !== sgShown) { ++sgSeq; sgShown = ''; sgClear('Click "Show" to load the working times for ' + (dmy($('sg-date').value) || 'the selected date') + '.'); sgLabel('Date changed - nothing shown yet.', true); }
+  });
   $('sg-close').addEventListener('click', function () { $('shm-suggest').hidden = true; });
 
   request('GET', { action: 'options' }).then(function (r) {

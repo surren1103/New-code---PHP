@@ -18,5 +18,17 @@
 .shm-actions { white-space: nowrap; }
 .shm-actions .btn { margin-right: 4px; }
 .shm-empty { text-align: center; color: #777; }
-.shm-suggest-tools { margin-bottom: 8px; }
-.shm-suggest-tools label { margin-right: 6px; }
+.shm-suggest-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.shm-suggest-tools label { margin: 0; }
+.shm-suggest-tools .shm-date { display: inline-block; width: 11em; max-width: 100%; flex: 0 0 auto; }
+.shm-sg-shown { margin: 0 0 8px; font-weight: bold; color: #31708f; min-height: 1.4em; }
+.shm-sg-shown.shm-sg-stale { font-weight: normal; color: #8a6d3b; }
+/* buttons: explicit colours so the theme does not render them pale grey (looking disabled) */
+.shm .btn.shm-btn-edit { background-color: #1f5f99; border-color: #1a5185; color: #fff; }
+.shm .btn.shm-btn-edit:hover, .shm .btn.shm-btn-edit:focus { background-color: #174a78; color: #fff; }
+/* (!important: the theme fixes .btn-success to a light green on which the white label is hard to read) */
+.shm .btn.shm-btn-use { background-color: #2e7d32 !important; border-color: #276b2b !important; color: #fff !important; }
+.shm .btn.shm-btn-use:hover, .shm .btn.shm-btn-use:focus { background-color: #24632a !important; color: #fff !important; }
+/* the theme fixes the background of .btn-info (!important): keep it and make sure the label is white on it */
+.shm .btn.shm-btn-suggest, .shm .btn.shm-btn-suggest:hover, .shm .btn.shm-btn-suggest:focus { color: #fff !important; }
+.shm .btn.shm-btn-suggest[disabled] { opacity: .55; }

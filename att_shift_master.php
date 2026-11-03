@@ -52,7 +52,7 @@ $e = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                 </select>
               </label>
               <button type="button" class="btn btn-primary btn-sm" id="shm-new"<?PHP echo $installed ? '' : ' disabled'; ?>>New shift</button>
-              <button type="button" class="btn btn-default btn-sm" id="shm-suggest-open"<?PHP echo $installed ? '' : ' disabled'; ?>>Suggestions from current working times</button>
+              <button type="button" class="btn btn-info btn-sm shm-btn-suggest" id="shm-suggest-open"<?PHP echo $installed ? '' : ' disabled'; ?>>Suggestions from current working times</button>
             </div>
           </div>
           <div class="panel-body">
@@ -114,10 +114,11 @@ $e = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
               <p class="help-block">From Staff Working Time rows covering the reference date, active employees only. Nothing is created here: "Use" fills the form, and the shift is created only when you save it.</p>
               <div class="form-inline shm-suggest-tools">
                 <label for="sg-date">Reference date</label>
-                <input type="date" class="form-control input-sm" id="sg-date">
-                <button type="button" class="btn btn-default btn-sm" id="sg-load">Show</button>
+                <input type="date" class="form-control input-sm shm-date" id="sg-date">
+                <button type="button" class="btn btn-primary btn-sm" id="sg-load">Show</button>
                 <button type="button" class="btn btn-link btn-sm" id="sg-close">Close</button>
               </div>
+              <p class="shm-sg-shown" id="sg-shown" role="status" aria-live="polite"></p>
               <div class="table-responsive"><table class="table table-bordered table-condensed shm-table" id="sg-table">
                 <thead><tr><th>Start</th><th>End</th><th>Length</th><th>Employees</th><th>Proposed type</th><th>Notes</th><th></th></tr></thead>
                 <tbody></tbody>
