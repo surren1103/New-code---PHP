@@ -1,0 +1,16 @@
+/* Shift Groups page (att_shift_group.php); shares the base styles of att_shift.css (Shift Master) */
+.sgp .btn.sgp-btn-open { background-color: #1f5f99 !important; border-color: #1a5185 !important; color: #fff !important; }
+.sgp .btn.sgp-btn-open:hover, .sgp .btn.sgp-btn-open:focus { background-color: #174a78 !important; color: #fff !important; }
+.sgp .btn.sgp-btn-remove { background-color: #b23b3b !important; border-color: #9b3232 !important; color: #fff !important; }
+.sgp .btn.sgp-btn-remove[disabled] { background-color: #d9d9d9 !important; border-color: #ccc !important; color: #555 !important; opacity: 1; }
+.sgp-detail { border: 1px solid #ccd6e0; border-radius: 4px; padding: 12px; margin-top: 16px; background: #fbfcfe; }
+.sgp-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sgp-detail-head h5 { margin: 0; font-weight: bold; }
+.sgp-detail-meta { color: #555; margin: 4px 0 10px; }
+.sgp-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #ccd6e0; margin-bottom: 10px; }
+.sgp-tab { border: 1px solid #ccd6e0; border-bottom: none; background: #eef2f6; color: #1f3b57; padding: 5px 12px; border-radius: 4px 4px 0 0; cursor: pointer; }
+.sgp-tab[aria-selected="true"] { background: #fff; font-weight: bold; position: relative; top: 1px; }
+.sgp-add { max-width: 520px; margin-top: 8px; }
+.sgp-add label { font-weight: bold; }
+.sgp-flag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; background: #8a6d3b; color: #fff; font-size: 10px; }
+.sgp-hist-detail { font-family: Menlo, Consolas, monospace; font-size: 11px; white-space: pre-wrap; word-break: break-word; }
