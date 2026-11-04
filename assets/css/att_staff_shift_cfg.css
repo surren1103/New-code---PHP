@@ -1,0 +1,27 @@
+/* Shift Configuration panel of Edit Profile / New Profile (att_staff_shift_cfg.js) */
+.scfg .panel-body { padding: 10px 15px; }
+.scfg-row { margin-bottom: 8px; }
+/* (!important: the theme's .help-block / .form-control display rules would otherwise show hidden parts) */
+.scfg [hidden] { display: none !important; }
+.scfg-label { display: block; font-weight: bold; margin-bottom: 2px; }
+.scfg-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.scfg-inline .scfg-label { flex-basis: 100%; margin-bottom: 0; }
+.scfg-inline input, .scfg-inline select { width: auto; min-width: 160px; }
+.scfg-err { display: block; color: #a94442; font-size: 12px; }
+.scfg-err:empty { display: none; }
+.scfg-window { margin: 2px 0 0; font-size: 12px; }
+.scfg-note { font-size: 12px; color: #555; }
+.scfg-now { font-weight: bold; color: #1f3b57; margin-bottom: 2px; }
+.scfg-att { color: #555; font-size: 12px; }
+.scfg-warn { color: #8a6d3b; background: #fcf8e3; border: 1px solid #faebcc; padding: 6px 8px; border-radius: 3px; }
+.scfg-daywise { background: #fcf8e3; border: 1px solid #faebcc; padding: 6px 8px; border-radius: 3px; }
+.scfg-daywise label { font-weight: normal; margin: 0; }
+.scfg-history h6 { font-weight: bold; margin: 12px 0 4px; }
+.scfg-table { font-size: 12px; }
+.scfg-table tr.scfg-cur td { background: #eef6ee; }
+.scfg-wrap .table-responsive { overflow-x: auto; }
+/* (!important: the theme draws the default buttons grey, which looks disabled) - colours of the Shift Master buttons */
+.scfg .btn.scfg-btn-save { background-color: #2e7d32 !important; border-color: #276b2b !important; color: #fff !important; }
+.scfg .btn.scfg-btn-save:hover, .scfg .btn.scfg-btn-save:focus { background-color: #24632a !important; color: #fff !important; }
+.scfg .btn.scfg-btn-save[disabled] { opacity: .6; }
+.scfg .btn.scfg-btn-cancel { background-color: #b23b3b !important; border-color: #9b3232 !important; color: #fff !important; }

@@ -745,6 +745,7 @@ while(($row_section=mysqli_fetch_array($result_section))!=false)
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<?PHP   echo $basic_style_details_array['basic'].$basic_style_details_array['date_picker'].$basic_style_details_array['drop_down'];; ?>
+    <link rel="stylesheet" href="assets/css/att_staff_shift_cfg.css?v=<?PHP echo (int)@filemtime(__DIR__ . '/assets/css/att_staff_shift_cfg.css'); ?>">
   </head>
   <body>
   <section id="container" >
@@ -932,6 +933,8 @@ while(($row_section=mysqli_fetch_array($result_section))!=false)
    <?PHP   echo $basic_js_details_array['basic'].$basic_js_details_array['drop_down'].$basic_js_details_array['date_picker']; ?>
 
    <script src="staff_profile.js?v=2" type="text/javascript"></script>
+   <script src="assets/js/att_staff_shift_cfg.js?v=<?PHP echo (int)@filemtime(__DIR__ . '/assets/js/att_staff_shift_cfg.js'); ?>"></script>
+
     <script>
       $(document).ready(function() {
         resetCalendar()

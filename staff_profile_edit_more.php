@@ -8,6 +8,7 @@ error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include_once('widget.php');
 require_once(dirname(__FILE__) . '/page_gate.php');
 cis_admin_page_gate('staff_profile_edit.php');   // AJAX endpoint of that page: same menu permission, checked before any lookup (the gate exits when denied)
+require_once(dirname(__FILE__) . '/att_staff_shift_cfg_lib.php');   // Shift Configuration panel (cis_scfg_profile_panel)
 if($_SERVER['REQUEST_METHOD']=="GET")
 {
 $flag=$_GET['flag'];
@@ -828,7 +829,12 @@ $form_data.='<div class="col-sm-6 student_container">
         </section>
         </div>
 
-		 </div>
+		 </div>';
+
+       ////////////////////////////////Shift Configuration (own endpoint and transaction; its inputs have no name, so Update Profile never sends them)
+       $form_data.='<div class="row">'.cis_scfg_profile_panel('edit', $st_id).'</div>';
+
+       $form_data.='
 		 <div class="row">';
 
 

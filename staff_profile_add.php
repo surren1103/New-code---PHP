@@ -8,6 +8,7 @@ error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
 require_once(dirname(__FILE__) . '/page_gate.php');
 cis_admin_page_gate(basename(__FILE__)); // deny before any POST/write below runs
+require_once(dirname(__FILE__) . '/att_staff_shift_cfg_lib.php');   // Shift Configuration panel + cis_scfg_after_add()
 
 if($_SERVER['REQUEST_METHOD']=='POST')
 {
@@ -270,6 +271,12 @@ $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], "INSERT INTO staff_ecurricular_tb
   insert_log($log_object);
   $report='<div class="alert alert-success fade in"><button data-dismiss="alert" class="close close-sm" type="button"><i class="icon-remove"></i></button><strong>Success!</strong> Added Successfully...</div>';
 
+////////////Shift Configuration: its own transaction AFTER the employee exists; a failure is reported, the employee stays///////////////
+ if ((int)$r_id > 0) {
+  $shcfg = cis_scfg_after_add($GLOBALS["__CIS_MYSQLI"], (int)$r_id, $_POST, array('user' => substr((string)$_SESSION['empusername_login'], 0, 70), 'ip' => cis_shift_client_ip(), 'ua' => (string)($_SERVER['HTTP_USER_AGENT'] ?? '')), date('Y-m-d'));
+  if ($shcfg['status'] !== 'none')
+   $report.='<div class="alert alert-' . ($shcfg['status'] === 'saved' ? 'info' : 'warning') . ' fade in scfg-add-result">' . htmlspecialchars($shcfg['message'], ENT_QUOTES, 'UTF-8') . '</div>';
+ }
 
 }
 }
@@ -405,6 +412,7 @@ while(($row_section=mysqli_fetch_array($result_section))!=false)
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<?PHP   echo $basic_style_details_array['basic'].$basic_style_details_array['date_picker'].$basic_style_details_array['drop_down']; ?>
+    <link rel="stylesheet" href="assets/css/att_staff_shift_cfg.css?v=<?PHP echo (int)@filemtime(__DIR__ . '/assets/css/att_staff_shift_cfg.css'); ?>">
   </head>
   <body>
   <section id="container" >
@@ -828,6 +836,9 @@ Part Time </label>
         </div>
         </section>
         </div>
+
+        <?PHP //////////////////////////////// Shift Configuration (saved after the employee is created; a failure never undoes the employee) ?>
+        <?PHP echo cis_scfg_profile_panel('add', 0); ?>
 
          <?PHP ////////////////////////////////RIT Council Reg Details ////////////////////////////// ?>
         <div class="col-sm-4 student_container">
@@ -1434,6 +1445,7 @@ while(($row_section=mysqli_fetch_array($result_section))!=false)
   <span id="update_script">  </span>
    <?PHP   echo $basic_js_details_array['basic'].$basic_js_details_array['drop_down'].$basic_js_details_array['date_picker']; ?>
    <script src="staff_profile.js?v=2"></script>
+   <script src="assets/js/att_staff_shift_cfg.js?v=<?PHP echo (int)@filemtime(__DIR__ . '/assets/js/att_staff_shift_cfg.js'); ?>"></script>
  <script>
       $(document).ready(function() {
         resetCalendar()
