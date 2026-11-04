@@ -1,0 +1,34 @@
+/* Rotation Patterns page (att_shift_pattern.php); shares the base styles of att_shift.css (Shift Master) and att_shift_group.css (Shift Groups) */
+.spt-fill { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 4px 0 8px; }
+.spt-fill label { margin: 0; font-weight: normal; }
+.spt-fill select { width: auto; max-width: 260px; }
+.spt-fill .spt-fill-wo { color: #555; }
+/* wide tables scroll inside their own frame at every width (Bootstrap 3 does so only below 768px): never a page-level scroll */
+.spt .table-responsive { overflow-x: auto; }
+.spt-grid { min-width: 760px; }
+.spt-grid th, .spt-grid td { text-align: center; vertical-align: middle !important; }
+.spt-grid .spt-week { white-space: nowrap; background: #eef2f6; }
+.spt-grid select.spt-day { width: 100%; min-width: 92px; padding: 2px 4px; height: 28px; border-left: 4px solid #ccd6e0; }
+.spt-cap { display: block; margin-top: 2px; font-size: 11px; line-height: 1.25; color: #333; white-space: normal; overflow-wrap: anywhere; }
+.spt-grid select.spt-wo { background: #f1f1f1; color: #555; }
+.spt-grid select.spt-none { border-color: #c9302c; border-left-color: #c9302c; }
+.spt-grid select.spt-off { background: #fbeaea; }
+/* read-only day cells: code on one line, timing on the next, so the week table fits without cutting either */
+.spt-cell { white-space: normal; font-size: 12px; }
+.spt-cell .shm-chip { border-left: 4px solid #ccd6e0; white-space: nowrap; }
+.spt-cell-wo { background: #f1f1f1; color: #555; }
+.spt-time { display: block; margin-top: 2px; color: #333; white-space: nowrap; }
+.spt-summary { margin: 4px 0 8px; color: #1f3b57; }
+.spt-summary-todo { color: #a94442; }
+.spt-summary-warn { color: #8a6d3b; }
+.spt-usewarn { margin: 6px 0 10px; }
+.spt-ptools { flex-wrap: wrap; }
+.spt-ptools select { width: auto; }
+.spt-monday td { border-top: 2px solid #9fb3c8 !important; }
+.spt-usage-counts { font-weight: bold; color: #1f3b57; }
+.spt .btn.sgp-btn-remove[disabled] { cursor: not-allowed; }
+/* (!important: the theme draws .btn-default grey with a white label, which looks disabled) - same colours as the Shift Master edit button */
+.spt .btn#p-fill-btn, .spt .btn#p-copy { background-color: #1f5f99 !important; border-color: #1a5185 !important; color: #fff !important; }
+.spt .btn#p-fill-btn:hover, .spt .btn#p-fill-btn:focus, .spt .btn#p-copy:hover, .spt .btn#p-copy:focus { background-color: #174a78 !important; color: #fff !important; }
+.spt .btn#p-cancel { background-color: #fff !important; border-color: #8aa0b6 !important; color: #1f3b57 !important; }
+.spt .btn#p-cancel:hover, .spt .btn#p-cancel:focus { background-color: #eef2f6 !important; color: #1f3b57 !important; }
