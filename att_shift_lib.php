@@ -81,16 +81,31 @@ if (!function_exists('cis_shift_types')) {
 
     /* ------------------------------------------------------------------ database */
 
-    /* rows of a prepared statement ($types: mysqli bind types, one per param) */
+    /*
+     * rows of a prepared statement ($types: mysqli bind types, one per param). A failed read is never an empty result: the server can report
+     * an error (e.g. the lock wait timeout of a FOR UPDATE / LOCK IN SHARE MODE read) when the rows are fetched, so a failed fetch is checked
+     * too. Lock wait timeout (1205) / deadlock (1213): CisShiftError 'conflict' (another change of the same rows at the same moment; the
+     * caller's transaction is rolled back by its own error handling). Any other failure: RuntimeException('query failed'), as before.
+     */
     function cis_shift_rows($db, $sql, $types = '', array $params = array())
     {
         $st = mysqli_prepare($db, $sql);
         if (!$st) throw new RuntimeException('prepare failed');
         if ($types !== '') mysqli_stmt_bind_param($st, $types, ...$params);
-        if (!mysqli_stmt_execute($st)) { mysqli_stmt_close($st); throw new RuntimeException('query failed'); }
-        $res = mysqli_stmt_get_result($st);
+        $errno = 0; $res = false;
+        try {
+            if (!mysqli_stmt_execute($st)) $errno = (int)mysqli_stmt_errno($st) ?: -1;
+            else { $res = mysqli_stmt_get_result($st); if ($res === false) $errno = (int)mysqli_stmt_errno($st); }
+        } catch (mysqli_sql_exception $e) {
+            $errno = (int)$e->getCode() ?: -1;
+        }
+        if ($errno !== 0) {
+            mysqli_stmt_close($st);
+            if ($errno === 1205 || $errno === 1213) throw new CisShiftError('conflict', 'The same data is being changed by someone else at this moment. Please try again. Nothing was changed.');
+            throw new RuntimeException('query failed');
+        }
         $out = array();
-        while ($res && ($r = mysqli_fetch_assoc($res))) $out[] = $r;
+        if ($res !== false) while (($r = mysqli_fetch_assoc($res))) $out[] = $r;      // no result set and no error: array(), as before
         mysqli_stmt_close($st);
         return $out;
     }
