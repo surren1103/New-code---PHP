@@ -1,0 +1,185 @@
+/* Shift Allocation page (att_shift_allocation.php); shares the base styles of att_shift.css (Shift Master) */
+.sal [hidden], .sal-dlg [hidden] { display: none !important; }
+.sal-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.sal .btn.sal-nav-on { background-color: #1f5f99 !important; border-color: #1a5185 !important; color: #fff !important; }
+.sal .btn.sal-nav-link { background-color: #fff !important; border-color: #1f5f99 !important; color: #1f5f99 !important; }
+.sal .btn.sal-nav-link:hover, .sal .btn.sal-nav-link:focus { background-color: #eef4fa !important; }
+
+/* filters */
+.sal-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-bottom: 4px; }
+.sal-f { display: flex; flex-direction: column; min-width: 0; }
+.sal-f > label, .sal-flabel { margin: 0 0 2px; font-weight: bold; font-size: 12px; color: #333; }
+.sal-f .form-control { width: auto; min-width: 120px; max-width: 100%; }
+.sal-f-dept .form-control { min-width: 200px; }
+.sal-f-q .form-control { min-width: 170px; }
+.sal-pair { display: flex; gap: 4px; }
+.sal-pair .form-control { min-width: 0; }
+.sal-checks { display: flex; flex-wrap: wrap; gap: 2px 12px; min-height: 30px; align-items: center; }
+.sal-checks label { margin: 0; font-weight: normal; white-space: nowrap; }
+.sal-help { font-size: 12px; margin: 2px 0 10px; }
+
+/* buttons (!important: the theme draws default buttons pale grey, which looks disabled) */
+.sal .btn.sal-btn-process, .sal .btn.sal-btn-apply { background-color: #1f5f99 !important; border-color: #1a5185 !important; color: #fff !important; }
+.sal .btn.sal-btn-save, .sal-dlg .btn.sal-btn-save { background-color: #2e7d32 !important; border-color: #276b2b !important; color: #fff !important; }
+.sal .btn.sal-btn-publish, .sal-dlg .btn.sal-btn-publish { background-color: #6a3d9a !important; border-color: #5b3485 !important; color: #fff !important; }
+.sal .btn.sal-btn-cancel { background-color: #b23b3b !important; border-color: #9b3232 !important; color: #fff !important; }
+.sal .btn.sal-btn-plain, .sal-dlg .btn.sal-btn-plain { background-color: #fff !important; border-color: #aab6c2 !important; color: #1f3b57 !important; }
+.sal .btn[disabled], .sal-dlg .btn[disabled] { opacity: .5; cursor: not-allowed; }
+
+/* status of the department / month */
+.sal-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 10px; margin-bottom: 10px; border: 1px solid #ccd6e0; border-radius: 4px; background: #f5f8fb; }
+.sal-unit { font-weight: bold; color: #1f3b57; }
+.sal-badge { display: inline-block; padding: 1px 9px; border-radius: 10px; font-size: 11px; font-weight: bold; letter-spacing: .03em; color: #fff; background: #6b7785; }
+.sal-badge.sal-b-PUBLISHED { background: #2e7d32; }
+.sal-badge.sal-b-AMENDED { background: #b26a00; }
+.sal-sline { font-size: 12px; color: #444; }
+.sal-sbtns { margin-left: auto; display: flex; gap: 6px; }
+
+.sal-notice { padding: 6px 10px; margin-bottom: 8px; border-radius: 3px; border: 1px solid; font-size: 12px; }
+.sal-notice ul { margin: 4px 0 0; padding-left: 18px; }
+.sal-notice .btn { margin-left: 6px; }
+.sal-n-danger { color: #8a1f1f; background: #fbeaea; border-color: #ebc1c1; }
+.sal-n-warn { color: #6d4c00; background: #fcf8e3; border-color: #faebcc; }
+.sal-n-info { color: #1f3b57; background: #eef4fa; border-color: #ccd6e0; }
+
+/* preview and versions boxes */
+.sal-box { border: 1px solid #ccd6e0; border-radius: 4px; padding: 10px 12px; margin-bottom: 12px; background: #fbfcfe; }
+.sal-box-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sal-box-head h5 { margin: 0; font-weight: bold; }
+.sal-box-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.sal-box-foot .help-block { margin: 0; font-size: 12px; }
+.sal-proc-sum { margin: 6px 0; }
+.sal-proc-sum b { margin-right: 2px; }
+.sal-ptable td { font-size: 12px; }
+.sal-plist { margin: 0; padding: 0; list-style: none; }
+.sal-plist li { display: inline-block; margin: 1px 6px 1px 0; white-space: nowrap; }
+.sal-vinfo { margin: 6px 0; }
+.sal-ok { color: #2e7d32; font-weight: bold; }
+.sal-bad { color: #b23b3b; font-weight: bold; }
+
+/* the grid: the employee column stays visible while the dates scroll sideways */
+.sal-gridwrap { position: relative; overflow: auto; max-height: 70vh; border: 1px solid #c9d3dd; border-radius: 3px; background: #fff; -webkit-overflow-scrolling: touch; }
+.sal-gridwrap:focus { outline: 2px solid #1f5f99; outline-offset: 1px; }
+.sal-grid { border-collapse: separate; border-spacing: 0; font-size: 11px; min-width: 100%; }
+.sal-grid th, .sal-grid td { border-right: 1px solid #e1e6eb; border-bottom: 1px solid #e1e6eb; padding: 0; }
+.sal-grid thead th { position: sticky; top: 0; z-index: 2; background: #eef2f6; color: #1f3b57; text-align: center; font-weight: bold; padding: 3px 2px; }
+.sal-grid thead tr.sal-hd2 th { top: 22px; }
+.sal-grid thead th.sal-hm { text-align: left; padding-left: 6px; height: 22px; }
+.sal-grid thead th.sal-hm span { position: sticky; left: 198px; }      /* the month stays readable next to the employee column */
+.sal-grid .sal-emp { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; min-width: 190px; max-width: 190px; padding: 3px 6px; border-right: 2px solid #b8c4d0; font-weight: normal; vertical-align: top; }
+.sal-grid thead .sal-emp { z-index: 3; background: #e4eaf0; }
+.sal-grid tbody tr:nth-child(even) .sal-emp { background: #fafbfc; }
+.sal-ename { display: block; font-weight: bold; color: #1f3b57; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sal-ecode { display: block; color: #555; }
+.sal-eper { display: block; color: #777; font-size: 10px; }
+.sal-eflag { display: inline-block; margin: 1px 3px 0 0; padding: 0 5px; border-radius: 8px; font-size: 10px; color: #fff; background: #8a6d3b; }
+.sal-eflag.sal-f-lock { background: #b23b3b; }
+.sal-dh { min-width: 58px; }
+.sal-dh .sal-dn { display: block; font-size: 12px; }
+.sal-dh .sal-dw { display: block; font-weight: normal; font-size: 10px; }
+.sal-dh.sal-we { background: #e2e8ee; color: #8a1f1f; }
+.sal-dh.sal-today { background: #1f5f99; color: #fff; }
+.sal-dh.sal-past { color: #7d8a96; }
+.sal-rowmsg { padding: 6px 8px !important; color: #8a1f1f; background: #fbeaea; text-align: left; }
+
+/* one cell */
+.sal-grid td.sal-cell { height: 40px; vertical-align: middle; text-align: center; }
+.sal-grid td.sal-cell.sal-we { background: #f6f8fa; }
+.sal-c { display: block; width: 100%; height: 100%; min-height: 40px; padding: 2px 2px; border: 0; background: transparent; font: inherit; color: #222; cursor: pointer; position: relative; line-height: 1.15; }
+.sal-c:hover { background: rgba(31, 95, 153, .08); }
+.sal-c:focus { outline: 2px solid #1f5f99; outline-offset: -2px; }
+.sal-sc { display: block; font-weight: bold; font-size: 11px; border-left: 3px solid #999; padding-left: 3px; margin: 0 2px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sal-st { display: block; font-size: 10px; color: #444; white-space: nowrap; }
+.sal-wo { display: inline-block; font-weight: bold; font-size: 9px; letter-spacing: .03em; color: #fff; background: #4a5b6d; border-radius: 2px; padding: 2px 3px; }
+.sal-clr { color: #888; font-style: italic; font-size: 10px; }
+.sal-oth { display: block; font-size: 9px; color: #555; }
+.sal-mark { position: absolute; top: 1px; font-size: 9px; font-weight: bold; line-height: 1; padding: 1px 2px; border-radius: 2px; }
+.sal-mark.sal-m-hol { right: 1px; color: #fff; background: #c0392b; }
+.sal-mark.sal-m-stale { left: 1px; color: #fff; background: #d35400; }
+.sal-mark.sal-m-lock { right: 1px; bottom: 1px; top: auto; }
+.sal-grid td.sal-cell.sal-hol { background-color: #fdeceb; }
+td.sal-cell.sal-past .sal-c { opacity: .78; }
+td.sal-cell.sal-past { background-image: linear-gradient(0deg, rgba(0, 0, 0, .025), rgba(0, 0, 0, .025)); }
+td.sal-cell.sal-ro .sal-c { cursor: default; color: #555; }
+td.sal-cell.sal-ro { background-image: repeating-linear-gradient(135deg, transparent 0 5px, rgba(0, 0, 0, .05) 5px 7px); }
+.sal-grid td.sal-cell.sal-other { background-color: #eceff2; }
+td.sal-cell.sal-other .sal-sc { opacity: .7; }
+td.sal-cell.sal-stale .sal-c { box-shadow: inset 0 0 0 2px #d35400; }
+td.sal-cell.sal-pend .sal-c { box-shadow: inset 0 0 0 2px #2e7d32; background: #eef8ee; }
+td.sal-cell.sal-pend .sal-c::after { content: ''; position: absolute; right: 2px; bottom: 2px; width: 6px; height: 6px; border-radius: 50%; background: #2e7d32; }
+td.sal-cell.sal-err .sal-c { box-shadow: inset 0 0 0 2px #b23b3b; background: #fbeaea; }
+td.sal-out { background: repeating-linear-gradient(45deg, #f3f3f3 0 4px, #fff 4px 8px); }
+.sal-grid tr.sal-rlock td.sal-cell { background-color: #f4eeee; }
+
+/* legend */
+.sal-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; padding: 0; margin: 8px 0 0; font-size: 11px; color: #444; }
+.sal-key { display: inline-block; min-width: 22px; height: 16px; line-height: 14px; padding: 0 3px; margin-right: 3px; vertical-align: middle; text-align: center; border: 1px solid #c9d3dd; font-size: 9px; font-weight: bold; }
+.sal-k-shift { border-left: 3px solid #1f5f99; }
+.sal-k-wo { background: #4a5b6d; color: #fff; border-color: #4a5b6d; }
+.sal-k-hol { background: #fdeceb; color: #c0392b; }
+.sal-k-we { background: #e2e8ee; }
+.sal-k-past { background: #ececec; }
+.sal-k-ro { background: repeating-linear-gradient(135deg, #fff 0 4px, #ddd 4px 6px); }
+.sal-k-lock { font-size: 10px; background: #f4eeee; }
+.sal-k-other { background: #eceff2; color: #555; font-weight: normal; }
+.sal-k-clr { color: #888; font-style: italic; font-weight: normal; }
+.sal-k-stale { box-shadow: inset 0 0 0 2px #d35400; color: #d35400; }
+.sal-k-pend { box-shadow: inset 0 0 0 2px #2e7d32; background: #eef8ee; }
+.sal-k-out { background: repeating-linear-gradient(45deg, #eee 0 3px, #fff 3px 6px); }
+
+/* save / cancel / close (below the grid, as the other HRMS screens) */
+.sal-actions { position: sticky; bottom: 0; z-index: 4; margin-top: 12px; padding: 8px 0 4px; background: #fff; border-top: 1px solid #dde3e9; }
+.sal-reason { max-width: 640px; margin-bottom: 6px; }
+.sal-reason label { font-weight: bold; margin-bottom: 2px; }
+.sal-abtns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.sal-pending { margin-right: auto; font-size: 12px; color: #555; }
+.sal-pending.sal-has { color: #2e7d32; font-weight: bold; }
+
+/* dialogs */
+.sal-dlg { width: 560px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); padding: 14px 16px; border: 1px solid #aab6c2; border-radius: 6px; box-shadow: 0 8px 30px rgba(0, 0, 0, .25); color: #222; }
+.sal-dlg::backdrop { background: rgba(20, 30, 40, .45); }
+.sal-dlg h5 { margin: 0 0 8px; font-weight: bold; font-size: 15px; color: #1f3b57; }
+.sal-dlg fieldset { border: 0; padding: 0; margin: 8px 0 4px; min-width: 0; }
+.sal-dlg legend { font-size: 13px; font-weight: bold; border: 0; margin: 0 0 4px; width: auto; }
+.sal-facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 0 0 6px; font-size: 12px; }
+.sal-facts dt { color: #555; font-weight: normal; }
+.sal-facts dd { margin: 0; }
+.sal-opts { display: flex; flex-direction: column; gap: 2px; max-height: 40vh; overflow: auto; }
+.sal-opts label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 4px 6px; font-weight: normal; border: 1px solid #e1e6eb; border-radius: 3px; cursor: pointer; }
+.sal-opts label:hover { background: #f3f6f9; }
+.sal-opts .sal-sw { display: inline-block; width: 10px; height: 18px; border-radius: 2px; background: #999; flex: 0 0 auto; }
+.sal-opts .sal-oc { font-weight: bold; min-width: 52px; }
+.sal-opts .sal-ot { color: #555; font-size: 12px; }
+.sal-opts .sal-ox { color: #b23b3b; }
+.sal-claim { display: flex; gap: 6px; align-items: flex-start; font-weight: normal; margin: 6px 0 0; padding: 6px 8px; background: #fcf8e3; border: 1px solid #faebcc; border-radius: 3px; }
+.sal-claim input { margin-top: 2px; }
+.sal-note { margin-top: 6px; }
+.sal-note label { font-weight: bold; margin-bottom: 2px; }
+.sal-dmsg { margin: 4px 0; padding: 6px 8px; border-radius: 3px; background: #fbeaea; border: 1px solid #ebc1c1; color: #8a1f1f; font-size: 12px; }
+.sal-dmsg.sal-dinfo { background: #eef4fa; border-color: #ccd6e0; color: #1f3b57; }
+.sal-dbtns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
+.sal-wlist { list-style: none; padding: 0; margin: 6px 0; max-height: 45vh; overflow: auto; font-size: 12px; }
+.sal-wlist li { padding: 4px 0; border-bottom: 1px solid #eee; }
+.sal-wlist label { font-weight: normal; display: flex; gap: 6px; margin: 0; }
+
+/* tablet / phone */
+@media (max-width: 991px) {
+  .sal-sbtns { margin-left: 0; }
+}
+@media (max-width: 767px) {
+  .sal-filters { gap: 6px 8px; }
+  .sal-f { flex: 1 1 45%; }
+  .sal-f-dept, .sal-f-month, .sal-f-q, .sal-f-proc { flex-basis: 100%; }
+  .sal-f .form-control, .sal-f-dept .form-control, .sal-f-q .form-control { width: 100%; min-width: 0; }
+  .sal-pair .form-control { flex: 1 1 50%; }
+  .sal-f-btn { flex: 1 1 100%; }
+  .sal-f-btn .btn { width: 100%; }
+  .sal-grid .sal-emp { min-width: 112px; max-width: 112px; padding: 3px 4px; }
+  .sal-eper { display: none; }
+  .sal-grid thead th.sal-hm span { left: 120px; }
+  .sal-dh { min-width: 50px; }
+  .sal-gridwrap { max-height: 65vh; }
+  .sal-abtns .btn { flex: 1 1 auto; }
+  .sal-pending { flex-basis: 100%; }
+  .sal-dlg { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 8px 8px 0 0; }
+}
