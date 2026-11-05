@@ -237,13 +237,24 @@ t('5b history of section 3: only the successful save (END + CREATE) and cancel (
 
 /* ================================================================ 6. static checks */
 $src = (string)file_get_contents($root . '/att_shift_lib.php');
-preg_match('/function cis_shift_rows\(.*?\n    }\n/s', $src, $m); $fn = $m[0] ?? '';
+preg_match('/function cis_shift_rows\(.*?\r?\n    }\r?\n/s', $src, $m, PREG_OFFSET_CAPTURE); $fn = $m[0][0] ?? '';      // LF or CRLF checkout
 t('6a cis_shift_rows(): a false result fetch is an error (with the statement\'s error code), lock timeout / deadlock -> CisShiftError conflict', strpos($fn, '$res === false') !== false && strpos($fn, 'mysqli_stmt_errno($st)') !== false
    && preg_match('/1205.*1213|1213.*1205/', $fn) && strpos($fn, "new CisShiftError('conflict'") !== false && strpos($fn, 'while ($res &&') === false, $fn);
-$diff = (string)shell_exec('git -C ' . escapeshellarg($root) . ' diff --numstat -- att_shift_lib.php');
-$hunks = (string)shell_exec('git -C ' . escapeshellarg($root) . ' diff -U0 -- att_shift_lib.php');
-preg_match_all('/^@@ -(\d+)/m', $hunks, $hm);
-t('6b att_shift_lib.php: only cis_shift_rows() changed (every changed line is inside the function)', $diff !== '' && count(array_filter($hm[1], function ($l) { return $l < 80 || $l > 110; })) === 0, array($diff, $hm[1]));
+// against 10651cc (the commit before the cis_shift_rows() fix), committed or not: the old lines and the current lines of every hunk lie
+// inside cis_shift_rows() (its comment block included), and the added lines carry the correction
+$base = '10651cc';
+$known = trim((string)shell_exec('git -C ' . escapeshellarg($root) . ' cat-file -t ' . $base . ' 2>&1')) === 'commit';
+$hunks = $known ? (string)shell_exec('git -C ' . escapeshellarg($root) . ' diff -U0 ' . $base . ' -- att_shift_lib.php') : '';
+preg_match_all('/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/m', $hunks, $hm, PREG_SET_ORDER);
+$fnFrom = isset($m[0][1]) ? substr_count(substr($src, 0, $m[0][1]), "\n") + 1 : 0; $fnTo = $fnFrom + substr_count($fn, "\n") - 1;
+$lines = preg_split('/\r?\n/', $src);
+while ($fnFrom > 1 && preg_match('#^\s*(/\*|\*)#', $lines[$fnFrom - 2])) $fnFrom--;      // the comment block right above the function
+$outside = array_filter($hm, function ($h) use ($fnFrom, $fnTo) { $n = $h[4] ?? '1'; $n = $n === '' ? 1 : (int)$n;
+    return (int)$h[1] < 80 || (int)$h[1] > 110 || ($n > 0 && ((int)$h[3] < $fnFrom || (int)$h[3] + $n - 1 > $fnTo)); });
+preg_match_all('/^\+(?!\+\+).*$/m', $hunks, $added); $added = implode("\n", $added[0]);
+t('6b att_shift_lib.php vs ' . $base . ': only cis_shift_rows() changed (every changed line is inside the function) and the change is the lock-wait correction',
+   $known && count($hm) > 0 && count($outside) === 0 && $fnFrom > 0 && strpos($added, '1205') !== false && strpos($added, '1213') !== false && strpos($added, "new CisShiftError('conflict'") !== false,
+   array($known, $fnFrom, $fnTo, array_map(function ($h) { return $h[0]; }, $hm)));
 
 /* ================================================================ 7. clean-up and end state */
 mysqli_close($C1); $cleanup();

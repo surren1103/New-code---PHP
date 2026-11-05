@@ -313,7 +313,7 @@ t('10a publication never UPDATEs / DELETEs a version or snapshot (only INSERT); 
 t('10b one transaction: the unit row locked first, the existing lock check before commit, rollback on any error', strpos($code, 'mysqli_begin_transaction') < strpos($code, 'att_shift_schedule_publish WHERE dept_id = ? AND payroll_month = ? FOR UPDATE')
    && strpos($code, 'cis_plock_check(') < strpos($code, 'mysqli_commit') && strpos($code, 'mysqli_rollback') !== false);
 t('10c the four immutability triggers are intact', (int)one("SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME LIKE 'trg010%'") === 4);
-preg_match('/function cis_salc_published\(.*?\n    }\n/s', file_get_contents($root . '/att_shift_alloc_publish_lib.php'), $pm);
+preg_match('/function cis_salc_published\(.*?\r?\n    }\r?\n/s', file_get_contents($root . '/att_shift_alloc_publish_lib.php'), $pm);
 t('10d showing a published version never reads the employee identity live: cis_salc_published() does not touch the staff profile', ($pm[0] ?? '') !== '' && stripos($pm[0], 'staff_profile') === false && stripos($pm[0], 'cis_scfg_staff') === false);
 
 /* ================================================================ 12. frozen employee identity (database update 011) */
