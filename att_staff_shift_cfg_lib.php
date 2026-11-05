@@ -69,15 +69,30 @@ if (!function_exists('cis_scfg_installed')) {
 
     /* ------------------------------------------------------------------ the employee */
 
+    /*
+     * THE display name of an employee for shift scheduling: "Title. Name Initial" ("Ms. Anna K"). Each part is trimmed; an empty part is left
+     * out with its separator; a title gets exactly one full stop ("Dr." stays "Dr."). The Shift Allocation grid and the frozen identity of a
+     * published snapshot (database update 011) both come from this function (through cis_scfg_staff()); a published schedule shows the frozen value.
+     */
+    function cis_scfg_display_name($title, $name, $initial)
+    {
+        $t = trim((string)$title); $n = trim((string)$name); $i = trim((string)$initial);
+        $parts = array();
+        if ($t !== '') $parts[] = rtrim($t, '.') !== '' ? rtrim($t, '.') . '.' : '';
+        if ($n !== '') $parts[] = $n;
+        if ($i !== '') $parts[] = $i;
+        return implode(' ', array_filter($parts, 'strlen'));
+    }
+
     /* id, code, name, policy, category, joining / relieving dates of an active (not deleted) employee, or null. No other personal data. */
     function cis_scfg_staff($db, $pk)
     {
         $r = cis_shift_rows($db, 'SELECT id, staff_id, staff_title, staff_name, staff_initial, att_category, job_category, joined_date, releaving_date FROM staff_profile_tb WHERE id = ? AND del = 1', 'i', array((int)$pk));
         if (!$r) return null;
         $r = $r[0];
-        $name = trim(trim((string)$r['staff_title']) !== '' ? $r['staff_title'] . '. ' : '') . trim((string)$r['staff_name'] . ' ' . (string)$r['staff_initial']);
+        $name = cis_scfg_display_name($r['staff_title'], $r['staff_name'], $r['staff_initial']);
         $join = cis_plock_date($r['joined_date']); $rel = cis_plock_date($r['releaving_date']);
-        return array('id' => (int)$r['id'], 'staff_code' => (string)$r['staff_id'], 'staff_name' => trim($name), 'att_category' => trim((string)$r['att_category']),
+        return array('id' => (int)$r['id'], 'staff_code' => (string)$r['staff_id'], 'staff_name' => $name, 'att_category' => trim((string)$r['att_category']),
             'job_category' => ctype_digit(trim((string)$r['job_category'])) ? (int)trim((string)$r['job_category']) : 0, 'joined_date' => $join, 'releaving_date' => $rel);
     }
 
