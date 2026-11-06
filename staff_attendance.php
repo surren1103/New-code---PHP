@@ -246,6 +246,43 @@ function cis_cl_reset_start($date, $payroll_start)
     return date('Y-m-d', strtotime($m));
 }
 
+/*
+ * CL opening balance + automatic monthly credit. staff_att_cl.comp_cl is the employee's actual available CL at the end of CIS_CL_OPENING_DATE
+ * (optional: the monthly credit never depends on it). From the payroll month that contains that date (each policy's own payroll_start):
+ *   'opening' / 'blank_opening' / 'invalid_opening' (joined on or before the opening payroll month):
+ *       Available CL = max(0, Opening CL (blank or not a number = 0) + monthly CL (minimum_leave) x payroll months STARTED after the opening date
+ *                             - CL taken (pending + approved) dated after the opening date)
+ *   'joiner'  (CL accrual starts after the opening payroll month; no opening applies, an entered one is ignored):
+ *       Available CL = max(0, monthly CL x payroll months from the first accrual month - CL taken from the joining day)
+ *       First accrual month = the payroll month starting on payroll_start of the joining calendar month, its credit available from the
+ *       joining day (the existing joining rule of getAvailableLeave).
+ *   'legacy'  the existing calculation, unchanged: dates before the opening payroll month and unlimited CL (-1). comp_cl is never used by it.
+ * The credit of a payroll month is available from its first day (the 26th for payroll_start 26) and is counted, not stored: it cannot be doubled.
+ * No year-start reset (credits continue across academic years). The policy is read live: a policy change applies to every month after the
+ * opening date. Nothing is written.
+ */
+if (!defined('CIS_CL_OPENING_DATE')) define('CIS_CL_OPENING_DATE', '2026-10-25');
+function cis_cl_baseline($as_of, $joined, $late_permission, $opening)
+{
+    $legacy = array('basis' => 'legacy');
+    if (trim((string)$late_permission['monthly_leave']) === '-1') return $legacy;
+    $ps = trim((string)$late_permission['payroll_start']); if ($ps === '') $ps = '01';
+    $as_of = date('Y-m-d', strtotime($as_of));
+    $l_base = cis_cl_payroll_label(CIS_CL_OPENING_DATE, $ps);
+    $l_now = cis_cl_payroll_label($as_of, $ps);
+    if ($l_now < $l_base) return $legacy;
+    $j = ($joined && $joined !== '0000-00-00') ? date('Y-m-d', strtotime($joined)) : '';
+    $l_first = $j !== '' ? cis_cl_payroll_label(date('Y-m-d', strtotime(date('Y-m', strtotime($j)) . '-' . $ps)), $ps) : $l_base;
+    if ($l_first > $l_base) {
+        if ($l_now >= $l_first) $credits = $l_now - $l_first + 1;
+        else $credits = (strtotime($as_of) >= strtotime($j)) ? 1 : 0;      // joined before payroll_start: the first month's credit from the joining day
+        return array('basis' => 'joiner', 'opening' => 0, 'credits' => $credits, 'from' => $j, 'opening_ignored' => trim((string)$opening) !== '');
+    }
+    $o = trim((string)$opening);
+    $basis = $o === '' ? 'blank_opening' : (is_numeric($o) ? 'opening' : 'invalid_opening');    // blank / invalid = 0: the monthly credit still applies
+    return array('basis' => $basis, 'opening' => $basis === 'opening' ? (float)$o : 0, 'credits' => $l_now - $l_base, 'after' => CIS_CL_OPENING_DATE);
+}
+
 function getAvailableLeave($st_id, $cl_month, $late_permission, $except_date='', $except_id='')
 {
     // A blank numeric value in the payroll policy (e.g. yearly EL left empty) means 0, as it did on PHP 7. On PHP 8 an empty string in the
@@ -290,6 +327,7 @@ function getAvailableLeave($st_id, $cl_month, $late_permission, $except_date='',
   $result_search=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_search);
   $row_search=mysqli_fetch_array($result_search);
   $joined_date=$row_search[0];
+  $joined_raw=$joined_date;   // as stored (the lines below move it to the accrual start)
   if($joined_date=='0000-00-00')
   $joined_date='2026-08-01';
   else
@@ -433,7 +471,16 @@ function getAvailableLeave($st_id, $cl_month, $late_permission, $except_date='',
   ///////////Check Available modified  EL UP to 07-2016////////////////////
   $m_available_cl=$sql_lr[0];
   if($cl_reset_pending) $m_available_cl='';   // CL reset configured but not started: an opening entered ahead of time must not change today's balance
-  
+
+  ///////////CL opening-balance baseline (cis_cl_baseline): comp_cl is the opening of CIS_CL_OPENING_DATE and is used only there///////////
+  $cl_base=cis_cl_baseline($current_date,$joined_raw,$late_permission,is_array($sql_lr) ? $sql_lr[0] : '');   // no staff_att_cl record = blank
+  $m_available_cl='';                         // never the old 25 Aug adjustment below, never the CL reset opening
+  if($cl_base['basis']!=='legacy')
+  {
+    $cl_reset_start='';                       // the baseline supersedes the optional CL reset for this call
+    $cl_reset_pending=false;
+  }
+
   $m_available_el=$sql_lr[1];
  
   $m_available_od=$sql_lr[2];
@@ -543,6 +590,8 @@ $m_el_available_el = (float)$late_permission['yearly_el'] - (float)$m_available_
     $cl_reset_opening=is_numeric($m_available_cl)?(float)$m_available_cl:0;
     $available_cl=$cl_reset_opening+$cl_reset_months*(float)$late_permission['monthly_leave'];
   }
+  if($cl_base['basis']!=='legacy')
+  $available_cl=$cl_base['opening']+$cl_base['credits']*(float)$late_permission['monthly_leave'];
   $sql_lr=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT sum(cl_days), sum(od_days) FROM att_leave_request_more WHERE del=1 AND req_date>='$academic_start' AND req_date<='$cl_month_last' AND staff_id='$st_id' AND status<=1 $except_date $leave_except_id"));
   $sql_df=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT sum(cl_days), sum(od_days) FROM att_defaulter_more WHERE del=1 AND req_date>='$academic_start' AND req_date<='$cl_month_last' AND staff_id='$st_id' AND status<=1 $except_date $defaulter_except_id"));
   
@@ -556,6 +605,14 @@ $m_el_available_el = (float)$late_permission['yearly_el'] - (float)$m_available_
     $sql_lr_reset=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT sum(cl_days) FROM att_leave_request_more WHERE del=1 AND req_date>='$cl_reset_start' AND req_date<='$cl_month_last' AND staff_id='$st_id' AND status<=1 $except_date $leave_except_id"));
     $sql_df_reset=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT sum(cl_days) FROM att_defaulter_more WHERE del=1 AND req_date>='$cl_reset_start' AND req_date<='$cl_month_last' AND staff_id='$st_id' AND status<=1 $except_date $defaulter_except_id"));
     $total_cl=$sql_lr_reset[0]+$sql_df_reset[0]+0;
+  }
+  if($cl_base['basis']!=='legacy')
+  {
+    // CL only: pending + approved days the opening does not contain - dated after the opening date (a later joiner: from the joining day)
+    $cl_from_sql=$cl_base['basis']==='joiner' ? "req_date>='".$cl_base['from']."'" : "req_date>'".$cl_base['after']."'";
+    $sql_lr_base=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT sum(cl_days) FROM att_leave_request_more WHERE del=1 AND $cl_from_sql AND req_date<='$cl_month_last' AND staff_id='$st_id' AND status<=1 $except_date $leave_except_id"));
+    $sql_df_base=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT sum(cl_days) FROM att_defaulter_more WHERE del=1 AND $cl_from_sql AND req_date<='$cl_month_last' AND staff_id='$st_id' AND status<=1 $except_date $defaulter_except_id"));
+    $total_cl=$sql_lr_base[0]+$sql_df_base[0]+0;
   }
   if($available_cl!='Unlimited')
   $available_cl=$available_cl-$total_cl;
@@ -589,6 +646,7 @@ $m_el_available_el = (float)$late_permission['yearly_el'] - (float)$m_available_
   $leave_details['m_el']=$m_total_el;
   $leave_details['m_od']=$m_total_od;
   $leave_details['m_off']=$m_total_off;
+  $leave_details['cl_basis']=$cl_base['basis'];   // 'opening' | 'blank_opening' | 'invalid_opening' | 'joiner' | 'legacy' (legacy = the existing calculation)
 //  $leave_details['temp']=$result;
 
   return $leave_details;
