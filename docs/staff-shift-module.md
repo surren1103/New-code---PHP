@@ -13,7 +13,7 @@ Staff Att. › Shift Scheduling › **Staff Shift** (`att_staff_shift.php`). Thr
 - `att_staff_shift.php` – page shell; `att_staff_shift_more.php` – JSON endpoint; `att_staff_shift_lib.php` – all rules
 - `assets/js/att_staff_shift.js`, `assets/css/att_staff_shift.css`
 - `database_updates/012_staff_shift.sql` and `012_staff_shift_rollback.sql`
-- `regression/payroll/staff_shift_test.php`
+- `regression/payroll/staff_shift_test.php`, `regression/payroll/staff_shift_rollback_test.php`
 
 ## Rules
 
@@ -26,7 +26,19 @@ Staff Att. › Shift Scheduling › **Staff Shift** (`att_staff_shift.php`). Thr
 
 ## Database update 012
 
-One new table `att_staff_shift_day` (one row per employee and date; shift foreign key RESTRICT; kind check) and one menu row (`Staff Shift`, copied from the Shift Allocation row, no rights). No existing table is altered. Apply after 008, 009, 009b, 010 (and 011); roll back 012 **before** 010 / 009b / 009 / 008. The rollback refuses while the table has rows unless the data loss is confirmed (see the file header).
+One new table `att_staff_shift_day` (one row per employee and date; shift foreign key RESTRICT; kind check) and one menu row (`Staff Shift`, copied from the Shift Allocation row, no rights). No existing table is altered. Apply after 008, 009, 009b, 010 (and 011); roll back 012 **before** 010 / 009b / 009 / 008.
+
+### Rollback safety
+
+`012_staff_shift_rollback.sql` refuses while `att_staff_shift_day` has rows, unless the data loss is confirmed in the same session with exactly `SET @cis_012_drop_data = 'DROP STAFF SHIFT DATA';` (upper case, no extra spaces; cleared at the end of the run). Export the table first (command in the file header).
+
+The protection does not depend on the client stopping at an error:
+
+- the drop is a conditional statement: the table is counted again right before it and dropped only when it is still empty or the loss is confirmed;
+- the menu row is deleted only after the table is gone, so the table and the menu row are removed together or not at all;
+- values left in the session by an earlier run are reset first.
+
+A refused run also fails one statement on purpose (`#1242 Subquery returns more than 1 row`) so the refusal is visible. Batch mode (`mariadb <db> < file`) and phpMyAdmin stop there; interactive `SOURCE` and `mariadb --force` continue, and the remaining statements change nothing. Run the rollback while nobody uses the Staff Shift page.
 
 Why a new table: `att_shift_schedule_day` (010) requires a Rotational configuration and a shift group and belongs to the department publication, so it cannot hold assignments for any employee.
 
@@ -42,4 +54,4 @@ Until this is addressed separately, change the times of a shift in use by creati
 
 ## Tests
 
-`staff_shift_test.php` needs 008 – 010 and 012 applied with empty shift tables. **Do not run `shift_master_test.php` while 010 or 012 are applied**: it rolls back and re-applies 008, which fails on their foreign keys after deleting the Shift Master menu row. Run the full shift suite in this order: roll back 012, 011, 010, 009b, 009 → `shift_master_test` → apply 009, 009b → `shift_group_test`, `shift_pattern_test`, `staff_shift_cfg_test` → apply 010, 011 → `shift_alloc_read_test`, `shift_alloc_save_test`, `shift_alloc_prefill_test`, `shift_alloc_publish_test`, `shift_alloc_page_test`, `shift_rows_lock_test` → apply 012 → `staff_shift_test`.
+`staff_shift_test.php` needs 008 – 010 and 012 applied with empty shift tables. `staff_shift_rollback_test.php` needs 012 applied with an empty `att_staff_shift_day`; it runs the rollback as a client that continues after an error, one that stops at the first error, and as one multi-statement call, with the table populated and empty, and applies 012 again at the end. **Do not run `shift_master_test.php` while 010 or 012 are applied**: it rolls back and re-applies 008, which fails on their foreign keys after deleting the Shift Master menu row. Run the full shift suite in this order: roll back 012, 011, 010, 009b, 009 → `shift_master_test` → apply 009, 009b → `shift_group_test`, `shift_pattern_test`, `staff_shift_cfg_test` → apply 010, 011 → `shift_alloc_read_test`, `shift_alloc_save_test`, `shift_alloc_prefill_test`, `shift_alloc_publish_test`, `shift_alloc_page_test`, `shift_rows_lock_test` → apply 012 → `staff_shift_test`, `staff_shift_rollback_test`.
