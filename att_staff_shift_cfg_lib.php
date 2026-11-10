@@ -6,11 +6,15 @@
  * leave_lock_lib.php (payroll periods and locks), which it only calls.
  *
  * An employee is either REGULAR or ROTATIONAL on a date:
- *   REGULAR     the existing hospital duty timing (Att. Time, staff_att_time) - no shift group, no pattern, no monthly allocation.
+ *   REGULAR     the existing college attendance working hours (Att. Time, staff_att_time) - no shift assignment is needed.
  *               This is every employee WITHOUT a configuration row (the default: nobody is converted, no row is created for anybody), and
- *               an explicit schedule_type FIXED row (no group, no pattern) that ends a rotation from its effective date.
- *   ROTATIONAL  schedule_type ROTATIONAL + an active shift group (+ optionally a rotation pattern, Monday anchor and week offset): the
- *               employee appears in the monthly Shift Allocation (later part) for the dates the row covers.
+ *               an explicit schedule_type FIXED row that ends a rotation from its effective date.
+ *   ROTATIONAL  schedule_type ROTATIONAL: the employee is eligible for rotational duty planning for the dates the row covers - the duties
+ *               are planned in Shift Allocation (monthly Duty Planning) and viewed / changed in Staff Shift (att_staff_shift_lib.php).
+ *               Since database update 013 a new Rotational row has no shift group and no rotation pattern (Shift Groups and Rotation
+ *               Patterns are no longer used); rows saved earlier with a group / pattern stay as they are and count as Rotational.
+ * Changing an employee from Rotational to Regular never deletes planned duties (att_staff_shift_day): they are kept as history and become
+ * read only, because only Rotational dates can be planned.
  * Nothing here reads or writes staff_att_time, attendance, leave or payroll: Regular employees keep their attendance timing unchanged, and
  * the configuration never changes how attendance is counted.
  *
@@ -22,13 +26,11 @@
  *     closed payroll month (cis_plock_check(..., true) - Global accounts included);
  *   - a new row starts after every existing row; the row that covers E is ended on E - 1; one row per employee and start date (key);
  *   - REGULAR from E is saved only while the employee is ROTATIONAL on E (otherwise the employee is already Regular: refused, no row);
- *   - ROTATIONAL: an active group (its home department, if any, is one of the employee's departments on E); optionally an active pattern of
- *     that group whose shifts are all active and eligible for the employee's department(s) and category (else the group needs at least one
- *     eligible active shift); a Monday anchor; a week offset 0 .. cis_spat_max_offset(cycle); a Day Wise attendance policy (day_type = 1)
- *     needs an explicit acknowledgement;
+ *   - ROTATIONAL from E is saved only while the employee is not already Rotational on E, and only once database update 013 is applied
+ *     (cis_scfg_simple_installed); a Day Wise attendance policy (day_type = 1) needs an explicit acknowledgement;
  *   - only the LATEST row may be cancelled, only while it starts after today, with a reason; the row it ended is reopened.
- * Every change is one transaction: the referenced group / pattern / shift rows are read with shared locks first, then the employee's rows
- * are locked (FOR UPDATE) and compared with the state token the user loaded (optimistic concurrency). History: att_shift_audit_log
+ * Every change is one transaction: the employee's rows are locked (FOR UPDATE) and compared with the state token the user loaded
+ * (optimistic concurrency). History: att_shift_audit_log
  * (entity CFG, with staff_pk) in the same transaction; log_tb lines are written by the callers (cis_shift_audit).
  */
 require_once(__DIR__ . '/att_shift_pattern_lib.php');
@@ -46,6 +48,30 @@ if (!function_exists('cis_scfg_installed')) {
             return cis_spat_installed($db);
         } catch (Throwable $e) {
             return false;
+        }
+    }
+
+    /* database update 013: a Rotational configuration without a shift group is allowed (check constraint ck_cfg_kind) */
+    function cis_scfg_simple_installed($db)
+    {
+        try {
+            $r = cis_shift_rows($db, "SELECT COUNT(*) n FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'att_staff_schedule_cfg' AND CONSTRAINT_NAME = 'ck_cfg_kind'");
+            return (int)$r[0]['n'] === 1;
+        } catch (Throwable $e) {
+            return false;
+        }
+    }
+
+    /* planned duties (Staff Shift / Duty Planning, att_staff_shift_day of 012: shift or week off, not CLEARED) of employee $pk from $from on */
+    function cis_scfg_planned_from($db, $pk, $from)
+    {
+        try {
+            $t = cis_shift_rows($db, "SELECT COUNT(*) n FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'att_staff_shift_day'");
+            if ((int)$t[0]['n'] !== 1) return 0;
+            $r = cis_shift_rows($db, "SELECT COUNT(*) n FROM att_staff_shift_day WHERE staff_pk = ? AND duty_date >= ? AND day_kind <> 'CLEARED'", 'is', array((int)$pk, (string)$from));
+            return (int)$r[0]['n'];
+        } catch (Throwable $e) {
+            return 0;
         }
     }
 
@@ -252,14 +278,15 @@ if (!function_exists('cis_scfg_installed')) {
             'policy' => $pol, 'window' => $win, 'editable' => $pol['usable'] && !$relieved, 'relieved' => $relieved ? 1 : 0,
             'rows' => $rows, 'current' => $cur, 'today_kind' => ($cur && $cur['kind'] === 'ROTATIONAL') ? 'ROTATIONAL' : 'REGULAR',
             'state' => cis_scfg_state($rows), 'att_time' => cis_scfg_att_time($db, $pk, $today),
-            'cancellable_id' => ($last && $last['effective_from'] > $today) ? $last['id'] : null, 'today' => $today);
+            'cancellable_id' => ($last && $last['effective_from'] > $today) ? $last['id'] : null, 'today' => $today,
+            'rotational_ready' => cis_scfg_simple_installed($db) ? 1 : 0, 'planned_from_today' => cis_scfg_planned_from($db, $pk, $today));
     }
 
     /* ------------------------------------------------------------------ validation */
 
     /*
-     * Parse and check a request for employee $st on $today. $in: type (REGULAR | ROTATIONAL), effective_from, group_id, pattern_id, anchor,
-     * offset, day_wise_ack, reason. Reads referenced rows with shared locks when $lock. Throws CisShiftError.
+     * Parse and check a request for employee $st on $today. $in: type (REGULAR | ROTATIONAL), effective_from, day_wise_ack, reason (a shift
+     * group, rotation pattern, anchor or offset in the request is ignored: they are no longer used). Throws CisShiftError.
      */
     function cis_scfg_validate($db, array $st, array $pol, array $in, $today, $lock)
     {
@@ -271,13 +298,7 @@ if (!function_exists('cis_scfg_installed')) {
         if ($e === null) $err['effective_from'] = 'Enter the effective date as YYYY-MM-DD.';
         $reason = cis_shift_text($in['reason'] ?? '', 255);
         if ($reason === null) $err['reason'] = 'The reason can have at most 255 characters.';
-        $id = function ($k) use ($in) { $v = $in[$k] ?? ''; if (is_int($v)) $v = (string)$v; return (is_string($v) && preg_match('/^[1-9][0-9]{0,9}$/', $v)) ? (int)$v : null; };
         $d = array('type' => $type, 'effective_from' => $e, 'reason' => (string)$reason, 'group_id' => null, 'pattern_id' => null, 'anchor' => null, 'offset' => 0);
-        if ($type === 'ROTATIONAL') {
-            $d['group_id'] = $id('group_id'); if ($d['group_id'] === null) $err['group_id'] = 'Choose the shift group.';
-            $pv = $in['pattern_id'] ?? '';
-            if ($pv !== '' && $pv !== null) { $d['pattern_id'] = $id('pattern_id'); if ($d['pattern_id'] === null) $err['pattern_id'] = 'Choose a rotation pattern or none.'; }
-        }
         if ($err) throw new CisShiftError('invalid', 'Please correct the highlighted fields. Nothing was saved.', $err);
         // dates: the employee's own payroll periods, joining, relieving
         $win = cis_scfg_window($pol['payroll_start'], $today);
@@ -289,33 +310,8 @@ if (!function_exists('cis_scfg_installed')) {
         if ($type !== 'ROTATIONAL') return $d;
         if ($pol['day_wise'] && ($in['day_wise_ack'] ?? '') !== '1')
             throw new CisShiftError('day_wise_ack', 'The attendance policy of this employee (' . $pol['policy_name'] . ') uses Day Wise attendance: shift timings do not change how attendance is counted. Tick the acknowledgement to save. Nothing was saved.', array('day_wise_ack' => 'Acknowledge the Day Wise attendance policy.'));
-        $depts = cis_scfg_depts_on($db, $st['id'], $e);
-        $sh = $lock ? ' LOCK IN SHARE MODE' : '';
-        $g = cis_shift_rows($db, 'SELECT * FROM att_shift_group WHERE id = ?' . $sh, 'i', array($d['group_id']));
-        if (!$g) throw new CisShiftError('invalid', 'The shift group does not exist. Nothing was saved.', array('group_id' => 'Unknown group.'));
-        if ((int)$g[0]['is_active'] !== 1) throw new CisShiftError('inactive_group', 'Shift group ' . $g[0]['group_code'] . ' is inactive. Nothing was saved.', array('group_id' => 'Inactive group.'));
-        if ($g[0]['dept_id'] !== null && !in_array((int)$g[0]['dept_id'], $depts, true))
-            throw new CisShiftError('ineligible', 'Shift group ' . $g[0]['group_code'] . ' belongs to another department than this employee\'s on ' . date('d-m-Y', strtotime($e)) . '. Nothing was saved.', array('group_id' => 'Not this employee\'s department.'));
-        $gs = cis_shift_rows($db, 'SELECT s.shift_id, m.is_active FROM att_shift_group_shift s JOIN att_shift_master m ON m.id = s.shift_id WHERE s.group_id = ?' . $sh, 'i', array($d['group_id']));
-        $sc = cis_shift_scopes($db, array_map('intval', array_column($gs, 'shift_id')));
-        $ok = array(); foreach ($gs as $x) if ((int)$x['is_active'] === 1 && cis_scfg_eligible($sc[(int)$x['shift_id']], $depts, $st['job_category'])) $ok[] = (int)$x['shift_id'];
-        $d['group_code'] = $g[0]['group_code'];
-        if ($d['pattern_id'] !== null) {
-            $p = cis_shift_rows($db, 'SELECT * FROM att_shift_pattern WHERE id = ?' . $sh, 'i', array($d['pattern_id']));
-            if (!$p) throw new CisShiftError('invalid', 'The rotation pattern does not exist. Nothing was saved.', array('pattern_id' => 'Unknown pattern.'));
-            if ((int)$p[0]['group_id'] !== $d['group_id']) throw new CisShiftError('pattern_mismatch', 'Rotation pattern ' . $p[0]['pattern_code'] . ' belongs to another shift group. Nothing was saved.', array('pattern_id' => 'Not a pattern of this group.'));
-            if ((int)$p[0]['is_active'] !== 1) throw new CisShiftError('inactive_pattern', 'Rotation pattern ' . $p[0]['pattern_code'] . ' is inactive. Nothing was saved.', array('pattern_id' => 'Inactive pattern.'));
-            $bad = array_values(array_unique(array_column(cis_shift_rows($db, 'SELECT m.shift_code FROM att_shift_pattern_day d JOIN att_shift_master m ON m.id = d.shift_id WHERE d.pattern_id = ? AND (m.is_active = 0 OR d.shift_id NOT IN (' . ($ok ? implode(',', $ok) : '0') . ')) ORDER BY m.shift_code', 'i', array($d['pattern_id'])), 'shift_code')));
-            if ($bad) throw new CisShiftError('ineligible', 'Rotation pattern ' . $p[0]['pattern_code'] . ' uses shifts that are inactive or not available to this employee: ' . implode(', ', $bad) . '. Nothing was saved.', array('pattern_id' => 'Uses: ' . implode(', ', $bad) . '.'));
-            $anchor = cis_scfg_date($in['anchor'] ?? null) ?? (($in['anchor'] ?? '') === '' ? cis_scfg_monday($e) : null);
-            if ($anchor === null || !cis_spat_is_monday($anchor)) throw new CisShiftError('invalid', 'The pattern anchor must be a Monday. Nothing was saved.', array('anchor' => 'Choose a Monday.'));
-            $ov = $in['offset'] ?? ''; if (is_int($ov)) $ov = (string)$ov; if ($ov === '' || $ov === null) $ov = '0';   // no offset given = start on pattern day 1
-            $max = cis_spat_max_offset($p[0]['cycle_days']);
-            if (!is_string($ov) || !preg_match('/^[0-9]$/', $ov) || (int)$ov > $max) throw new CisShiftError('invalid', 'The week offset must be between 0 and ' . $max . ' for a ' . intdiv((int)$p[0]['cycle_days'], 7) . '-week pattern. Nothing was saved.', array('offset' => '0 to ' . $max . '.'));
-            $d['anchor'] = $anchor; $d['offset'] = (int)$ov; $d['pattern_code'] = $p[0]['pattern_code'];
-        } elseif (!$ok) {
-            throw new CisShiftError('ineligible', 'Shift group ' . $g[0]['group_code'] . ' has no active shift available to this employee. Nothing was saved.', array('group_id' => 'No shift available to this employee.'));
-        }
+        if (!cis_scfg_simple_installed($db))
+            throw new CisShiftError('not_installed', 'Rotational duty planning is not available yet (database update 013 has not been applied). Please contact the system administrator. Nothing was saved.');
         return $d;
     }
 
@@ -334,7 +330,7 @@ if (!function_exists('cis_scfg_installed')) {
         $batch = cis_sgrp_batch();
         mysqli_begin_transaction($db);
         try {
-            $d = cis_scfg_validate($db, $st, $pol, $in, $today, true);             // referenced rows first (shared locks), then the employee's rows
+            $d = cis_scfg_validate($db, $st, $pol, $in, $today, true);
             $rows = cis_scfg_rows($db, $pk, true);
             if (($state === null && $rows) || ($state !== null && $state !== cis_scfg_state($rows)))
                 throw new CisShiftError('conflict', 'The shift configuration of this employee was changed by someone else in the meantime. Reload and try again. Nothing was saved.');
@@ -343,10 +339,9 @@ if (!function_exists('cis_scfg_installed')) {
             if ($later) throw new CisShiftError('overlap', 'A configuration already starts on ' . date('d-m-Y', strtotime($later[0]['effective_from'])) . ': a new one must start after it (or cancel that one first). Nothing was saved.', array('effective_from' => 'Must be after ' . date('d-m-Y', strtotime($later[count($later) - 1]['effective_from'])) . '.'));
             $cover = cis_scfg_on($rows, $e);
             if ($d['type'] === 'REGULAR' && (!$cover || $cover['kind'] === 'REGULAR'))
-                throw new CisShiftError('no_change', 'The employee is already Regular on ' . date('d-m-Y', strtotime($e)) . ' (existing hospital duty timing, Att. Time): no configuration is needed. Nothing was saved.', array('type' => 'Already Regular.'));
-            if ($cover && $cover['kind'] === 'ROTATIONAL' && $d['type'] === 'ROTATIONAL' && $cover['group_id'] === $d['group_id'] && $cover['pattern_id'] === $d['pattern_id']
-                && $cover['pattern_anchor'] === (string)$d['anchor'] && $cover['pattern_offset_weeks'] === $d['offset'])
-                throw new CisShiftError('no_change', 'This is already the employee\'s configuration on ' . date('d-m-Y', strtotime($e)) . '. Nothing was saved.');
+                throw new CisShiftError('no_change', 'The employee is already Regular on ' . date('d-m-Y', strtotime($e)) . ' (existing college attendance working hours, Att. Time): no configuration is needed. Nothing was saved.', array('type' => 'Already Regular.'));
+            if ($d['type'] === 'ROTATIONAL' && $cover && $cover['kind'] === 'ROTATIONAL')
+                throw new CisShiftError('no_change', 'The employee is already Rotational on ' . date('d-m-Y', strtotime($e)) . '. Nothing was saved.', array('type' => 'Already Rotational.'));
             $lock = cis_plock_check($db, array($pk), array(array($e, CIS_PLOCK_OPEN_END)), false, true);
             if (!$lock['ok']) throw new CisShiftError('period_locked', $lock['message'], array('effective_from' => 'Locked or closed payroll period.'));
             $ended = null;
@@ -358,7 +353,7 @@ if (!function_exists('cis_scfg_installed')) {
                                 row_version, created_dt, created_by, created_ip, updated_by, updated_ip) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, 1, NOW(), ?, ?, \'\', \'\')',
                 'isiisissss', array((int)$pk, $d['type'] === 'ROTATIONAL' ? 'ROTATIONAL' : 'FIXED', $d['group_id'], $d['pattern_id'], $d['anchor'], $d['offset'], $e, $d['reason'], $actor['user'], $actor['ip']),
                 array(1062 => array('overlap', 'A configuration starting on this date was saved by someone else in the meantime. Reload and try again. Nothing was saved.'),
-                      1452 => array('invalid', 'A chosen group or pattern no longer exists. Reload and try again. Nothing was saved.')));
+                      4025 => array('not_installed', 'Rotational duty planning is not available yet (database update 013 has not been applied). Nothing was saved.')));
             $nid = (int)mysqli_insert_id($db);
             $after = cis_scfg_rows($db, $pk);
             $new = null; foreach ($after as $r) { if ($r['id'] === $nid) $new = $r; if ($cover && $r['id'] === $cover['id']) $ended = $r; }
@@ -432,7 +427,7 @@ if (!function_exists('cis_scfg_installed')) {
             if (!cis_admin_page_allowed($page, true)) throw new CisShiftError('denied', 'You do not have the right to set shift configurations.');
             if (!cis_plock_csrf_ok()) throw new CisShiftError('csrf', 'The form had expired.');
             $in = array('type' => 'ROTATIONAL');
-            foreach (array('effective_from', 'group_id', 'pattern_id', 'anchor', 'offset', 'day_wise_ack', 'reason') as $k) $in[$k] = $post['shcfg_' . $k] ?? '';
+            foreach (array('effective_from', 'day_wise_ack', 'reason') as $k) $in[$k] = $post['shcfg_' . $k] ?? '';
             $r = cis_scfg_save($db, $pk, null, $in, $actor, $today, $page);
             cis_shift_audit('Shift configuration', 'Successful', array('staff_pk' => (int)$pk, 'batch' => $r['batch'], 'after' => cis_scfg_view($r['row'])), $page);
             return array('status' => 'saved', 'message' => 'Shift configuration saved: ' . cis_scfg_label($r['row']) . ' from ' . date('d-m-Y', strtotime($r['row']['effective_from'])) . '.');
@@ -451,8 +446,8 @@ if (!function_exists('cis_scfg_installed')) {
 
     function cis_scfg_label(array $r)
     {
-        if ($r['kind'] === 'ROTATIONAL') return 'Rotational, group ' . $r['group_code'] . ($r['pattern_code'] !== '' ? ', pattern ' . $r['pattern_code'] . ' (anchor ' . date('d-m-Y', strtotime($r['pattern_anchor'])) . ', week offset ' . $r['pattern_offset_weeks'] . ')' : ', no pattern');
-        return 'Regular (existing hospital duty timing, Att. Time)';
+        if ($r['kind'] === 'ROTATIONAL') return 'Rotational (eligible for rotational duty planning)';
+        return 'Regular (existing college attendance working hours, Att. Time)';
     }
 
     /* the panel for a profile page; never breaks the page (any problem shows a short note instead) */
@@ -467,7 +462,8 @@ if (!function_exists('cis_scfg_installed')) {
     }
 
     /*
-     * The panel's HTML (static parts only; the script fills it). Two shift types only: Regular (existing hospital duty timing) and Rotational.
+     * The panel's HTML (static parts only; the script fills it). Two shift types only: Regular (existing college attendance working hours) and
+     * Rotational (eligible for rotational duty planning).
      * $mode 'add': inputs are named shcfg_* and posted with the profile form, the CSRF field is included, Regular is preselected (no row);
      * 'edit': inputs have NO name (the legacy Update never sends them) and the panel saves through its own endpoint.
      */
@@ -484,18 +480,16 @@ if (!function_exists('cis_scfg_installed')) {
            . '<div class="scfg-form" data-part="form">'
            . '<div class="scfg-row"><label class="scfg-label" for="scfg-type">Shift type</label><select class="form-control input-sm" id="scfg-type"' . $n('type') . '>'
            . ($mode === 'edit' ? '<option value="">Choose…</option>' : '')
-           . '<option value="REGULAR"' . ($mode === 'add' ? ' selected' : '') . '>Regular - existing hospital duty timing (Att. Time)</option>'
-           . '<option value="ROTATIONAL">Rotational - Shift Group and Rotation Pattern</option>'
+           . '<option value="REGULAR"' . ($mode === 'add' ? ' selected' : '') . '>Regular – Existing college attendance working hours</option>'
+           . '<option value="ROTATIONAL">Rotational – Eligible for rotational duty planning</option>'
            . '</select><span class="scfg-err" data-for="type"></span></div>'
            . '<div class="scfg-row" data-show="' . ($mode === 'add' ? 'ROTATIONAL' : 'ANY') . '"><label class="scfg-label" for="scfg-from">Effective from</label><input type="date" class="form-control input-sm" id="scfg-from"' . $n('effective_from') . '><span class="scfg-err" data-for="effective_from"></span><span class="help-block scfg-window" data-part="window"></span></div>'
-           . '<div class="scfg-row" data-show="ROTATIONAL"><label class="scfg-label" for="scfg-group">Shift group</label><select class="form-control input-sm" id="scfg-group"' . $n('group_id') . '></select><span class="scfg-err" data-for="group_id"></span></div>'
-           . '<div class="scfg-row" data-show="ROTATIONAL"><label class="scfg-label" for="scfg-pattern">Rotation pattern</label><select class="form-control input-sm" id="scfg-pattern"' . $n('pattern_id') . '></select><span class="scfg-err" data-for="pattern_id"></span></div>'
-           . '<div class="scfg-row scfg-inline" data-show="PATTERN"><label class="scfg-label" for="scfg-anchor">Anchor Monday</label><input type="date" class="form-control input-sm" id="scfg-anchor"' . $n('anchor') . '><span class="scfg-err" data-for="anchor"></span>'
-           . '<label class="scfg-label" for="scfg-offset">Week offset</label><select class="form-control input-sm" id="scfg-offset"' . $n('offset') . '></select><span class="scfg-err" data-for="offset"></span></div>'
            . '<div class="scfg-row" data-show="' . ($mode === 'add' ? 'ROTATIONAL' : 'ANY') . '"><label class="scfg-label" for="scfg-reason">Reason / note</label><input class="form-control input-sm" id="scfg-reason" maxlength="255"' . $n('reason') . '><span class="scfg-err" data-for="reason"></span></div>'
            . '<div class="scfg-row scfg-daywise" data-part="daywise" hidden><label><input type="checkbox" id="scfg-ack" value="1"' . $n('day_wise_ack') . '> <span data-part="daywise-text"></span></label><span class="scfg-err" data-for="day_wise_ack"></span></div>'
-           . '<p class="help-block scfg-note" data-part="regular-note">Regular: the employee keeps the existing hospital duty timing (Att. Time) - nothing else to set.</p>'
-           . '<p class="help-block scfg-note">Shift configuration is for scheduling only: attendance, late marks, LOP, leave and payroll keep using the attendance timing (Att. Time).</p>'
+           . '<p class="help-block scfg-note" data-part="regular-note">Regular: the employee follows the existing college attendance working hours (Att. Time). No shift assignment is needed.'
+           . ($mode === 'edit' ? ' Duties already planned from the effective date are kept (not deleted) and become read only.' : '') . '</p>'
+           . '<p class="help-block scfg-note" data-part="rotational-note" hidden>Rotational: the employee becomes eligible for rotational duty planning. The monthly duties are planned in Shift Allocation and viewed or changed in Staff Shift.</p>'
+           . '<p class="help-block scfg-note">Shift configuration is for duty planning only: attendance, late marks, LOP, leave and payroll keep using the attendance working hours (Att. Time).</p>'
            . ($mode === 'edit' ? '<button type="button" class="btn btn-sm scfg-btn-save" data-act="save">Save shift configuration</button>' : '')
            . '</div>'
            . ($mode === 'edit' ? '<div class="scfg-history" data-part="rows"></div>' : '')

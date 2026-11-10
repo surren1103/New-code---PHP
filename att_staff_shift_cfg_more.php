@@ -101,7 +101,9 @@ try {
             $in = array(); foreach (array('type', 'effective_from', 'group_id', 'pattern_id', 'anchor', 'offset', 'day_wise_ack', 'reason') as $k) $in[$k] = $_POST[$k] ?? '';
             $r = cis_scfg_save($db, $pk, $state, $in, $actor, $today, $PAGE);
             cis_shift_audit($OP['save'], 'Successful', array('staff_pk' => $pk, 'batch' => $r['batch'], 'after' => cis_scfg_view($r['row']), 'ended' => $r['ended'] ? cis_scfg_view($r['ended']) : null), $PAGE);
-            cis_scfg_respond(200, array('ok' => true, 'message' => 'Shift configuration saved: ' . cis_scfg_label($r['row']) . ' from ' . date('d-m-Y', strtotime($r['row']['effective_from'])) . '.', 'data' => cis_scfg_get($db, $pk, $today)));
+            $kept = $r['row']['kind'] === 'REGULAR' ? cis_scfg_planned_from($db, $pk, $r['row']['effective_from']) : 0;   // never deleted: kept, read only
+            cis_scfg_respond(200, array('ok' => true, 'message' => 'Shift configuration saved: ' . cis_scfg_label($r['row']) . ' from ' . date('d-m-Y', strtotime($r['row']['effective_from'])) . '.'
+                . ($kept ? ' ' . $kept . ' planned duty date(s) from that date are kept as history (not deleted) and can no longer be changed.' : ''), 'data' => cis_scfg_get($db, $pk, $today)));
         default:   // cancel
             $state = (isset($_POST['state']) && is_string($_POST['state']) && preg_match('/^[0-9a-f]{32}$/', $_POST['state'])) ? $_POST['state'] : null;
             $cid = $int($_POST['cfg_id'] ?? null);
@@ -114,7 +116,7 @@ try {
             cis_scfg_respond(200, array('ok' => true, 'message' => 'The configuration from ' . date('d-m-Y', strtotime($r['cancelled']['effective_from'])) . ' was cancelled.', 'data' => cis_scfg_get($db, $pk, $today)));
     }
 } catch (CisShiftError $e) {
-    $http = array('invalid' => 400, 'not_found' => 404, 'conflict' => 409, 'overlap' => 409, 'no_change' => 409, 'period_locked' => 409, 'period_unresolved' => 409, 'inactive_shift' => 409,
+    $http = array('invalid' => 400, 'not_found' => 404, 'not_installed' => 503, 'conflict' => 409, 'overlap' => 409, 'no_change' => 409, 'period_locked' => 409, 'period_unresolved' => 409, 'inactive_shift' => 409,
         'inactive_group' => 409, 'inactive_pattern' => 409, 'pattern_mismatch' => 409, 'ineligible' => 409, 'day_wise_ack' => 409, 'not_cancellable' => 409);
     if (in_array($action, $writes, true)) cis_shift_audit($OP[$action], 'Unsuccessful', array('staff_pk' => $pk, 'code' => $e->kind, 'fields' => array_keys($e->errors)), $PAGE);
     cis_scfg_respond($http[$e->kind] ?? 400, array('code' => $e->kind, 'message' => $e->getMessage(), 'errors' => $e->errors));

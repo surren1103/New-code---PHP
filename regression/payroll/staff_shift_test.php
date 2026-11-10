@@ -1,16 +1,19 @@
 <?PHP
 /*
- * Regression test: Staff Shift (att_staff_shift_lib.php, att_staff_shift_more.php; database updates 008, 009, 009b, 010 and 012 must be
- * APPLIED, every shift table empty). DISPOSABLE database only (name must end in _test).
+ * Regression test: Staff Shift and the Duty Planning of Shift Allocation (att_staff_shift_lib.php, att_staff_shift_more.php,
+ * att_shift_allocation_more.php; database updates 008 - 013 must be APPLIED, every shift table empty). DISPOSABLE database only (name must
+ * end in _test). Only ROTATIONAL employees and dates can be planned: the test employees are made Rotational by the test (configuration rows
+ * without group, as since 013), except a Regular one (view only) and one who changes from Rotational to Regular in the month.
  *      php regression/payroll/staff_shift_test.php
  *
  *  1 installation, static checks (nothing in attendance / payroll / the Individual Calendar reads att_staff_shift_day)   2 department-wise
  *  staff list (designation overlap, relieved staff, search, account scope)   3 the calendar of one employee (unassigned, holiday, Regular
  *  timing, not employed, unsafe period)   4 plan by individual (date range, weekdays): nothing written   5 save with the plan's token, audit
  *  6 existing assignments kept unless replace; replace; clear keeps the row; re-assign reuses it   7 stale token = conflict, nothing saved
- *  8 inactive shift refused; warnings (holiday, not eligible)   9 Shift Allocation days, Attendance Lock / Payroll Close, past dates and the
- *  reason   10 department grid and cell changes; other employees untouched   11 the endpoint (access, method, CSRF)   12 the Shift Master
- *  counts assignments as use   13 protection of existing data and end state
+ *  8 inactive shift refused; warnings (holiday, not eligible)   9 earlier Shift Allocation days, Attendance Lock / Payroll Close, past dates
+ *  and the reason   10 Duty Planning grid (Rotational employees only) and cell changes; other employees untouched   11 the endpoints (access,
+ *  method, CSRF; Staff Shift: date range only; Shift Allocation: grid cells only, history page)   12 the Shift Master counts assignments as
+ *  use   13 Regular employees: view only, earlier assignments kept   14 protection of existing data and end state
  * Every row the test needs is created by the test (codes SST-*, created_by shift-test) and removed again; existing rows are only read.
  */
 require __DIR__ . '/_payroll_test_lib.php';
@@ -49,16 +52,16 @@ function err(callable $f) { try { $f(); return null; } catch (CisShiftError $e) 
 $TSH = array('att_shift_master', 'att_shift_scope', 'att_shift_group', 'att_shift_group_shift', 'att_shift_pattern', 'att_shift_pattern_day', 'att_staff_schedule_cfg', 'att_shift_audit_log',
     'att_shift_schedule_day', 'att_shift_schedule_publish', 'att_shift_schedule_version', 'att_shift_schedule_snapshot', 'att_staff_shift_day');
 $installed = cis_sst_installed($db);
-t('1 installed: 008 - 010 and 012 applied (cis_sst_installed), every shift table empty', $installed && array_sum(array_map('nrows', $TSH)) === 0);
-if (!$installed || array_sum(array_map('nrows', $TSH)) !== 0) { echo "\n$pass passed, $fail failed (fixture missing: apply 008, 009, 009b, 010 and 012 to empty shift tables first)\n"; exit(1); }
+t('1 installed: 008 - 010, 012 and 013 applied (cis_sst_installed, cis_scfg_simple_installed), every shift table empty', $installed && cis_scfg_simple_installed($db) && array_sum(array_map('nrows', $TSH)) === 0);
+if (!$installed || !cis_scfg_simple_installed($db) || array_sum(array_map('nrows', $TSH)) !== 0) { echo "\n$pass passed, $fail failed (fixture missing: apply 008 - 013 to empty shift tables first)\n"; exit(1); }
 t('1 the 012 table: one row per employee and date, shift foreign key, kind check', (int)one("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'att_staff_shift_day' AND INDEX_NAME = 'uq_ssd_staff_day'") === 2
     && (int)one("SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'fk012_ssd_shift' AND DELETE_RULE = 'RESTRICT'") === 1
     && (int)one("SELECT COUNT(*) FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'ck_ssd_kind'") === 1);
 $readers = trim((string)shell_exec('git -C ' . escapeshellarg($root) . ' grep -l -I "att_staff_shift_day" -- "*.php" "*.js" ":!regression" 2>&1'));
-$readers = array_values(array_diff(preg_split('/\s+/', $readers, -1, PREG_SPLIT_NO_EMPTY), array('att_staff_shift_lib.php')));
+$readers = array_values(array_diff(preg_split('/\s+/', $readers, -1, PREG_SPLIT_NO_EMPTY), array('att_staff_shift_lib.php', 'att_staff_shift_cfg_lib.php')));      // + the Shift Configuration panel: count of kept duties
 $untracked = trim((string)shell_exec('git -C ' . escapeshellarg($root) . ' ls-files --others --exclude-standard -- "*.php" 2>&1'));
 $uReaders = array(); foreach (preg_split('/\s+/', $untracked, -1, PREG_SPLIT_NO_EMPTY) as $f) if (strpos($f, 'regression/') !== 0 && !in_array($f, array('att_staff_shift_lib.php'), true) && strpos((string)@file_get_contents("$root/$f"), 'att_staff_shift_day') !== false) $uReaders[] = $f;
-t('1 static: only the Staff Shift library reads att_staff_shift_day - no attendance, payroll, calendar or Shift Master file', !$readers && !$uReaders, array($readers, $uReaders));
+t('1 static: only the Staff Shift library (and the Shift Configuration panel, read only) use att_staff_shift_day - no attendance, payroll, calendar or Shift Master file', !$readers && !$uReaders, array($readers, $uReaders));
 $FROZEN = array('staff_attendance.php', 'payroll_attendance_lib.php', 'leave_lock_lib.php', 'individual_calendar.php', 'staff_att_time.php', 'att_shift_alloc_lib.php', 'att_shift_alloc_save_lib.php',
     'att_shift_allocation.php', 'att_shift_allocation_more.php', 'att_shift_master.php', 'att_shift_master_more.php', 'att_shift_lib.php', 'att_staff_shift_cfg_lib.php', 'page_gate.php');
 t('1 static: attendance, Individual Calendar, Shift Allocation and Shift Master page files unchanged (git)', trim((string)shell_exec('git -C ' . escapeshellarg($root) . ' status --porcelain -- ' . implode(' ', array_map('escapeshellarg', $FROZEN)))) === '');
@@ -110,7 +113,13 @@ $E = array(
     'R' => $mkEmp('SST-GONE', $P26, '2020-01-01', '2026-06-30', array(array($D1, '2020-01-01', $OPEN))),
     'U' => $mkEmp('SST-UNRES', '', '2020-01-01', $OPEN, array(array($D1, '2020-01-01', $OPEN))),
     'O' => $mkEmp('SST-OTHER', $P26, '2020-01-01', $OPEN, array(array($D2, '2020-01-01', $OPEN))),
+    'G' => $mkEmp('SST-REGULAR', $P26, '2020-01-01', $OPEN, array(array($D2, '2020-01-01', $OPEN))),
+    'T' => $mkEmp('SST-TOREG', $P26, '2020-01-01', $OPEN, array(array($D2, '2020-01-01', $OPEN))),
 );
+// Rotational from 2020 (rows without group, as since 013) for every employee except G (Regular: no row); T is Rotational until 15 Jan 2027, Regular from 16 Jan
+foreach (array('A', 'B', 'J', 'L', 'R', 'U', 'O', 'T') as $k)
+    q("INSERT INTO att_staff_schedule_cfg (staff_pk, schedule_type, effective_from, effective_to, created_dt, created_by) VALUES ({$E[$k]}, 'ROTATIONAL', '2020-01-01', " . ($k === 'T' ? "'2027-01-15'" : 'NULL') . ", NOW(), '$TAG')");
+q("INSERT INTO att_staff_schedule_cfg (staff_pk, schedule_type, effective_from, created_dt, created_by) VALUES ({$E['T']}, 'FIXED', '2027-01-16', NOW(), '$TAG')");
 $mkShift = function ($code, $from, $to, $work, $cross = 0, $active = 1) use ($TAG) { q("INSERT INTO att_shift_master (shift_code, shift_name, shift_type, start_time, end_time, break_minutes, crosses_midnight, work_minutes, is_active, created_dt, created_by)
     VALUES ('$code', 'Staff shift test $code', '" . ($cross ? 'NIGHT' : 'GENERAL') . "', '$from', '$to', 0, $cross, $work, $active, NOW(), '$TAG')"); return (int)one("SELECT id FROM att_shift_master WHERE shift_code = '$code'"); };
 $S = array('G' => $mkShift('SST-G', '09:00:00', '17:00:00', 480), 'N' => $mkShift('SST-N', '20:00:00', '08:00:00', 720, 1), 'X' => $mkShift('SST-X', '10:00:00', '18:00:00', 480, 0, 0),
@@ -118,7 +127,8 @@ $S = array('G' => $mkShift('SST-G', '09:00:00', '17:00:00', 480), 'N' => $mkShif
 q("INSERT INTO att_shift_scope (shift_id, scope_type, scope_value, created_dt, created_by) VALUES ({$S['B2']}, 'DEPT', $D2, NOW(), '$TAG')");      // SST-B2: department B only
 ins('staff_att_time', array('staff_id' => (string)$E['A'], 'att_group' => 99901, 'from_date' => '2026-01-01', 'to_date' => '2027-12-31', 'days' => 'monday', 'from_time' => '08:30:00', 'to_time' => '16:30:00', 'created_by' => $TAG, 'del' => 1));
 ins('calendar_tb', array('academic_date' => '2027-01-14', 'academic_year' => '2026-2027', 'academic_events' => 'Holiday', 'academic_category' => '', 'comments' => 'SST test', 'created_by' => $TAG, 'del' => 1));
-t('0 fixture: 2 departments, 7 employees, 4 shifts (one inactive, one for department B only)', count(array_filter($E)) === 7 && count(array_filter($S)) === 4);
+t('0 fixture: 2 departments, 9 employees (7 Rotational, 1 Regular, 1 Rotational -> Regular on 16 Jan 2027), 4 shifts (one inactive, one for department B only)', count(array_filter($E)) === 9 && count(array_filter($S)) === 4
+    && (int)one("SELECT COUNT(*) FROM att_staff_schedule_cfg WHERE created_by = '$TAG' AND shift_group_id IS NULL") === 9);
 
 $G = array('restricted' => false, 'ids' => array());
 $actor = array('user' => $TAG, 'ip' => '127.0.0.1', 'ua' => 'staff-shift-test');
@@ -131,7 +141,7 @@ $item = function ($plan, $pk, $d) { foreach ($plan['employees'] as $e) if ($e['s
 $l = cis_sst_staff($db, $G, $D1, '2027-01-01', '2027-01-31');
 $codes = array_column($l, 'staff_code');
 t('2 department A, January 2027: A, B, the joiner, the employee relieved on 5 Jan and the unresolved-policy employee; not the one relieved in 2026, not department B', $codes === array('SST-A', 'SST-B', 'SST-JOIN', 'SST-REL', 'SST-UNRES'), $codes);
-t('2 a row carries ID, name, designation and department', $l[0]['staff_name'] === 'Staff shift test T' && $l[0]['department'] === 'SST test department A' && array_key_exists('designation', $l[0]));
+t('2 a row carries ID, name, designation, department and the Rotational flag', $l[0]['staff_name'] === 'Staff shift test T' && $l[0]['department'] === 'SST test department A' && array_key_exists('designation', $l[0]) && $l[0]['rotational'] === 1);
 t('2 search by code or name', array_column(cis_sst_staff($db, $G, $D1, '2027-01-01', '2027-01-31', 'join'), 'staff_code') === array('SST-JOIN'));
 $lim = array('restricted' => true, 'ids' => array($E['A']));
 t('2 a Limit account sees only its staff', array_column(cis_sst_staff($db, $lim, $D1, '2027-01-01', '2027-01-31'), 'staff_code') === array('SST-A'));
@@ -201,7 +211,7 @@ t('8 an unknown shift is refused', $x && $x->kind === 'invalid');
 $x = err(function () use ($planOf, $E, $S) { $planOf(array('mode' => 'range', 'staff_ids' => array((string)$E['A']), 'from_date' => '2027-01-11', 'to_date' => '2027-03-31', 'value' => (string)$S['G'])); });
 t('8 more than 62 days at once is refused', $x && $x->kind === 'invalid' && isset($x->errors['to_date']));
 $p = $planOf(array('mode' => 'range', 'staff_ids' => array((string)$E['A']), 'from_date' => '2027-01-14', 'to_date' => '2027-01-14', 'value' => (string)$S['B2']));
-t('8 warnings: a shift on a holiday, a shift outside its departments (allowed: any staff, any active shift)', $item($p, $E['A'], '2027-01-14')['status'] === 'change'
+t('8 warnings: a shift on a holiday, a shift outside its departments (allowed: any active shift)', $item($p, $E['A'], '2027-01-14')['status'] === 'change'
     && in_array('holiday', $item($p, $E['A'], '2027-01-14')['warnings'], true) && in_array('not_eligible', $item($p, $E['A'], '2027-01-14')['warnings'], true));
 $p = $planOf(array('mode' => 'range', 'staff_ids' => array((string)$E['J']), 'from_date' => '2027-01-08', 'to_date' => '2027-01-11', 'value' => (string)$S['G']));
 t('8 the joiner: dates before joining skipped (not employed), later dates change', $p['counts']['skipped'] === 2 && $p['counts']['change'] === 2 && $item($p, $E['J'], '2027-01-08')['reasons'] === array('not_employed'));
@@ -211,7 +221,7 @@ q("INSERT INTO att_shift_group (group_code, group_name, created_dt, created_by) 
 q("INSERT INTO att_shift_group_shift (group_id, shift_id, created_dt, created_by) VALUES ($GR, {$S['G']}, NOW(), '$TAG')");
 q("INSERT INTO att_shift_schedule_day (staff_pk, duty_date, payroll_month, dept_id, cfg_id, group_id, day_kind, shift_id, source, created_dt, created_by) VALUES ({$E['B']}, '2027-01-12', '2027-01-01', $D1, 1, $GR, 'SHIFT', {$S['G']}, 'MANUAL', UTC_TIMESTAMP(), '$TAG')");
 $cb = $cell(cis_sst_calendar($db, $G, $E['B'], '2027-01', $TODAY), '2027-01-12');
-t('9 a Shift Allocation day is shown (source ALLOCATION) and cannot be changed here', $cb['source'] === 'ALLOCATION' && $cb['status'] === 'SHIFT' && $cb['editable'] === 0 && $cb['reasons'] === array('allocation'));
+t('9 an earlier Shift Allocation day (010) is shown (source ALLOCATION), kept as history and cannot be changed', $cb['source'] === 'ALLOCATION' && $cb['status'] === 'SHIFT' && $cb['editable'] === 0 && $cb['reasons'] === array('allocation'));
 $p = $planOf(array('mode' => 'range', 'staff_ids' => array((string)$E['B']), 'from_date' => '2027-01-12', 'to_date' => '2027-01-12', 'value' => 'OFF', 'replace' => '1'));
 t('9 plan: the allocation day is skipped', $p['counts']['skipped'] === 1 && $item($p, $E['B'], '2027-01-12')['reasons'] === array('allocation'));
 $p = $planOf(array('mode' => 'range', 'staff_ids' => array((string)$E['A']), 'from_date' => '2026-09-10', 'to_date' => '2026-09-10', 'value' => (string)$S['G']));
@@ -229,7 +239,7 @@ t('9 with a reason it is saved; the reason is kept on the row and in the history
 /* ---------------------------------------------------------------- 10 department grid and cell changes */
 $g = cis_sst_grid($db, $G, $D1, '2027-01', '', $TODAY);
 list($gf, $gt) = cis_sst_grid_range($db, '2027-01-01');
-t('10 grid: the payroll period of January 2027 as dates, one row per employee of the department', $g['from'] === $gf && $g['to'] === $gt && count($g['dates']) === count(cis_salc_dates($gf, $gt))
+t('10 grid: the payroll period of January 2027 as dates, one row per Rotational employee of the department', $g['from'] === $gf && $g['to'] === $gt && count($g['dates']) === count(cis_salc_dates($gf, $gt))
     && array_column($g['rows'], 'staff_code') === array('SST-A', 'SST-B', 'SST-JOIN', 'SST-REL', 'SST-UNRES') && count($g['rows'][0]['cells']) === count($g['dates']), array($g['from'], $g['to']));
 $aBefore = $rowsOfStaff('A'); $jBefore = $rowsOfStaff('J');
 $cells = array('mode' => 'cells', 'cells' => json_encode(array(array('staff_pk' => $E['B'], 'date' => '2027-01-06', 'value' => 'OFF'), array('staff_pk' => $E['B'], 'date' => '2027-01-07', 'value' => 'CLEAR'),
@@ -251,7 +261,9 @@ t('11 endpoint: departments for a Global account', is_array($j) && $j['ok'] === 
 $j = json_decode(app_run($EP, array('session' => $global, 'get' => array('action' => 'shifts'))), true);
 t('11 endpoint: the active shifts only', is_array($j) && $j['ok'] === true && isset($j['data']['shifts'][$S['G']]) && !isset($j['data']['shifts'][$S['X']]));
 $j = json_decode(app_run($EP, array('session' => $global, 'get' => array('action' => 'grid', 'dept_id' => (string)$D1, 'payroll_month' => '2027-01'))), true);
-t('11 endpoint: the department grid', is_array($j) && $j['ok'] === true && count($j['data']['rows']) === 5);
+t('11 Staff Shift endpoint: the department grid is no longer offered here (Shift Allocation)', is_array($j) && $j['code'] === 'invalid');
+$j = json_decode(app_run($EP, array('session' => $global, 'post' => array('action' => 'plan', 'mode' => 'cells', 'cells' => json_encode(array(array('staff_pk' => $E['A'], 'date' => '2027-01-21', 'value' => 'OFF'))), 'csrf_token' => str_repeat('a', 64)))), true);
+t('11 Staff Shift endpoint: grid cell changes are refused (date range only)', is_array($j) && $j['code'] === 'invalid');
 $j = json_decode(app_run($EP, array('session' => $global, 'get' => array('action' => 'save'))), true);
 t('11 endpoint: a save sent with GET is refused (method)', is_array($j) && $j['code'] === 'method');
 $n0 = nrows('att_staff_shift_day');
@@ -266,6 +278,25 @@ $j = json_decode(app_run($EP, array('session' => array('empusername_login' => 's
 t('11 endpoint: an account without the page right is denied', is_array($j) && $j['code'] === 'denied');
 $j = json_decode(app_run($EP, array('session' => array(), 'get' => array('action' => 'departments'))), true);
 t('11 endpoint: no login', is_array($j) && $j['code'] === 'login');
+// Shift Allocation (Duty Planning) endpoint
+$AP = 'att_shift_allocation_more.php';
+$j = json_decode(app_run($AP, array('session' => $global, 'get' => array('action' => 'grid', 'dept_id' => (string)$D1, 'payroll_month' => '2027-01'))), true);
+t('11 Shift Allocation endpoint: the Duty Planning grid (5 Rotational employees of department A)', is_array($j) && $j['ok'] === true && count($j['data']['rows']) === 5 && $j['data']['month_label'] === 'January 2027', $j['code'] ?? $j);
+$n0 = nrows('att_staff_shift_day');
+$cp = array('action' => 'plan', 'mode' => 'cells', 'cells' => json_encode(array(array('staff_pk' => $E['A'], 'date' => '2027-01-21', 'value' => 'OFF'), array('staff_pk' => $E['B'], 'date' => '2027-01-21', 'value' => (string)$S['G']))), 'csrf_token' => str_repeat('a', 64));
+$j = json_decode(app_run($AP, array('session' => $global, 'post' => $cp)), true);
+t('11 Shift Allocation endpoint: plan of the changed cells (writes nothing)', is_array($j) && $j['ok'] === true && $j['data']['counts']['change'] === 2 && nrows('att_staff_shift_day') === $n0, $j);
+$j = json_decode(app_run($AP, array('session' => $global, 'post' => array('action' => 'save', 'token' => $j['data']['token']) + $cp)), true);
+t('11 Shift Allocation endpoint: save with the plan\'s token; the history names the Shift Allocation page', is_array($j) && $j['ok'] === true && nrows('att_staff_shift_day') === $n0 + 2
+    && (int)one("SELECT COUNT(*) FROM att_shift_audit_log WHERE entity = 'STAFF_SHIFT' AND page = 'att_shift_allocation.php' AND batch_id = '" . esc($j['data']['batch'] ?? '') . "'") === 2, $j);
+$j = json_decode(app_run($AP, array('session' => $global, 'post' => array('action' => 'plan', 'mode' => 'range', 'staff_ids' => array((string)$E['A']), 'from_date' => '2027-01-22', 'to_date' => '2027-01-22', 'value' => 'OFF', 'csrf_token' => str_repeat('a', 64)))), true);
+t('11 Shift Allocation endpoint: a date-range request is refused (grid cells only)', is_array($j) && $j['code'] === 'invalid');
+$j = json_decode(app_run($AP, array('session' => $global, 'post' => array('action' => 'save', 'mode' => 'cells', 'csrf_token' => 'wrong'))), true);
+t('11 Shift Allocation endpoint: a wrong CSRF token is refused', is_array($j) && $j['code'] === 'csrf');
+$j = json_decode(app_run($AP, array('session' => $global, 'get' => array('action' => 'publish'))), true);
+t('11 Shift Allocation endpoint: the earlier publication actions are gone (unknown request)', is_array($j) && $j['code'] === 'invalid');
+$j = json_decode(app_run($AP, array('session' => array('empusername_login' => 'sst-nobody', 'empuserauth_login' => 'Limit', 'empuserid_login' => '0'), 'get' => array('action' => 'departments'))), true);
+t('11 Shift Allocation endpoint: an account without the page right is denied', is_array($j) && $j['code'] === 'denied');
 
 /* ---------------------------------------------------------------- 12 Shift Master (unchanged: att_shift_lib.php stays as committed) */
 t('12 the Shift Master use count is unchanged: Staff Shift assignments are not counted (a shift\'s times can still be edited - open decision)',
@@ -273,12 +304,43 @@ t('12 the Shift Master use count is unchanged: Staff Shift assignments are not c
 mysqli_query($db, "DELETE FROM att_shift_master WHERE id = {$S['N']}");      // expected to fail (errno 1451)
 t('12 a shift used by an assignment cannot be deleted (foreign key RESTRICT)', (int)one("SELECT COUNT(*) FROM att_shift_master WHERE id = {$S['N']}") === 1);
 
-/* ---------------------------------------------------------------- 13 end state */
+/* ---------------------------------------------------------------- 13 Regular employees: view only, earlier assignments kept */
+// an assignment of G saved while it was possible (kept as history) and T's planned duties after its change to Regular
+q("INSERT INTO att_staff_shift_day (staff_pk, duty_date, day_kind, shift_id, created_dt, created_by) VALUES ({$E['G']}, '2027-01-18', 'SHIFT', {$S['G']}, UTC_TIMESTAMP(), '$TAG')");
+q("INSERT INTO att_staff_shift_day (staff_pk, duty_date, day_kind, shift_id, created_dt, created_by) VALUES ({$E['T']}, '2027-01-20', 'SHIFT', {$S['G']}, UTC_TIMESTAMP(), '$TAG')");
+$keep = checksums(array('att_staff_shift_day'));
+$l2 = cis_sst_staff($db, $G, $D2, '2027-01-01', '2027-01-31');
+$fl = array(); foreach ($l2 as $x) $fl[$x['staff_code']] = $x['rotational'];
+t('13 Staff Shift lists every employee with the Rotational flag (the Regular one included)', $fl === array('SST-OTHER' => 1, 'SST-REGULAR' => 0, 'SST-TOREG' => 1), $fl);
+t('13 the Duty Planning list leaves the Regular employee out', array_column(cis_sst_staff($db, $G, $D2, '2027-01-01', '2027-01-31', '', true), 'staff_code') === array('SST-OTHER', 'SST-TOREG'));
+$cg = cis_sst_calendar($db, $G, $E['G'], '2027-01', $TODAY);
+t('13 a Regular employee can be viewed: the kept assignment is shown, every date is read only (not_rotational)', $cell($cg, '2027-01-18')['status'] === 'SHIFT' && $cell($cg, '2027-01-18')['editable'] === 0
+    && in_array('not_rotational', $cell($cg, '2027-01-18')['reasons'], true) && $cell($cg, '2027-01-19')['editable'] === 0 && $cg['staff']['rotational'] === 0);
+$p = $planOf(array('mode' => 'range', 'staff_ids' => array((string)$E['G']), 'from_date' => '2027-01-18', 'to_date' => '2027-01-19', 'value' => 'CLEAR', 'replace' => '1'));
+t('13 a change for a Regular employee is skipped (not_rotational), even a removal', $p['counts']['skipped'] === 2 && $p['counts']['change'] === 0 && $item($p, $E['G'], '2027-01-18')['reasons'] === array('not_rotational'));
+$x = err(function () use ($db, $G, $p, $actor, $TODAY, $E) { cis_sst_save($db, $G, array('mode' => 'range', 'staff_ids' => array((string)$E['G']), 'from_date' => '2027-01-18', 'to_date' => '2027-01-19', 'value' => 'CLEAR', 'replace' => '1', 'token' => $p['token']), $actor, $TODAY); });
+t('13 saving it changes nothing (no change)', $x && $x->kind === 'no_change' && checksums(array('att_staff_shift_day')) === $keep);
+$g2 = cis_sst_grid($db, $G, $D2, '2027-01', '', $TODAY);
+$rowT = null; foreach ($g2['rows'] as $rw) if ($rw['staff_code'] === 'SST-TOREG') $rowT = $rw;
+$cT = array(); foreach ($rowT['cells'] ?? array() as $x) $cT[$x['date']] = $x;
+t('13 Rotational -> Regular in the month: the employee stays in the grid; dates up to 15 Jan editable, from 16 Jan read only (not_rotational) with the kept duty shown',
+    array_column($g2['rows'], 'staff_code') === array('SST-OTHER', 'SST-TOREG') && $cT['2027-01-15']['editable'] === 1 && $cT['2027-01-16']['editable'] === 0
+    && $cT['2027-01-20']['status'] === 'SHIFT' && $cT['2027-01-20']['reasons'] === array('not_rotational') && $cT['2027-01-15']['rotational'] === 1 && $cT['2027-01-16']['rotational'] === 0);
+$cells = array('mode' => 'cells', 'cells' => json_encode(array(array('staff_pk' => $E['T'], 'date' => '2027-01-15', 'value' => 'OFF'), array('staff_pk' => $E['T'], 'date' => '2027-01-20', 'value' => 'CLEAR'))));
+$p = $planOf($cells);
+t('13 grid cells: the Rotational date changes, the Regular date is skipped', $p['counts']['change'] === 1 && $p['counts']['skipped'] === 1 && $item($p, $E['T'], '2027-01-20')['reasons'] === array('not_rotational'));
+$r = $saveOf($cells);
+t('13 saved only the Rotational date; the kept duty is unchanged', $r['inserted'] === 1 && one("SELECT day_kind FROM att_staff_shift_day WHERE staff_pk = {$E['T']} AND duty_date = '2027-01-20'") === 'SHIFT'
+    && (int)one("SELECT row_version FROM att_staff_shift_day WHERE staff_pk = {$E['T']} AND duty_date = '2027-01-20'") === 1);
+$x = err(function () use ($db, $G, $TODAY) { cis_sst_grid($db, $G, 999999, '2027-01', '', $TODAY); });
+t('13 an unknown department is refused', $x && $x->kind === 'invalid');
+
+/* ---------------------------------------------------------------- 14 end state */
 $cleanup();
 $sum1 = checksums(array_merge($PROTECT, $TSH));
 $diff = array(); foreach ($sum0 as $k => $v) if ($sum1[$k] !== $v) $diff[] = $k;
-t('13 after clean-up every protected and shift table is exactly as before (checksums)', !$diff, $diff);
-t('13 every shift table is empty again', array_sum(array_map('nrows', $TSH)) === 0);
+t('14 after clean-up every protected and shift table is exactly as before (checksums)', !$diff, $diff);
+t('14 every shift table is empty again', array_sum(array_map('nrows', $TSH)) === 0);
 
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

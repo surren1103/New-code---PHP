@@ -1,4 +1,4 @@
-/* Staff Shift page (att_staff_shift.php); builds on att_shift.css */
+/* Staff Shift page (att_staff_shift.php) and the Duty Planning grid of Shift Allocation (att_shift_allocation.php); builds on att_shift.css */
 .sst { --sst-line: #dde3ea; --sst-soft: #f6f8fa; --sst-ink: #2a3540; --sst-mute: #6b7785; --sst-accent: #1f5f99;
        --sst-off: #e8f1e4; --sst-off-ink: #2e6b2e; --sst-hol: #fdecea; --sst-hol-ink: #a33a2f; --sst-none: #fff8e1; --sst-none-ink: #8a6d3b;
        --sst-na: #eceff1; --sst-alloc: #e8eef8; }
@@ -28,6 +28,11 @@
 .sst-list li input { margin-top: 3px; }
 .sst-list .sst-nm { font-weight: 600; display: block; }
 .sst-list .sst-sub { font-size: 11px; color: var(--sst-mute); display: block; }
+.sst-list li.sst-li-ro { cursor: default; }
+.sst-list li.sst-li-ro .sst-nm { color: var(--sst-mute); }
+.sst-type { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; font-size: 10px; font-weight: 600; vertical-align: 1px; }
+.sst-type-rot { background: #e3eef9; color: #1f5f99; }
+.sst-type-reg { background: #eef0f2; color: #5b6b7a; }
 .sst-empty { color: var(--sst-mute); text-align: center; padding: 18px 8px !important; cursor: default !important; display: block !important; }
 .sst-btn-block { width: 100%; }
 
@@ -64,8 +69,6 @@
 .sst-note { margin-top: 10px; }
 
 /* forms */
-.sst-mode { display: flex; gap: 18px; margin-bottom: 12px; padding: 8px 12px; background: var(--sst-soft); border: 1px solid var(--sst-line); border-radius: 4px; }
-.sst-mode label { margin: 0; font-weight: 600; }
 .sst-form { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-start; padding: 12px; border: 1px solid var(--sst-line); border-radius: 4px; background: var(--sst-soft); }
 .sst-f { display: flex; flex-direction: column; min-width: 150px; flex: 0 1 200px; }
 .sst-f > label, .sst-flabel { font-weight: 600; margin-bottom: 3px; }
@@ -83,7 +86,7 @@
 .sst .btn.btn-success { background-color: #2e7d32 !important; border-color: #276b2b !important; color: #fff !important; }
 .sst .btn.btn-success[disabled] { opacity: .5; }
 
-/* department grid */
+/* Duty Planning grid (Shift Allocation) */
 .sst-gridbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 10px 0 6px; }
 .sst-unit { font-weight: 700; font-size: 14px; }
 .sst-applybox { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

@@ -1,24 +1,28 @@
 <?PHP
 /*
- * Monthly Staff Shift Scheduling - shared library, part 5: STAFF SHIFT (table att_staff_shift_day of database update 012; page
- * att_staff_shift.php: the Staff Shift calendar of one employee, Shift Edit by individual (date range) or by department (monthly grid)).
+ * Monthly Staff Shift Scheduling - shared library, part 5: STAFF SHIFT and DUTY PLANNING (table att_staff_shift_day of database update 012;
+ * pages att_staff_shift.php - the Staff Shift calendar of one employee and Shift Edit by individual (date range) - and att_shift_allocation.php
+ * - Shift Allocation, the monthly Duty Planning grid of a department's Rotational employees).
  * Builds on att_shift_alloc_lib.php (account scope, departments, holidays) and the libraries it loads (Shift Master, configurations,
  * payroll periods and locks), which are not changed.
  *
  * Rules
- *   - any ACTIVE Shift Master shift, a weekly off, or nothing (CLEARED) can be assigned to any active employee the account may see (Global:
- *     everybody; Limit: the dept_authentication.dept_staff list when populated - cis_salc_scope());
- *   - a date is NOT editable when: the employee is not employed on it; the employee's payroll period cannot be determined safely
- *     (CIS_SCFG_UNSAFE_PERIOD); the period is locked (Attendance Lock) or closed (Payroll Close) or its state cannot be verified -
- *     cis_plock_check(..., true), Global included; the date has a Shift Allocation day (010, not CLEARED) - the department's monthly
- *     allocation decides that date and is changed only in the Shift Allocation;
- *   - what a date shows: Shift Allocation day > Staff Shift assignment > holiday (attendance precedence, cis_salc_holiday) > unassigned.
+ *   - any ACTIVE Shift Master shift, a weekly off, or nothing (CLEARED) can be assigned to an active employee the account may see (Global:
+ *     everybody; Limit: the dept_authentication.dept_staff list when populated - cis_salc_scope()) on a date the employee is ROTATIONAL
+ *     (Employee Profile > Shift Configuration, att_staff_schedule_cfg). Every employee can be viewed;
+ *   - a date is NOT editable when: the employee is not Rotational on it (Regular: the existing college attendance working hours apply; an
+ *     assignment saved earlier is kept as history, read only); the employee is not employed on it; the employee's payroll period cannot be
+ *     determined safely (CIS_SCFG_UNSAFE_PERIOD); the period is locked (Attendance Lock) or closed (Payroll Close) or its state cannot be
+ *     verified - cis_plock_check(..., true), Global included; the date has a day of the earlier group-based Shift Allocation (010, not
+ *     CLEARED) - kept as history, read only;
+ *   - what a date shows: earlier Shift Allocation day (010) > Staff Shift / Duty Planning assignment > holiday (attendance precedence,
+ *     cis_salc_holiday) > unassigned.
  *     The Regular duty timing (Staff Working Time, staff_att_time) is shown for information only;
  *   - a change is planned first (nothing written) and saved only with the plan's token: whatever changed in the meantime makes the save a
- *     conflict. Existing assignments are kept unless "replace" is asked (the department grid always replaces the cells the user changed);
+ *     conflict. Existing assignments are kept unless "replace" is asked (the Duty Planning grid always replaces the cells the user changed);
  *     dates of other employees and other dates are never touched. Rows are never deleted: removing an assignment makes it CLEARED;
- *   - a reason is required when a changed date is before the server date; every change is written to att_shift_audit_log (before / after)
- *     and log_tb (by the endpoint).
+ *   - a reason is required when a changed date is before the server date; every change is written to att_shift_audit_log (before / after,
+ *     with the page it was made on) and log_tb (by the endpoint).
  * Nothing in attendance, late marks, LOP, leave, payroll or the Individual Calendar reads att_staff_shift_day.
  * KNOWN LIMITATION: the Shift Master's "in use" check (cis_shift_usage(), att_shift_lib.php - frozen Phase 3 code, not changed) does not
  * count att_staff_shift_day, so a shift's start / end time and break can still be edited after it was assigned here; the assignments then
@@ -79,9 +83,10 @@ if (!function_exists('cis_sst_installed')) {
 
     /*
      * Employees with a designation in department $dept overlapping $from .. $to, not relieved before $from, visible to the account.
-     * $q: code or name contains. Returns a list of staff_pk, staff_code, staff_name, designation (latest in the department), sorted by code.
+     * $q: code or name contains. Returns a list of staff_pk, staff_code, staff_name, designation (latest in the department), rotational (1 when
+     * Rotational on at least one date of $from .. $to), sorted by code. $rotational_only: only those employees (Duty Planning).
      */
-    function cis_sst_staff($db, array $scope, $dept, $from, $to, $q = '')
+    function cis_sst_staff($db, array $scope, $dept, $from, $to, $q = '', $rotational_only = false)
     {
         $deps = cis_sst_departments($db, $scope);
         $dept = (int)$dept;
@@ -102,9 +107,39 @@ if (!function_exists('cis_sst_installed')) {
             if ($q !== '' && stripos((string)$r['staff_id'], $q) === false && stripos($name, $q) === false) continue;
             $out[$pk] = array('staff_pk' => $pk, 'staff_code' => (string)$r['staff_id'], 'staff_name' => $name, 'designation' => trim((string)$r['desg']), 'department' => $deps[$dept]);
         }
+        $rot = cis_sst_rotational($db, array_keys($out), $from, $to);
+        foreach ($out as $pk => $r) {
+            $out[$pk]['rotational'] = isset($rot[$pk]) ? 1 : 0;
+            if ($rotational_only && !isset($rot[$pk])) unset($out[$pk]);
+        }
         $out = array_values($out);
         usort($out, function ($a, $b) { return strcmp($a['staff_code'], $b['staff_code']) ?: $a['staff_pk'] - $b['staff_pk']; });
         return $out;
+    }
+
+    /*
+     * The Rotational periods of employees $pks overlapping $from .. $to: pk => list of array(from, to) ('' = open end); employees without one
+     * are left out (Regular). $lock: read with a shared lock inside the caller's transaction, so a configuration cannot change before the commit.
+     */
+    function cis_sst_rotational($db, array $pks, $from, $to, $lock = false)
+    {
+        $pks = array_values(array_unique(array_map('intval', $pks)));
+        $out = array();
+        foreach (array_chunk($pks, 500) as $c) {
+            $sql = "SELECT staff_pk, effective_from, effective_to FROM att_staff_schedule_cfg WHERE schedule_type = 'ROTATIONAL' AND staff_pk IN (" . cis_shift_in(count($c)) . ")
+                       AND effective_from <= ? AND (effective_to IS NULL OR effective_to >= ?) ORDER BY staff_pk, effective_from";
+            $args = array_merge($c, array($to, $from));
+            $rows = $lock ? cis_salc_lock_rows($db, $sql . ' LOCK IN SHARE MODE', str_repeat('i', count($c)) . 'ss', $args) : cis_shift_rows($db, $sql, str_repeat('i', count($c)) . 'ss', $args);
+            foreach ($rows as $r) $out[(int)$r['staff_pk']][] = array((string)$r['effective_from'], (string)($r['effective_to'] ?? ''));
+        }
+        return $out;
+    }
+
+    /* is date $d inside one of the periods of cis_sst_rotational() */
+    function cis_sst_is_rotational_on(array $periods, $d)
+    {
+        foreach ($periods as $p) if ($p[0] <= $d && ($p[1] === '' || $p[1] >= $d)) return true;
+        return false;
     }
 
     /* ------------------------------------------------------------------ shifts */
@@ -135,8 +170,9 @@ if (!function_exists('cis_sst_installed')) {
      *   date, holiday (cis_salc_holiday), alloc (Shift Allocation day: kind, shift_id, dept_id) | null, value (Staff Shift assignment, not
      *   CLEARED: kind, shift_id, note, version, updated) | null, row (the stored row incl. CLEARED: id, version) | null, regular (Staff Working
      *   Time of that weekday: list of from - to), status SHIFT | WEEKLY_OFF | HOLIDAY | UNASSIGNED | NOT_EMPLOYED, source ALLOCATION |
-     *   STAFF_SHIFT | '', shift_id, editable 0 | 1, reasons, past 0 | 1.
-     * $lock = true: the stored Staff Shift rows are read with FOR UPDATE (inside the caller's transaction).
+     *   STAFF_SHIFT | '', shift_id, rotational 0 | 1 (the employee is Rotational on that date), editable 0 | 1, reasons, past 0 | 1.
+     * $lock = true: the stored Staff Shift rows are read with FOR UPDATE and the Rotational configurations with a shared lock (inside the
+     * caller's transaction).
      */
     function cis_sst_days($db, array $pks, $from, $to, $today, $lock = false)
     {
@@ -164,6 +200,7 @@ if (!function_exists('cis_sst_installed')) {
             foreach (explode(',', (string)$r['staff_id']) as $sid)
                 if (isset($set[$sid])) $att[(int)$sid][] = $r;
         $src = cis_salc_holiday_sources($db, $from, $to);
+        $rot = cis_sst_rotational($db, $have, $from, $to, $lock);
 
         foreach ($staff as $pk => $st) {
             $pol = cis_scfg_policy($db, $st);
@@ -173,6 +210,8 @@ if (!function_exists('cis_sst_installed')) {
                 $why = array();
                 $employed = !(($st['joined_date'] !== null && $st['joined_date'] > $d) || ($st['releaving_date'] !== null && $st['releaving_date'] < $d));
                 if (!$employed) $why[] = 'not_employed';
+                $is_rot = cis_sst_is_rotational_on($rot[$pk] ?? array(), $d);
+                if ($employed && !$is_rot) $why[] = 'not_rotational';
                 if (!$pol['usable']) $why[] = 'period_unsafe';
                 else {
                     $ref = cis_payroll_month_ref_for_date($d, $pol['payroll_start']);
@@ -196,7 +235,7 @@ if (!function_exists('cis_sst_installed')) {
                 $status = !$employed ? 'NOT_EMPLOYED' : ($eff ? $eff['kind'] : ($hol['is_holiday'] ? 'HOLIDAY' : 'UNASSIGNED'));
                 $cells[$d] = array('date' => $d, 'holiday' => $hol, 'alloc' => $a, 'value' => $val, 'row' => $row ? array('id' => (int)$row['id'], 'version' => (int)$row['row_version']) : null,
                     'regular' => array_values(array_unique($reg)), 'status' => $status, 'source' => $a ? 'ALLOCATION' : ($val ? 'STAFF_SHIFT' : ''),
-                    'shift_id' => $eff && $eff['kind'] === 'SHIFT' ? $eff['shift_id'] : null, 'editable' => $why ? 0 : 1, 'reasons' => array_values(array_unique($why)), 'past' => $d < $today ? 1 : 0);
+                    'shift_id' => $eff && $eff['kind'] === 'SHIFT' ? $eff['shift_id'] : null, 'rotational' => $is_rot ? 1 : 0, 'editable' => $why ? 0 : 1, 'reasons' => array_values(array_unique($why)), 'past' => $d < $today ? 1 : 0);
             }
             $out[$pk] = array('staff' => $st, 'policy' => $pol, 'cells' => $cells);
         }
@@ -223,9 +262,10 @@ if (!function_exists('cis_sst_installed')) {
     function cis_sst_reason_text($code)
     {
         $t = array('not_employed' => 'The employee is not employed on this date.', 'period_unsafe' => CIS_SCFG_UNSAFE_PERIOD,
+            'not_rotational' => 'The employee is Regular on this date (existing college attendance working hours): only Rotational employees can be planned.',
             'period_locked' => 'The payroll period is locked (Attendance Lock).', 'period_closed' => 'The payroll period is closed (Payroll Close).',
             'period_unverified' => 'The lock status of the payroll period cannot be verified.', 'period_unresolved' => 'The payroll period of this employee cannot be determined.',
-            'allocation' => 'This date is set in the department\'s Shift Allocation; change it there.', 'not_found' => 'The employee is not active or not available.');
+            'allocation' => 'This date has an entry of the earlier group-based Shift Allocation, kept as history; it cannot be changed here.', 'not_found' => 'The employee is not active or not available.');
         return $t[$code] ?? 'This date cannot be changed.';
     }
 
@@ -253,22 +293,25 @@ if (!function_exists('cis_sst_installed')) {
             'cells' => array_values(array_map('cis_sst_cell_public', $e['cells'])), 'shifts' => cis_sst_shifts_public($map), 'departments' => $deps);
     }
 
-    /* the department grid of payroll month $ref: employees x the dates of the organisation's payroll period */
+    /*
+     * The Duty Planning grid of payroll month $ref: the department's employees who are Rotational on at least one date of the organisation's
+     * payroll period x the dates of that period (dates on which an employee is not Rotational are read only).
+     */
     function cis_sst_grid($db, array $scope, $dept, $ref, $q, $today)
     {
         if (!cis_sst_installed($db)) throw cis_sst_not_installed();
         $ref = cis_salc_month_ref((string)$ref);
         if ($ref === null) throw new CisShiftError('invalid', 'Choose a month and year.');
         list($from, $to, $ps) = cis_sst_grid_range($db, $ref);
-        $list = cis_sst_staff($db, $scope, $dept, $from, $to, $q);
-        if (count($list) > CIS_SST_MAX_STAFF) throw new CisShiftError('invalid', 'The department has more than ' . CIS_SST_MAX_STAFF . ' employees: narrow the list with the employee search.');
+        $list = cis_sst_staff($db, $scope, $dept, $from, $to, $q, true);
+        if (count($list) > CIS_SST_MAX_STAFF) throw new CisShiftError('invalid', 'The department has more than ' . CIS_SST_MAX_STAFF . ' Rotational employees: narrow the list with the employee search.');
         $days = cis_sst_days($db, array_column($list, 'staff_pk'), $from, $to, $today);
         $rows = array();
         foreach ($list as $s) {
             $e = $days[$s['staff_pk']] ?? null;
             if (!$e) continue;
             $rows[] = $s + array('cells' => array_values(array_map(function ($c) {
-                return array('date' => $c['date'], 'status' => $c['status'], 'source' => $c['source'], 'shift_id' => $c['shift_id'], 'value' => $c['value'], 'alloc' => $c['alloc'],
+                return array('date' => $c['date'], 'status' => $c['status'], 'source' => $c['source'], 'shift_id' => $c['shift_id'], 'value' => $c['value'], 'alloc' => $c['alloc'], 'rotational' => $c['rotational'],
                     'holiday' => $c['holiday']['is_holiday'] ? $c['holiday']['label'] : '', 'regular' => $c['regular'], 'editable' => $c['editable'], 'reasons' => $c['reasons'], 'past' => $c['past']);
             }, $e['cells'])));
         }
@@ -399,21 +442,22 @@ if (!function_exists('cis_sst_installed')) {
         return $p;
     }
 
-    /* one att_shift_audit_log row of this page (changed_dt = server time, the convention of that table) */
-    function cis_sst_history($db, $batch, $staff_pk, $before, $after, array $actor, $reason)
+    /* one att_shift_audit_log row of page $page (changed_dt = server time, the convention of that table) */
+    function cis_sst_history($db, $batch, $staff_pk, $before, $after, array $actor, $reason, $page = CIS_SST_PAGE)
     {
         $enc = function ($v) { return json_encode($v, JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR); };
         cis_sgrp_exec($db, 'INSERT INTO att_shift_audit_log (batch_id, entity, entity_id, staff_pk, action, before_json, after_json, reason, page, changed_by, changed_ip, changed_dt, user_agent)
                             VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)',
-            'ssissssssss', array($batch, 'STAFF_SHIFT', (int)$staff_pk, 'SAVE', $enc($before), $enc($after), substr((string)$reason, 0, 500), CIS_SST_PAGE, $actor['user'], $actor['ip'],
+            'ssissssssss', array($batch, 'STAFF_SHIFT', (int)$staff_pk, 'SAVE', $enc($before), $enc($after), substr((string)$reason, 0, 500), $page, $actor['user'], $actor['ip'],
                 substr((string)($actor['ua'] ?? ''), 0, 255)));
     }
 
     /*
      * Save request $post (cis_sst_parse) planned earlier with token $post['token']: one transaction; the stored rows of the employees and dates
      * are locked, the plan is made again and must have the same token (otherwise: conflict, nothing saved). Returns counts and the batch id.
+     * $page: the page the change was made on (Staff Shift or Shift Allocation), recorded in the history.
      */
-    function cis_sst_save($db, array $scope, array $post, array $actor, $today)
+    function cis_sst_save($db, array $scope, array $post, array $actor, $today, $page = CIS_SST_PAGE)
     {
         if (!cis_sst_installed($db)) throw cis_sst_not_installed();
         if (cis_scfg_date((string)$today) === null) throw new CisShiftError('invalid', 'The server date could not be read.');
@@ -452,7 +496,7 @@ if (!function_exists('cis_sst_installed')) {
                     $refs[] = $x['date'];
                 }
                 if (!$after) continue;
-                cis_sst_history($db, $batch, $e['staff_pk'], $before, $after, $actor, $in['reason']);
+                cis_sst_history($db, $batch, $e['staff_pk'], $before, $after, $actor, $in['reason'], $page);
                 // the existing locks once more, just before the commit, for each payroll period of the changed dates (Payroll Close is MyISAM)
                 $st = cis_scfg_staff($db, $e['staff_pk']); $pol = $st ? cis_scfg_policy($db, $st) : array('usable' => false);
                 if (!$pol['usable']) throw new CisShiftError('period_locked', CIS_SCFG_UNSAFE_PERIOD . ' Nothing was saved.');

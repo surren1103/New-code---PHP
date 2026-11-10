@@ -1,19 +1,20 @@
 <?PHP
 /*
- * Regression test: Employee Shift Configuration (Monthly Staff Shift Scheduling part 3 - database updates 009 and 009b must be APPLIED, the
- * 009 and Shift Master tables empty). DISPOSABLE database only (name must end in _test).
+ * Regression test: Employee Shift Configuration (Monthly Staff Shift Scheduling part 3, simplified by database update 013 - database updates
+ * 008 - 013 must be APPLIED, the shift tables empty). DISPOSABLE database only (name must end in _test).
  *      php regression/payroll/staff_shift_cfg_test.php
  *
- * Two shift types only: REGULAR (the existing hospital duty timing, Att. Time / staff_att_time - no row, or a FIXED row that ends a
- * rotation) and ROTATIONAL (shift group, optional rotation pattern, Monday anchor, week offset).
+ * Two shift types only: REGULAR (the existing college attendance working hours, Att. Time / staff_att_time - no row, or a FIXED row that
+ * ends a rotation) and ROTATIONAL (eligible for rotational duty planning; no shift group, no rotation pattern since 013 - a group / pattern
+ * in the request is ignored; rows saved earlier with a group stay valid and keep their protection in Shift Groups / Rotation Patterns).
  * Exercises att_staff_shift_cfg_more.php, the Shift Configuration panel of staff_profile_edit.php and the add-profile integration of
  * staff_profile_add.php (the real legacy add and update requests) through _app_child.php, plus the Shift Master / Shift Groups / Rotation
  * Patterns endpoints for the fixtures and the cross-part locks:
  *  1 permissions (strict profile rights, disabled menu row, CSRF, methods)   2 Regular is the default; redundant Regular refused; Rotational
- *  3 Rotational validation (group, pattern, anchor, week offset, eligibility)   4 timeline Regular -> Rotational -> Regular -> Rotational,
- *  overlap, no change, cancellation   5 the employee's own payroll periods: window, locked and closed months (Global included), unresolved
+ *  3 Rotational without group: group / pattern input ignored, redundant Rotational refused; Rotational -> Regular keeps planned duties
+ *  4 timeline Regular -> Rotational -> Regular -> Rotational, overlap, no change, cancellation   5 the employee's own payroll periods: window, locked and closed months (Global included), unresolved
  *  policy   6 Day Wise acknowledgement   7 optimistic concurrency   8 allocation eligibility (only Rotational employees, per date)
- *  9 Shift Groups / Rotation Patterns refuse changes that would break a configuration   10 New Profile: Regular by default (no row);
+ *  9 Shift Groups / Rotation Patterns still refuse changes that would break an earlier configuration with a group   10 New Profile: Regular by default (no row);
  *  Rotational saved after the employee; a failed configuration never undoes the employee   11 Edit Profile: Update Profile never touches
  *  the configuration; the panel offers exactly Regular / Rotational and its inputs have no name   12 injection and static checks
  *  13 audit (att_shift_audit_log + log_tb)   14 protection of existing data and end state
@@ -37,8 +38,12 @@ $noRegCol = (int)one("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABL
 $empty0 = $installed && array_sum(array_map('nrows', array_merge($T9, array('att_shift_master', 'att_shift_scope')))) === 0;
 t('0 fixture: 009 applied (no regular-shift column), all shift tables empty', $installed && $noRegCol && $empty0);
 if (!$installed || !$empty0) { echo "\n$pass passed, $fail failed (fixture missing: apply 009 and 009b to an empty Shift Master first)\n"; exit(1); }
-$ck = one("SELECT CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'att_staff_schedule_cfg' AND CONSTRAINT_NAME = 'ck_cfg_type'");
-t('0 fixture: 009\'s ck_cfg_type allows the explicit FIXED row (no group, no pattern) that ends a rotation', strpos((string)$ck, "'FIXED'") !== false && strpos((string)$ck, '`shift_group_id` is null') !== false, $ck);
+$ck = one("SELECT CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'att_staff_schedule_cfg' AND CONSTRAINT_NAME = 'ck_cfg_kind'");
+$ckOld = (int)one("SELECT COUNT(*) FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'att_staff_schedule_cfg' AND CONSTRAINT_NAME = 'ck_cfg_type'");
+t('0 fixture: 013 applied - ck_cfg_kind allows the FIXED row that ends a rotation and a Rotational row without group; 009\'s ck_cfg_type is gone', strpos((string)$ck, "'FIXED'") !== false && strpos((string)$ck, '`shift_group_id` is null') !== false
+    && strpos((string)$ck, '`pattern_id` is null or `shift_group_id` is not null') !== false && $ckOld === 0 && cis_scfg_simple_installed($db), $ck);
+$SSD = (int)one("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'att_staff_shift_day'") === 1;
+t('0 fixture: 012 applied (att_staff_shift_day, empty)', $SSD && nrows('att_staff_shift_day') === 0);
 $ME = (int)one("SELECT id FROM basic_admin_menu_tb WHERE sub_menu_link = 'staff_profile_edit.php' AND del = 1 ORDER BY id LIMIT 1");
 $MA = (int)one("SELECT id FROM basic_admin_menu_tb WHERE sub_menu_link = 'staff_profile_add.php' AND del = 1 ORDER BY id LIMIT 1");
 t('0 fixture: the Edit Profile and New Profile menu rows exist and are enabled', $ME > 0 && $MA > 0 && (int)one("SELECT menu_enable FROM basic_admin_menu_tb WHERE id = $ME") === 1 && (int)one("SELECT menu_enable FROM basic_admin_menu_tb WHERE id = $MA") === 1);
@@ -88,7 +93,7 @@ $audit0 = last_audit();
 $NEWCODES = array('CTN-ROT', 'CTN-BAD', 'CTN-REG', 'CTN-CSRF', 'CTN-NOPOL', 'CTN-NOPOLR', 'CTN-P1', 'CTN-P1R', 'CTN-P26', 'CTN-P30', 'CTN-P30R');
 $TESTPOL = 'CT test policy';          // temporary test-only payroll policies (payroll_start 1 and 30), created_by shift-test, removed by the clean-up
 $cleanup = function () use ($maxLog, $audit0, $NEWCODES) {
-    q('DELETE FROM att_staff_schedule_cfg'); q('DELETE FROM att_shift_pattern_day'); q('DELETE FROM att_shift_pattern'); q('DELETE FROM att_shift_group_shift'); q('DELETE FROM att_shift_group');
+    q("DELETE FROM att_staff_shift_day WHERE created_by = 'shift-test'"); q('DELETE FROM att_staff_schedule_cfg'); q('DELETE FROM att_shift_pattern_day'); q('DELETE FROM att_shift_pattern'); q('DELETE FROM att_shift_group_shift'); q('DELETE FROM att_shift_group');
     q('DELETE FROM att_shift_audit_log WHERE id > ' . (int)$audit0);
     q("DELETE FROM att_shift_scope WHERE shift_id IN (SELECT id FROM att_shift_master WHERE shift_code LIKE 'CT-%')"); q("DELETE FROM att_shift_master WHERE shift_code LIKE 'CT-%'");
     $in = "'" . implode("','", $NEWCODES) . "'";
@@ -141,7 +146,7 @@ $save = function ($pk, array $f, $sess = null, $st = null) use ($post, $G, $stat
 $add = function ($ymd, $n) { return cis_scfg_add_days($ymd, $n); };
 $E_CUR = $W['from'];                                       // start of the current payroll period (today or earlier)
 $E_N1 = $P(1)[0]; $E_N2 = $P(2)[0]; $E_N3 = $P(3)[0];
-$rotA = function ($from, array $extra = array()) use ($GA) { return $extra + array('type' => 'ROTATIONAL', 'effective_from' => $from, 'group_id' => (string)$GA['id']); };
+$rotA = function ($from, array $extra = array()) { return $extra + array('type' => 'ROTATIONAL', 'effective_from' => $from); };
 $reg = function ($from) { return array('type' => 'REGULAR', 'effective_from' => $from); };
 
 /* ================================================================ 1. permissions */
@@ -183,41 +188,41 @@ $gs = array(); foreach ($r['data']['groups'] ?? array() as $x) $gs[$x['group_cod
 t('2d options: active groups only, with the shifts available to the employee and the home-department fit; no Shift Master list for Regular', !isset($r['data']['regular']) && isset($gs['CG-A'], $gs['CG-H'], $gs['CG-B']) && !isset($gs['CG-I'])
     && $gs['CG-A']['eligible_shifts'] === 3 && $gs['CG-H']['home_ok'] === 0 && $gs['CG-B']['eligible_shifts'] === 0, array_map(function ($x) { return array($x['eligible_shifts'], $x['home_ok']); }, $gs));
 $au = last_audit(); $lg = last_log();
-$r = $save($E1, $rotA($E_CUR, array('reason' => 'Ward rotation')));
+$r = $save($E1, $rotA($E_CUR, array('reason' => 'Lab rotation')));
 $c = cfgs($E1);
-t('2e Regular -> Rotational: a ROTATIONAL row with the group from the effective date, open-ended, no pattern, version 1, author, reason', $r['ok'] === true && count($c) === 1 && $c[0]['schedule_type'] === 'ROTATIONAL' && (int)$c[0]['shift_group_id'] === (int)$GA['id']
-    && $c[0]['pattern_id'] === null && $c[0]['effective_from'] === $E_CUR && $c[0]['effective_to'] === null && (int)$c[0]['row_version'] === 1 && $c[0]['created_by'] === 'shift-test-global' && $c[0]['reason'] === 'Ward rotation', array($r['code'] ?? '', $c));
+t('2e Regular -> Rotational: a ROTATIONAL row from the effective date, open-ended, NO group, no pattern, version 1, author, reason', $r['ok'] === true && count($c) === 1 && $c[0]['schedule_type'] === 'ROTATIONAL' && $c[0]['shift_group_id'] === null
+    && $c[0]['pattern_id'] === null && $c[0]['effective_from'] === $E_CUR && $c[0]['effective_to'] === null && (int)$c[0]['row_version'] === 1 && $c[0]['created_by'] === 'shift-test-global' && $c[0]['reason'] === 'Lab rotation', array($r['code'] ?? '', $c));
 $a = audit_since($au); $l = clogs_since($lg);
 t('2f audit: one CFG / CREATE row with the employee, after = the configuration; one log_tb line with the same batch', count($a) === 1 && $a[0]['action'] === 'CREATE' && (int)$a[0]['staff_pk'] === $E1 && (int)$a[0]['entity_id'] === (int)$c[0]['id']
-    && (json_decode($a[0]['after_json'], true)['kind'] ?? '') === 'ROTATIONAL' && (json_decode($a[0]['after_json'], true)['group'] ?? '') === 'CG-A' && $a[0]['page'] === 'staff_profile_edit.php'
+    && (json_decode($a[0]['after_json'], true)['kind'] ?? '') === 'ROTATIONAL' && (json_decode($a[0]['after_json'], true)['group'] ?? 'x') === '' && $a[0]['page'] === 'staff_profile_edit.php'
     && count($l) === 1 && $l[0]['log_status'] === 'Successful' && (json_decode($l[0]['log_description'], true)['batch'] ?? '') === $a[0]['batch_id'], array($a, $l));
 $g = $get($G, 'get', array('staff_pk' => (string)$E1));
+t('2h get: Rotational is available (013 applied); the message names the new shift type', ($g['data']['rotational_ready'] ?? 0) === 1 && strpos($r['message'] ?? '', 'Rotational (eligible for rotational duty planning)') !== false, $r['message'] ?? '');
 t('2g get: today Rotational, history row, state token', ($g['data']['today_kind'] ?? '') === 'ROTATIONAL' && ($g['data']['current']['kind'] ?? '') === 'ROTATIONAL' && count($g['data']['rows']) === 1 && strlen($g['data']['state']) === 32, $g['data']['current'] ?? $g);
 
-/* ================================================================ 3. Rotational validation */
+/* ================================================================ 3. Rotational without group; Rotational -> Regular keeps planned duties */
 $st1 = $state($E1);
 $cases = array(
-    'an inactive group' => array(array('group_id' => (string)$GI['id']), 'inactive_group'),
-    'a group of another home department' => array(array('group_id' => (string)$GH['id']), 'ineligible'),
-    'a group with no shift available to the employee (department / category scopes)' => array(array('group_id' => (string)$GB['id']), 'ineligible'),
-    'a pattern of another group' => array(array('pattern_id' => (string)$PC), 'pattern_mismatch'),
-    'an inactive pattern' => array(array('pattern_id' => (string)$POFF), 'inactive_pattern'),
-    'a pattern using a shift not available to the employee' => array(array('group_id' => (string)$GC['id'], 'pattern_id' => (string)$PC), 'ineligible'),
-    'an anchor that is not a Monday' => array(array('pattern_id' => (string)$PA, 'anchor' => $add(cis_scfg_monday($E_N1), 1)), 'invalid'),
-    'a week offset above the cycle (14 days: max 1)' => array(array('pattern_id' => (string)$PA, 'offset' => '2'), 'invalid'),
-    'a negative week offset' => array(array('pattern_id' => (string)$PA, 'offset' => '-1'), 'invalid'),
-    'an unknown group' => array(array('group_id' => '999999'), 'invalid'),
-    'no group' => array(array('group_id' => ''), 'invalid'),
-    'an injected group id' => array(array('group_id' => '1 OR 1=1'), 'invalid'),
+    'a shift group and a rotation pattern' => array('group_id' => (string)$GA['id'], 'pattern_id' => (string)$PA, 'anchor' => cis_scfg_monday($E_N1), 'offset' => '1'),
+    'an inactive group' => array('group_id' => (string)$GI['id']),
+    'an injected group id' => array('group_id' => '1 OR 1=1', 'pattern_id' => "1'--"),
 );
-foreach ($cases as $label => $c) { $r = $save($E1, $rotA($E_N1, $c[0]), null, $st1); t("3a Rotational with $label: refused ({$c[1]}), nothing changed", $r['code'] === $c[1] && count(cfgs($E1)) === 1, $r['code'] ?? $r); }
+foreach ($cases as $label => $x) { $r = $save($E1, $rotA($E_N1, $x), null, $st1); t("3a Rotational again with $label: the group / pattern input is ignored - refused as already Rotational (no_change), nothing changed", $r['code'] === 'no_change' && strpos($r['message'], 'already Rotational') !== false && count(cfgs($E1)) === 1 && cfgs($E1)[0]['shift_group_id'] === null, $r['code'] ?? $r); }
+// planned duties of the Rotational period (Staff Shift / Duty Planning rows) from E_N1 on: they must survive the change to Regular
+$SH = (int)one("SELECT id FROM att_shift_master WHERE shift_code = 'CT-GEN'");
+foreach (array(0, 1, 2) as $k) q("INSERT INTO att_staff_shift_day (staff_pk, duty_date, day_kind, shift_id, created_dt, created_by) VALUES ($E1, '" . $add($E_N1, $k) . "', " . ($k === 2 ? "'WEEKLY_OFF', NULL" : "'SHIFT', $SH") . ", UTC_TIMESTAMP(), 'shift-test')");
+q("INSERT INTO att_staff_shift_day (staff_pk, duty_date, day_kind, shift_id, created_dt, created_by) VALUES ($E1, '" . $add($E_N1, 3) . "', 'CLEARED', NULL, UTC_TIMESTAMP(), 'shift-test')");
+$ssd0 = checksums(array('att_staff_shift_day'));
 $au = last_audit();
-$r = $save($E1, $rotA($E_N1, array('pattern_id' => (string)$PA, 'offset' => '1')), null, $st1);
+$r = $save($E1, $reg($E_N1) + array('reason' => 'Back to college hours'), null, $st1);
 $c = cfgs($E1);
-t('3b Rotational with pattern from the next period: the previous row ends the day before; the new one has group, pattern, the Monday on/before the date as anchor, offset 1', $r['ok'] === true && count($c) === 2 && $c[0]['effective_to'] === $add($E_N1, -1) && (int)$c[0]['row_version'] === 2
-    && $c[1]['schedule_type'] === 'ROTATIONAL' && (int)$c[1]['pattern_id'] === $PA && $c[1]['pattern_anchor'] === cis_scfg_monday($E_N1) && (int)$c[1]['pattern_offset_weeks'] === 1, array($r['code'] ?? '', $c));
+t('3b Rotational -> Regular from the next period: the rotation ends the day before; a FIXED row (no group, no pattern) from the date', $r['ok'] === true && count($c) === 2 && $c[0]['effective_to'] === $add($E_N1, -1)
+    && $c[1]['schedule_type'] === 'FIXED' && $c[1]['shift_group_id'] === null && $c[1]['pattern_id'] === null, array($r['code'] ?? '', $c));
+t('3c the planned duties from that date are NOT deleted or changed (3 kept, the CLEARED row not counted); the message says so', checksums(array('att_staff_shift_day')) === $ssd0
+    && (int)one("SELECT COUNT(*) FROM att_staff_shift_day WHERE staff_pk = $E1") === 4 && strpos($r['message'] ?? '', '3 planned duty date(s) from that date are kept as history (not deleted)') !== false, $r['message'] ?? '');
 $a = audit_since($au);
-t('3c audit: END (before and after) and CREATE in one batch', count($a) === 2 && $a[0]['action'] === 'END' && $a[1]['action'] === 'CREATE' && $a[0]['batch_id'] === $a[1]['batch_id'] && (json_decode($a[0]['after_json'], true)['to'] ?? '') === $add($E_N1, -1), $a);
+t('3d audit: END (before and after) and CREATE in one batch', count($a) === 2 && $a[0]['action'] === 'END' && $a[1]['action'] === 'CREATE' && $a[0]['batch_id'] === $a[1]['batch_id'] && (json_decode($a[0]['after_json'], true)['to'] ?? '') === $add($E_N1, -1), $a);
+q("DELETE FROM att_staff_shift_day WHERE created_by = 'shift-test'");
 
 /* ================================================================ 4. timeline */
 $st2 = $state($E1);
@@ -225,18 +230,18 @@ $r = $save($E1, $rotA($E_N1), null, $st2);
 t('4a a second configuration on the same start date: refused (overlap)', $r['code'] === 'overlap' && count(cfgs($E1)) === 2, $r['code'] ?? $r);
 $r = $save($E1, $reg($add($E_N1, -3)), null, $st2);
 t('4b a configuration before the latest one: refused (overlap)', $r['code'] === 'overlap', $r['code'] ?? $r);
-$r = $save($E1, $rotA($add($E_N1, 7), array('pattern_id' => (string)$PA, 'offset' => '1', 'anchor' => cis_scfg_monday($E_N1))), null, $st2);
-t('4c the same Rotational configuration (group, pattern, anchor, offset) again from a later date: refused (no_change)', $r['code'] === 'no_change' && count(cfgs($E1)) === 2, $r['code'] ?? $r);
+$r = $save($E1, $reg($add($E_N1, 7)), null, $st2);
+t('4c Regular again from a later date while already Regular: refused (no_change)', $r['code'] === 'no_change' && count(cfgs($E1)) === 2, $r['code'] ?? $r);
 $r = $post($G, 'cancel', array('staff_pk' => (string)$E1, 'state' => $st2, 'cfg_id' => (string)cfgs($E1)[1]['id'], 'reason' => ''));
 t('4d cancelling without a reason: refused (invalid)', $r['code'] === 'invalid' && count(cfgs($E1)) === 2, $r['code'] ?? $r);
 $r = $post($G, 'cancel', array('staff_pk' => (string)$E1, 'state' => $st2, 'cfg_id' => (string)cfgs($E1)[0]['id'], 'reason' => 'x'));
 t('4e cancelling a configuration that is not the latest: refused (not_cancellable)', $r['code'] === 'not_cancellable', $r['code'] ?? $r);
 $au = last_audit();
-$r = $post($G, 'cancel', array('staff_pk' => (string)$E1, 'state' => $st2, 'cfg_id' => (string)cfgs($E1)[1]['id'], 'reason' => 'Rota not approved'));
+$r = $post($G, 'cancel', array('staff_pk' => (string)$E1, 'state' => $st2, 'cfg_id' => (string)cfgs($E1)[1]['id'], 'reason' => 'Rota still needed'));
 $c = cfgs($E1);
 t('4f cancel the latest (future) configuration with a reason: removed; the previous row is reopened (open-ended again)', $r['ok'] === true && count($c) === 1 && $c[0]['effective_to'] === null && $c[0]['pattern_id'] === null, array($r['code'] ?? '', $c));
 $a = audit_since($au);
-t('4g audit: CANCEL (with the reason) and REOPEN in one batch', count($a) === 2 && $a[0]['action'] === 'CANCEL' && $a[0]['reason'] === 'Rota not approved' && $a[1]['action'] === 'REOPEN' && $a[0]['batch_id'] === $a[1]['batch_id'], $a);
+t('4g audit: CANCEL (with the reason) and REOPEN in one batch', count($a) === 2 && $a[0]['action'] === 'CANCEL' && $a[0]['reason'] === 'Rota still needed' && $a[1]['action'] === 'REOPEN' && $a[0]['batch_id'] === $a[1]['batch_id'], $a);
 $r = $post($G, 'cancel', array('staff_pk' => (string)$E1, 'state' => $state($E1), 'cfg_id' => (string)$c[0]['id'], 'reason' => 'x'));
 t('4h a configuration that already started cannot be cancelled (not_cancellable)', $r['code'] === 'not_cancellable', $r['code'] ?? $r);
 $au = last_audit();
@@ -246,7 +251,7 @@ t('4i Rotational -> Regular: an explicit FIXED row (no group, no pattern) from t
     && $c[1]['shift_group_id'] === null && $c[1]['pattern_id'] === null && $c[1]['effective_to'] === null && $c[1]['reason'] === 'Back to day duty', array($r['code'] ?? '', $c));
 $a = audit_since($au);
 t('4j audit of the change to Regular: END + CREATE, the new row shown as Regular', count($a) === 2 && (json_decode($a[1]['after_json'], true)['kind'] ?? '') === 'REGULAR' && $a[0]['batch_id'] === $a[1]['batch_id'], $a);
-t('4k the message and history call it Regular (existing hospital duty timing)', strpos($r['message'] ?? '', 'Regular (existing hospital duty timing') !== false && ($r['data']['rows'][1]['kind'] ?? '') === 'REGULAR', $r['message'] ?? '');
+t('4k the message and history call it Regular (existing college attendance working hours)', strpos($r['message'] ?? '', 'Regular (existing college attendance working hours') !== false && ($r['data']['rows'][1]['kind'] ?? '') === 'REGULAR', $r['message'] ?? '');
 $r = $save($E1, $reg($add($E_N2, 7)));
 t('4l Regular again while already Regular: refused (no_change), no row', $r['code'] === 'no_change' && count(cfgs($E1)) === 2, $r['code'] ?? $r);
 $r = $save($E2, $reg($E_CUR));
@@ -264,19 +269,18 @@ $r = $save($E1, $rotA($add($W['to'], 1)));
 t('5b a date after the third following period: refused (invalid)', $r['code'] === 'invalid', $r['code'] ?? $r);
 $lockMonth = date('Y-m-d', strtotime($REF . ' +3 month'));
 q("INSERT INTO att_period_lock (lock_month, is_locked, lock_reason, created_dt, created_by, created_ip, updated_dt, updated_by, updated_ip) VALUES ('$lockMonth', 1, 'test', NOW(), 'shift-test', '', NOW(), '', '')");
-$r1 = $save($E1, $rotA($add($E_N3, 7), array('pattern_id' => (string)$PA)));       // no anchor / offset given: the Monday on/before the date, offset 0
-$r2 = $save($E1, $reg($add($E_N3, 7)));
-t('5c a locked payroll month: Rotational and Regular changes refused for Global too (period_locked)', $r1['code'] === 'period_locked' && $r2['code'] === 'period_locked' && count(cfgs($E1)) === 3 && strpos($r1['message'], 'locked') !== false, array($r1['code'] ?? '', $r2['code'] ?? ''));
+$r1 = $save($E1, $reg($add($E_N3, 7)));
+$r2 = $save($E1, $reg($add($E_N3, 8)));
+t('5c a locked payroll month: changes refused for Global too (period_locked)', $r1['code'] === 'period_locked' && $r2['code'] === 'period_locked' && count(cfgs($E1)) === 3 && strpos($r1['message'], 'locked') !== false, array($r1['code'] ?? '', $r2['code'] ?? ''));
 q("DELETE FROM att_period_lock WHERE created_by = 'shift-test'");
 $closedMonth = date('Y-m-d', strtotime($REF . ' +3 month'));
 q("INSERT INTO staff_payroll_log (payroll_type, payroll_month, payroll_complete, generated_by, generated_on, generated_ip, updated_ip, updated_by, del) VALUES ('Salary', '$closedMonth', 1, 'shift-test', NOW(), '', '', '', 1)");
-$r = $save($E1, $rotA($add($E_N3, 7), array('pattern_id' => (string)$PA)));
+$r = $save($E1, $reg($add($E_N3, 7)));
 t('5d a closed payroll month (Payroll Close): refused for Global too (period_locked, "closed")', $r['code'] === 'period_locked' && strpos($r['message'], 'closed') !== false && count(cfgs($E1)) === 3, $r['code'] ?? $r);
 q("DELETE FROM staff_payroll_log WHERE generated_by = 'shift-test'");
-$r = $save($E1, $rotA($add($E_N3, 7), array('pattern_id' => (string)$PA)));
+$r = $save($E1, $reg($add($E_N3, 7)));
 $c = cfgs($E1);
-t('5e once open again the same request is saved; without offset / anchor the row starts on pattern day 1 (offset 0) with the Monday on/before its date', $r['ok'] === true && count($c) === 4
-    && (int)($c[3]['pattern_offset_weeks'] ?? -1) === 0 && ($c[3]['pattern_anchor'] ?? '') === cis_scfg_monday($add($E_N3, 7)), array($r['code'] ?? '', $c[3] ?? null));
+t('5e once open again the same request is saved (a FIXED row; the rotation ends the day before)', $r['ok'] === true && count($c) === 4 && $c[3]['schedule_type'] === 'FIXED' && $c[2]['effective_to'] === $add($E_N3, 6), array($r['code'] ?? '', $c[3] ?? null));
 try { cis_scfg_validate($db, cis_scfg_staff($db, $E1), array('usable' => false, 'problem' => 'The attendance policy starts its payroll period on day 30: periods cannot be determined safely for every month.') + cis_scfg_policy($db, cis_scfg_staff($db, $E1)), array('type' => 'ROTATIONAL'), $TODAY, false); $k = 'no error'; } catch (CisShiftError $e) { $k = $e->kind; }
 t('5f a policy that cannot be placed in periods (payroll_start above 28 / unresolved): refused (period_unresolved)', $k === 'period_unresolved', $k);
 $pol = cis_scfg_policy($db, cis_scfg_staff($db, $E1));
@@ -294,8 +298,8 @@ t('6d returning to Regular needs no acknowledgement', $r['ok'] === true && count
 
 /* ================================================================ 7. concurrency */
 $st = $state($E1);
-$r1 = $save($E1, $reg($add($E_N3, 14)), null, $st);
-$r2 = $save($E1, $rotA($add($E_N3, 21)), null, $st);
+$r1 = $save($E1, $rotA($add($E_N3, 14)), null, $st);
+$r2 = $save($E1, $reg($add($E_N3, 21)), null, $st);
 t('7a two editors with the same state: the first is saved, the second refused (conflict) and changes nothing', $r1['ok'] === true && $r2['code'] === 'conflict' && count(cfgs($E1)) === 5, array($r1['code'] ?? '', $r2['code'] ?? ''));
 $r = $save($E1, $rotA($add($E_N3, 21)), null, str_repeat('0', 32));
 t('7b a stale or forged state token: refused (conflict)', $r['code'] === 'conflict', $r['code'] ?? $r);
@@ -305,8 +309,8 @@ try { cis_sgrp_exec($db, "INSERT INTO att_staff_schedule_cfg (staff_pk, schedule
 t('7d the database refuses a second row for the same employee and start date', $k === 'overlap', $k);
 
 /* ================================================================ 8. allocation eligibility (who the monthly Shift Allocation will list) */
-// E1 timeline: Rotational E_CUR .. E_N2-1 | Regular E_N2 .. E_N3-1 | Rotational E_N3 .. +6 | Rotational with pattern +7 .. +13 | Regular from +14
-$probe = array($add($E_CUR, -1) => false, $E_CUR => true, $add($E_N2, -1) => true, $E_N2 => false, $add($E_N3, -1) => false, $E_N3 => true, $add($E_N3, 13) => true, $add($E_N3, 14) => false);
+// E1 timeline: Rotational E_CUR .. E_N2-1 | Regular E_N2 .. E_N3-1 | Rotational E_N3 .. +6 | Regular +7 .. +13 | Rotational from +14
+$probe = array($add($E_CUR, -1) => false, $E_CUR => true, $add($E_N2, -1) => true, $E_N2 => false, $add($E_N3, -1) => false, $E_N3 => true, $add($E_N3, 6) => true, $add($E_N3, 7) => false, $add($E_N3, 14) => true);
 $got = array(); foreach ($probe as $d => $want) $got[$d] = cis_scfg_is_rotational($db, $E1, $d);
 t('8a only the dates of Rotational rows make the employee Rotational; before, between and after them the employee is Regular', $got === $probe, $got);
 $noCfg = (int)one('SELECT id FROM staff_profile_tb WHERE del = 1 AND id NOT IN (' . $E1 . ',' . $E2 . ') ORDER BY id LIMIT 1');
@@ -314,7 +318,12 @@ t('8b an employee without any configuration row is never Rotational (never liste
 t('8c an employee back on Regular (FIXED row) is not Rotational on those dates', cis_scfg_is_rotational($db, $E2, $E_N1) === false && cis_scfg_is_rotational($db, $E2, $E_CUR) === true);
 t('8d the Shift Master usage of a shift is unchanged by configurations (Phase 3 untouched: no configuration column refers to a shift)', cis_shift_usage($db, $S_GEN) === (int)one("SELECT COUNT(*) FROM att_shift_group_shift WHERE shift_id = $S_GEN") + (int)one("SELECT COUNT(*) FROM att_shift_pattern_day WHERE shift_id = $S_GEN"));
 
-/* ================================================================ 9. Shift Groups / Rotation Patterns */
+/* ================================================================ 9. Shift Groups / Rotation Patterns (earlier configurations with a group) */
+$E3 = (int)one('SELECT id FROM staff_profile_tb WHERE del = 1 AND id NOT IN (' . $E1 . ',' . $E2 . ') ORDER BY id LIMIT 1');
+q("INSERT INTO att_staff_schedule_cfg (staff_pk, schedule_type, shift_group_id, pattern_id, pattern_anchor, pattern_offset_weeks, effective_from, reason, created_dt, created_by) VALUES ($E3, 'ROTATIONAL', {$GA['id']}, $PA, '" . cis_scfg_monday($E_N1) . "', 0, '$E_N1', 'saved before 013', NOW(), 'shift-test')");
+$g3 = $get($G, 'get', array('staff_pk' => (string)$E3));
+t('9 an earlier configuration with group and pattern stays valid and counts as Rotational (shown as Rotational, no group fields)', count(cfgs($E3)) === 1 && cis_scfg_is_rotational($db, $E3, $E_N1) === true
+    && ($g3['data']['rows'][0]['kind'] ?? '') === 'ROTATIONAL', $g3['data']['rows'] ?? $g3);
 $g = grp('CG-A');
 $r = $gp('set_active', array('id' => $g['id'], 'row_version' => $g['row_version'], 'active' => '0'));
 t('9a Shift Groups: a group used by a current or future Rotational configuration cannot be deactivated (in_use)', $r['code'] === 'in_use' && (int)grp('CG-A')['is_active'] === 1, $r['code'] ?? $r);
@@ -323,9 +332,10 @@ $r = $pp('set_active', array('id' => $p['id'], 'row_version' => $p['row_version'
 t('9b Rotation Patterns: a pattern used by a future configuration cannot be deactivated (in_use)', $r['code'] === 'in_use', $r['code'] ?? $r);
 $r = $pp('update', array('id' => $p['id'], 'row_version' => $p['row_version'], 'pattern_code' => 'CP-A', 'pattern_name' => 'Test CP-A', 'group_id' => (string)$GC['id'], 'cycle_days' => '14', 'days' => array_map('strval', array_fill(0, 14, $S_GEN))));
 t('9c Rotation Patterns: the group of a pattern in use cannot change (in_use)', $r['code'] === 'in_use', $r['code'] ?? $r);
+q("DELETE FROM att_staff_schedule_cfg WHERE staff_pk = $E3 AND created_by = 'shift-test'");
 $st = $state($E1); $last = cfgs($E1)[4] ?? array('id' => 0);
 $r = $post($G, 'cancel', array('staff_pk' => (string)$E1, 'state' => $st, 'cfg_id' => (string)$last['id'], 'reason' => 'stay on the rota'));
-t('9d cancelling a future return to Regular reopens the rotation', $r['ok'] === true && count(cfgs($E1)) === 4 && cfgs($E1)[3]['effective_to'] === null, $r['code'] ?? $r);
+t('9d cancelling a future return to Rotational reopens the Regular row', $r['ok'] === true && count(cfgs($E1)) === 4 && cfgs($E1)[3]['effective_to'] === null && cfgs($E1)[3]['schedule_type'] === 'FIXED', $r['code'] ?? $r);
 
 /* ================================================================ 10. New Profile */
 $formN = 0;
@@ -339,7 +349,7 @@ $addEmp = function ($code, $policy, array $cfg, $csrf = true) use ($G, $TOKEN, $
     preg_match('/scfg-add-result">([^<]*)</', $html, $m);
     return array('pk' => $pk, 'html' => $html, 'msg' => html_entity_decode($m[1] ?? '', ENT_QUOTES), 'success' => strpos($html, 'Added Successfully') !== false);
 };
-$rotNew = array('shcfg_type' => 'ROTATIONAL', 'shcfg_effective_from' => $TODAY, 'shcfg_group_id' => (string)$GA['id'], 'shcfg_reason' => 'New joiner on the rota');
+$rotNew = array('shcfg_type' => 'ROTATIONAL', 'shcfg_effective_from' => $TODAY, 'shcfg_group_id' => (string)$GA['id'], 'shcfg_reason' => 'New joiner on the rota');     // the group is ignored
 $a3 = $addEmp('CTN-REG', $e1[0]['pol'], array('shcfg_type' => 'REGULAR', 'shcfg_group_id' => (string)$GA['id']));
 t('10a New Profile with Regular (the default): the employee is created, NO configuration row, no message', $a3['success'] && $a3['pk'] > 0 && !cfgs($a3['pk']) && $a3['msg'] === '', array($a3['pk'], $a3['msg']));
 $a6 = $addEmp('CTN-NOPOLR', '', array('shcfg_type' => 'REGULAR'));
@@ -347,11 +357,11 @@ t('10b Regular needs no attendance policy: created, no row, no message', $a6['su
 $au = last_audit();
 $a1 = $addEmp('CTN-ROT', $e1[0]['pol'], $rotNew);
 $c = $a1['pk'] ? cfgs($a1['pk']) : array();
-t('10c New Profile with Rotational: the employee is created AND the Rotational configuration saved from the joining date', $a1['success'] && $a1['pk'] > 0 && count($c) === 1 && $c[0]['schedule_type'] === 'ROTATIONAL' && (int)$c[0]['shift_group_id'] === (int)$GA['id'] && $c[0]['effective_from'] === $TODAY && strpos($a1['msg'], 'Shift configuration saved: Rotational') !== false, array($a1['pk'], $a1['msg'], $c));
+t('10c New Profile with Rotational: the employee is created AND the Rotational configuration (no group) saved from the joining date', $a1['success'] && $a1['pk'] > 0 && count($c) === 1 && $c[0]['schedule_type'] === 'ROTATIONAL' && $c[0]['shift_group_id'] === null && $c[0]['effective_from'] === $TODAY && strpos($a1['msg'], 'Shift configuration saved: Rotational') !== false, array($a1['pk'], $a1['msg'], $c));
 $a = audit_since($au);
 t('10d its history row names the New Profile page', count($a) === 1 && $a[0]['page'] === 'staff_profile_add.php' && (int)$a[0]['staff_pk'] === $a1['pk'], $a);
-$a2 = $addEmp('CTN-BAD', $e1[0]['pol'], array('shcfg_group_id' => (string)$GI['id']) + $rotNew);
-t('10e an invalid Rotational configuration (inactive group): the employee IS created as Regular, no row, a clear message pointing to Edit Profile', $a2['success'] && $a2['pk'] > 0 && !cfgs($a2['pk']) && strpos($a2['msg'], 'was NOT saved') !== false && strpos($a2['msg'], 'Edit Profile') !== false && strpos($a2['msg'], 'Regular') !== false, array($a2['pk'], $a2['msg']));
+$a2 = $addEmp('CTN-BAD', $e1[0]['pol'], array('shcfg_effective_from' => '2026-02-30') + $rotNew);
+t('10e an invalid Rotational configuration (invalid effective date): the employee IS created as Regular, no row, a clear message pointing to Edit Profile', $a2['success'] && $a2['pk'] > 0 && !cfgs($a2['pk']) && strpos($a2['msg'], 'was NOT saved') !== false && strpos($a2['msg'], 'Edit Profile') !== false && strpos($a2['msg'], 'Regular') !== false, array($a2['pk'], $a2['msg']));
 $a4 = $addEmp('CTN-CSRF', $e1[0]['pol'], $rotNew, false);
 t('10f wrong CSRF token: the employee is created (legacy form unchanged), the configuration is refused and reported', $a4['success'] && $a4['pk'] > 0 && !cfgs($a4['pk']) && strpos($a4['msg'], 'expired') !== false, array($a4['pk'], $a4['msg']));
 $a5 = $addEmp('CTN-NOPOL', '', $rotNew);
@@ -363,7 +373,7 @@ $page = app_run('staff_profile_add.php', array('session' => $G));
 $p0 = strpos($page, 'id="scfg"'); $addPanel = $p0 !== false ? substr($page, $p0, 6000) : '';
 preg_match_all('/<option value="([A-Z]*)"[^>]*>([^<]*)</', substr($addPanel, 0, strpos($addPanel, '</select>') ?: 0), $mo);
 t('10i the New Profile panel offers exactly Regular (preselected) and Rotational, named shcfg_* inputs, the CSRF field and its script; no Shift Master shift list; no PHP error',
-    $mo[1] === array('REGULAR', 'ROTATIONAL') && strpos($addPanel, '<option value="REGULAR" selected>Regular - existing hospital duty timing (Att. Time)') !== false && strpos($addPanel, 'name="shcfg_type"') !== false
+    $mo[1] === array('REGULAR', 'ROTATIONAL') && strpos($addPanel, '<option value="REGULAR" selected>Regular – Existing college attendance working hours') !== false && strpos($addPanel, 'scfg-group') === false && strpos($addPanel, 'scfg-pattern') === false && strpos($addPanel, 'name="shcfg_type"') !== false
     && strpos($page, 'name="csrf_token"') !== false && strpos($page, 'att_staff_shift_cfg.js') !== false && strpos($addPanel, 'scfg-shift') === false && !preg_match('/(Fatal error|Uncaught|Parse error)/', $page), $mo[1]);
 
 /* ================================================================ 11. Edit Profile */
@@ -379,8 +389,9 @@ $panel = ($p0 !== false && $p1 !== false) ? substr($html, $p0, $p1 - $p0) : '';
 t('11b Edit Profile shows the panel after Job Details for the employee, with its script and CSS', $panel !== '' && strpos($html, 'data-staff="' . $a1['pk'] . '"') !== false && strpos($html, 'att_staff_shift_cfg.js') !== false && strpos($html, 'att_staff_shift_cfg.css') !== false
     && strpos($html, 'Job Details') < $p0, strlen($panel));
 preg_match_all('/<option value="([A-Z]*)"[^>]*>([^<]*)</', substr($panel, 0, strpos($panel, '</select>') ?: 0), $mo);
-t('11c the Edit Profile panel offers exactly Regular and Rotational (after "Choose"), no third type and no Shift Master shift list', $mo[1] === array('', 'REGULAR', 'ROTATIONAL') && $mo[2][1] === 'Regular - existing hospital duty timing (Att. Time)'
-    && $mo[2][2] === 'Rotational - Shift Group and Rotation Pattern' && stripos($panel, 'Fixed') === false && stripos($panel, 'Time Schedule') === false && strpos($panel, 'scfg-shift') === false, $mo[2]);
+t('11c the Edit Profile panel offers exactly Regular and Rotational (after "Choose"), no third type, no Shift Master shift list, no group or pattern field', $mo[1] === array('', 'REGULAR', 'ROTATIONAL')
+    && $mo[2][1] === 'Regular – Existing college attendance working hours' && $mo[2][2] === 'Rotational – Eligible for rotational duty planning' && stripos($panel, 'Shift group') === false && stripos($panel, 'Rotation pattern') === false
+    && strpos($panel, 'Duties already planned from the effective date are kept (not deleted)') !== false && stripos($panel, 'Fixed') === false && stripos($panel, 'Time Schedule') === false && strpos($panel, 'scfg-shift') === false, $mo[2]);
 t('11d the panel\'s inputs have NO name attribute (Update Profile never posts them) and no CSRF field (the token is a data attribute)', $panel !== '' && !preg_match('/\sname="/', $panel) && strpos($panel, 'data-csrf="') !== false, preg_match_all('/\sname="([^"]+)"/', $panel, $mm) ? $mm[1] : array());
 
 /* ================================================================ 12. injection and static checks */
@@ -395,7 +406,8 @@ t('12d static: the new code has no mysqli_query() and builds no SQL from request
 t('12e static: the panel script writes values with textContent only', !preg_match('/innerHTML|outerHTML|insertAdjacentHTML|document\.write/', file_get_contents("$root/assets/js/att_staff_shift_cfg.js")));
 t('12f static: the configuration code never writes staff_att_time, attendance, leave or payroll tables, nor the staff profile', !preg_match('/(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+`?(staff_att_|staff_profile_tb|staff_designation|att_leave|att_defaulter|att_permission|staff_payroll|salary|punch|basic_setup_payroll|att_period_lock)/i', $src));
 $all4c = $src . file_get_contents("$root/assets/js/att_staff_shift_cfg.js") . file_get_contents("$root/assets/css/att_staff_shift_cfg.css") . file_get_contents("$root/staff_profile_add.php") . file_get_contents("$root/staff_profile_edit.php") . file_get_contents("$root/staff_profile_edit_more.php");
-t('12g static: no reference to a regular-shift column, migration 010 files or a "Duty Planning" name in the Phase 4C code', stripos($all4c, 'regular_shift') === false && !is_file("$root/database_updates/010_regular_shift.sql") && stripos($all4c, 'Duty Planning') === false);
+t('12g static: no reference to a regular-shift column or the dropped 010_regular_shift migration; no hospital wording in the Shift Configuration code', stripos($all4c, 'regular_shift') === false && !is_file("$root/database_updates/010_regular_shift.sql")
+    && stripos($src . file_get_contents("$root/assets/js/att_staff_shift_cfg.js"), 'hospital') === false);
 $h = $get($G, 'history', array('staff_pk' => (string)$E1));
 $mine = array_filter(audit_since($audit0), function ($x) use ($E1) { return (int)$x['staff_pk'] === $E1; });
 t('12h history: newest first, every recorded change of the employee', ($h['data']['history'][0]['action'] ?? '') === 'REOPEN' && count($h['data']['history']) === count($mine), count($h['data']['history'] ?? array()));
