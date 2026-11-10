@@ -14,6 +14,7 @@ include('widget.php');
 require_once(__DIR__ . '/page_gate.php');
 require_once(__DIR__ . '/leave_lock_lib.php');     // cis_plock_csrf_field()
 require_once(__DIR__ . '/att_shift_lib.php');
+require_once(__DIR__ . '/att_shift_nav.php');
 
 if (!cis_admin_page_allowed(basename(__FILE__), true)) {
     cis_shift_audit('Access', 'Denied', array('method' => (string)($_SERVER['REQUEST_METHOD'] ?? '')));
@@ -43,6 +44,7 @@ $e = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
         <section class="panel">
           <div class="panel-heading shm-head">
             <h4>Shift Master</h4>
+            <?PHP echo cis_shift_nav(basename(__FILE__)); ?>
             <div class="shm-tools">
               <label>Show
                 <select id="shm-status">

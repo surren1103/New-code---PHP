@@ -6,7 +6,7 @@
  * Runs the page through _app_child.php with Global, Limit and portal sessions:
  *  1 access: no session, staff-portal session, Limit without / with the right switched off / with only the Shift Master right (refused before
  *    any output, logged Denied); Limit with the right; disabled menu row (strict); Global
- *  2 the shell: title, the existing header / sidebar, CSRF field, filters, Save / Cancel / Close, the top-right navigation (Shift Master only
+ *  2 the shell: title, the existing header / sidebar, CSRF field, filters, Save / Cancel / Close, the common navigation (Shift Master only
  *    for an account that may open it), the script and stylesheet; no employee data and no PHP error text in the HTML
  *  3 static checks: the script talks only to att_shift_allocation_more.php with its six actions, sends the CSRF token, writes text with
  *    textContent only, never decides a lock / period itself; the page reads nothing from the request and writes nothing but its View log line
@@ -78,7 +78,7 @@ t('2c filters: Department, payroll month + year, Employee search, Shift Group, O
     count(array_filter(array('id="f-dept"', 'id="f-month"', 'id="f-year"', 'id="f-q"', 'id="f-group"', 'id="f-off"', 'id="f-pattern"', 'id="f-prev"', 'id="b-process"', 'Previous Period Shift'), function ($s) use ($g) { return strpos($g, $s) !== false; })) === 10);
 t('2d below the grid: Save, Cancel, Close; publication: Versions and Publish', strpos($g, 'id="b-save"') && strpos($g, 'id="b-cancel"') && strpos($g, 'id="b-close"') && strpos($g, 'id="b-versions"') && strpos($g, 'id="b-publish"'));
 t('2e the Off Day filter is described as a filter that never allocates weekly offs', strpos($g, 'it never allocates a weekly off') !== false);
-t('2f Global: top-right navigation Shift Allocation (current) and Shift Master', preg_match('#<a class="btn btn-sm sal-nav-on" href="att_shift_allocation.php" aria-current="page">Shift Allocation</a>#', $g) && strpos($g, 'href="att_shift_master.php">Shift Master</a>') !== false);
+t('2f Global: the common navigation with Shift Allocation (current) and Shift Master', preg_match('#<a class="btn btn-sm shn-on" href="att_shift_allocation.php" aria-current="page">Shift Allocation</a>#', $g) && strpos($g, 'href="att_shift_master.php">Shift Master</a>') !== false);
 $lr = app_run($PAGE, array('session' => $L('right'))); $lb = app_run($PAGE, array('session' => $L('both')));
 t('2g Limit with only the Shift Allocation right: no Shift Master link (it could not open it); with both rights: the link is shown',
     $isPage($lr) && strpos($lr, 'att_shift_master.php') === false && strpos($lb, 'href="att_shift_master.php">Shift Master</a>') !== false);

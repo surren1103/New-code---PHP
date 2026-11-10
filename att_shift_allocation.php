@@ -16,6 +16,7 @@ include('widget.php');
 require_once(__DIR__ . '/page_gate.php');
 require_once(__DIR__ . '/leave_lock_lib.php');     // cis_plock_csrf_field()
 require_once(__DIR__ . '/att_shift_alloc_publish_lib.php');
+require_once(__DIR__ . '/att_shift_nav.php');
 
 if (!cis_admin_page_allowed(basename(__FILE__), true)) {
     cis_shift_audit('Access', 'Denied', array('method' => (string)($_SERVER['REQUEST_METHOD'] ?? '')), 'att_shift_allocation.php');
@@ -26,7 +27,6 @@ $db = $GLOBALS['__CIS_MYSQLI'];
 $installed = cis_salc_installed($db);
 $identity = false;
 try { $identity = $installed && cis_salc_identity_installed($db); } catch (Throwable $e) { $identity = false; }
-$canMaster = cis_admin_page_allowed('att_shift_master.php', true);
 insert_log(array('att_shift_allocation.php', 'View', 'Successful', '', $a_user_dt, cis_shift_client_ip(), $a_user_os, $a_username));
 
 // the payroll month shown first: the one today belongs to under the organisation's (first usable) payroll start; the user can choose any other
@@ -64,10 +64,7 @@ $days = array('monday' => 'Monday', 'tuesday' => 'Tuesday', 'wednesday' => 'Wedn
         <section class="panel">
           <div class="panel-heading shm-head">
             <h4>Shift Allocation</h4>
-            <nav class="sal-nav" aria-label="Shift scheduling">
-              <a class="btn btn-sm sal-nav-on" href="att_shift_allocation.php" aria-current="page">Shift Allocation</a>
-              <?PHP if ($canMaster) { ?><a class="btn btn-sm sal-nav-link" href="att_shift_master.php">Shift Master</a><?PHP } ?>
-            </nav>
+            <?PHP echo cis_shift_nav(basename(__FILE__)); ?>
           </div>
           <div class="panel-body">
             <?PHP if (!$installed) { ?>

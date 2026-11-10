@@ -1,19 +1,30 @@
 # Staff Shift module
 
-Staff Att. › Shift Scheduling › **Staff Shift** (`att_staff_shift.php`). Three tabs:
+Staff Att. › Shift Scheduling › **Staff Shift** (`att_staff_shift.php`). Two tabs:
 
 | Tab | What it does |
 |---|---|
 | Staff Shift | Department filter, searchable staff list (ID, name, designation), the month calendar of one employee with Prev / Next. Each date shows shift, Shift Allocation, week off, holiday, unassigned or not employed; the Regular duty timing (Att. Time) in grey for information. |
 | Shift Edit | **By Individual**: selected staff, a shift / Week off / Remove assignment, a date range and weekdays; existing assignments are kept unless "Replace existing" is ticked. **By Department**: monthly grid (employees × dates of the payroll period) with a shift per cell, Process (Off Day as week off, optionally the previous month's shift of the same weekday, empty dates only), row / date fill, Save / Cancel / Close. Both modes show a preview (current → new for every date) and save only after confirmation. |
-| Shift Master | Link to the existing Shift Master page (create, edit, activate / deactivate shifts). |
+
+The Shift Master (create, edit, activate / deactivate shifts) and the other Shift Scheduling pages are reached through the common navigation below.
+
+## Navigation
+
+The five Shift Scheduling pages – Shift Master, Shift Groups, Rotation Patterns, Shift Allocation, Staff Shift – show the same bar of links in that order, in the panel heading below the page title (`att_shift_nav.php`, `cis_shift_nav(basename(__FILE__))`; styles `.shn-*` in `assets/css/att_shift.css`).
+
+- The current page is highlighted (`aria-current="page"`) and always shown.
+- Every other page is linked only when `cis_admin_page_allowed($page, true)` allows it – the same strict check that page applies when it is opened – so an account never sees a link it would be refused on. Global accounts see all five; a Limit account sees the pages it has an enabled right for, on an enabled menu row.
+- The bar only links; each page keeps its own access check. The page is identified by its own file name, never by request values.
+- Page-specific tabs are unchanged (Staff Shift's Staff Shift / Shift Edit; the detail tabs of Shift Groups and Rotation Patterns).
 
 ## Files
 
 - `att_staff_shift.php` – page shell; `att_staff_shift_more.php` – JSON endpoint; `att_staff_shift_lib.php` – all rules
+- `att_shift_nav.php` – common navigation of the five Shift Scheduling pages
 - `assets/js/att_staff_shift.js`, `assets/css/att_staff_shift.css`
 - `database_updates/012_staff_shift.sql` and `012_staff_shift_rollback.sql`
-- `regression/payroll/staff_shift_test.php`, `regression/payroll/staff_shift_rollback_test.php`
+- `regression/payroll/staff_shift_test.php`, `regression/payroll/staff_shift_rollback_test.php`, `regression/payroll/shift_nav_test.php`
 
 ## Rules
 
@@ -54,4 +65,4 @@ Until this is addressed separately, change the times of a shift in use by creati
 
 ## Tests
 
-`staff_shift_test.php` needs 008 – 010 and 012 applied with empty shift tables. `staff_shift_rollback_test.php` needs 012 applied with an empty `att_staff_shift_day`; it runs the rollback as a client that continues after an error, one that stops at the first error, and as one multi-statement call, with the table populated and empty, and applies 012 again at the end. **Do not run `shift_master_test.php` while 010 or 012 are applied**: it rolls back and re-applies 008, which fails on their foreign keys after deleting the Shift Master menu row. Run the full shift suite in this order: roll back 012, 011, 010, 009b, 009 → `shift_master_test` → apply 009, 009b → `shift_group_test`, `shift_pattern_test`, `staff_shift_cfg_test` → apply 010, 011 → `shift_alloc_read_test`, `shift_alloc_save_test`, `shift_alloc_prefill_test`, `shift_alloc_publish_test`, `shift_alloc_page_test`, `shift_rows_lock_test` → apply 012 → `staff_shift_test`, `staff_shift_rollback_test`.
+`staff_shift_test.php` needs 008 – 010 and 012 applied with empty shift tables. `staff_shift_rollback_test.php` needs 012 applied with an empty `att_staff_shift_day`; it runs the rollback as a client that continues after an error, one that stops at the first error, and as one multi-statement call, with the table populated and empty, and applies 012 again at the end. **Do not run `shift_master_test.php` while 010 or 012 are applied**: it rolls back and re-applies 008, which fails on their foreign keys after deleting the Shift Master menu row. Run the full shift suite in this order: roll back 012, 011, 010, 009b, 009 → `shift_master_test` → apply 009, 009b → `shift_group_test`, `shift_pattern_test`, `staff_shift_cfg_test` → apply 010, 011 → `shift_alloc_read_test`, `shift_alloc_save_test`, `shift_alloc_prefill_test`, `shift_alloc_publish_test`, `shift_alloc_page_test`, `shift_rows_lock_test` → apply 012 → `staff_shift_test`, `staff_shift_rollback_test`, `shift_nav_test` (needs 008 – 012 applied).

@@ -1,9 +1,9 @@
 <?PHP
 /*
  * Staff Shift (Staff Att. > Shift Scheduling > Staff Shift) - Monthly Staff Shift Scheduling, database update 012.
- * Three sections: Staff Shift (department-wise staff list and the shift calendar of one employee), Shift Edit (by individual: shift / week
- * off / removal for a date range of selected employees; by department: the monthly employee-by-date grid) and Shift Master (the existing
- * page att_shift_master.php, reached through the same tab bar).
+ * Two sections: Staff Shift (department-wise staff list and the shift calendar of one employee) and Shift Edit (by individual: shift / week
+ * off / removal for a date range of selected employees; by department: the monthly employee-by-date grid). The Shift Master and the other
+ * Shift Scheduling pages are reached through the common navigation (att_shift_nav.php).
  * The page is a shell: every read and every change goes through att_staff_shift_more.php, whose library (att_staff_shift_lib.php) holds
  * every rule. Attendance, late marks, LOP, payroll and the Individual Calendar do not read these assignments.
  *
@@ -16,6 +16,7 @@ include('widget.php');
 require_once(__DIR__ . '/page_gate.php');
 require_once(__DIR__ . '/leave_lock_lib.php');     // cis_plock_csrf_field()
 require_once(__DIR__ . '/att_staff_shift_lib.php');
+require_once(__DIR__ . '/att_shift_nav.php');
 
 if (!cis_admin_page_allowed(basename(__FILE__), true)) {
     cis_shift_audit('Access', 'Denied', array('method' => (string)($_SERVER['REQUEST_METHOD'] ?? '')), CIS_SST_PAGE);
@@ -24,7 +25,6 @@ if (!cis_admin_page_allowed(basename(__FILE__), true)) {
 }
 $db = $GLOBALS['__CIS_MYSQLI'];
 $installed = cis_sst_installed($db);
-$canMaster = cis_admin_page_allowed('att_shift_master.php', true);
 insert_log(array(CIS_SST_PAGE, 'View', 'Successful', '', $a_user_dt, cis_shift_client_ip(), $a_user_os, $a_username));
 
 // the payroll month shown first in the department grid: the one today belongs to under the organisation's payroll start
@@ -62,12 +62,12 @@ $days = array('' => 'None', '1' => 'Monday', '2' => 'Tuesday', '3' => 'Wednesday
         <section class="panel">
           <div class="panel-heading shm-head">
             <h4>Staff Shift</h4>
+            <?PHP echo cis_shift_nav(basename(__FILE__)); ?>
           </div>
           <div class="panel-body">
             <nav class="sst-tabs" role="tablist" aria-label="Staff Shift sections">
               <button type="button" class="sst-tab" role="tab" id="t-view" aria-controls="p-view" aria-selected="true">Staff Shift</button>
               <button type="button" class="sst-tab" role="tab" id="t-edit" aria-controls="p-edit" aria-selected="false">Shift Edit</button>
-              <?PHP if ($canMaster) { ?><a class="sst-tab" href="att_shift_master.php">Shift Master</a><?PHP } ?>
             </nav>
             <?PHP if (!$installed) { ?>
             <div class="alert alert-danger" role="alert">The Staff Shift table is not available (database update 012 has not been applied). Please contact the system administrator.</div>
