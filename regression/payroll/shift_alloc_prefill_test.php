@@ -1,7 +1,9 @@
 <?PHP
 /*
- * Regression test: Monthly Shift Allocation - PROCESS (rotation-pattern prefill and previous-period copy; att_shift_alloc_prefill_lib.php,
- * the 'process' action of att_shift_allocation_more.php and the PATTERN / COPY source checks of att_shift_alloc_save_lib.php).
+ * Regression test: the earlier group-based Monthly Shift Allocation - PROCESS (rotation-pattern prefill and previous-period copy;
+ * att_shift_alloc_prefill_lib.php and the PATTERN / COPY source checks of att_shift_alloc_save_lib.php). Since the simplified Duty Planning
+ * (database update 013) att_shift_allocation_more.php no longer offers 'process': section 8 checks the library directly and that the
+ * endpoint refuses the earlier request.
  * Database updates 008, 009, 009b and 010 APPLIED, every shift table empty. DISPOSABLE database only (name must end in _test).
  *      php regression/payroll/shift_alloc_prefill_test.php
  *
@@ -286,14 +288,14 @@ $TOKEN = bin2hex(random_bytes(32));
 $api = function ($method, array $p) use ($TOKEN) { $o = array('session' => array('empusername_login' => 'shift-test-global', 'empuserauth_login' => 'Global', 'empuserid_login' => '0', 'cis_plock_csrf' => $TOKEN));
     if ($method === 'POST') $o['post'] = $p; else $o['get'] = $p; $j = json_decode(app_run('att_shift_allocation_more.php', $o), true); return is_array($j) ? $j : array('ok' => null); };
 $sum8 = checksums($T10);
-$r = $api('GET', array('action' => 'process', 'dept_id' => (string)$D2, 'payroll_month' => '2026-12', 'mode' => 'both'));
-t('8a endpoint process (GET): the preview of department B (M only; M\'s department-A days are owned by A)', ($r['ok'] ?? false) === true && array_column($r['data']['employees'], 'staff_code') === array('SAP-MULTI')
-   && count($r['data']['employees'][0]['skipped']['owned_by_other'] ?? array()) > 0, $r['data']['summary'] ?? $r);
+$pr = cis_salc_process($db, array('restricted' => false, 'ids' => array()), $D2, '2026-12-01', 'both', array(), $TODAY);
+t('8a library process: the preview of department B (M only; M\'s department-A days are owned by A)', array_column($pr['employees'], 'staff_code') === array('SAP-MULTI')
+   && count($pr['employees'][0]['skipped']['owned_by_other'] ?? array()) > 0, $pr['summary'] ?? $pr);
 t('8b ... and it wrote nothing', checksums($T10) === $sum8);
-$r = $api('POST', array('action' => 'process', 'dept_id' => (string)$D2, 'payroll_month' => '2026-12', 'mode' => 'both', 'csrf_token' => $TOKEN));
-t('8c process over POST: 405 (it is a read)', ($r['code'] ?? '') === 'method');
-$r = $api('GET', array('action' => 'process', 'dept_id' => (string)$D2, 'payroll_month' => '2026-12', 'mode' => 'x'));
-t('8d unknown mode: 400 invalid', ($r['code'] ?? '') === 'invalid');
+$r = $api('GET', array('action' => 'process', 'dept_id' => (string)$D2, 'payroll_month' => '2026-12', 'mode' => 'both'));
+t('8c the endpoint no longer offers the earlier process request (retired): refused, nothing written', ($r['code'] ?? '') === 'invalid' && checksums($T10) === $sum8, $r);
+$k = ''; try { cis_salc_process($db, array('restricted' => false, 'ids' => array()), $D2, '2026-12-01', 'x', array(), $TODAY); } catch (CisShiftError $e) { $k = $e->kind; }
+t('8d unknown mode: invalid', $k === 'invalid', $k);
 
 /* ================================================================ 9. static checks */
 $sv = preg_replace('#/\*.*?\*/#s', '', file_get_contents($root . '/att_shift_alloc_save_lib.php'));

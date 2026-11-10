@@ -1,10 +1,12 @@
 <?PHP
 /*
- * Regression test: Monthly Shift Allocation - SAVE SIDE (att_shift_alloc_save_lib.php, att_shift_allocation_more.php; database updates
- * 008, 009, 009b and 010 must be APPLIED, every shift table empty). DISPOSABLE database only (name must end in _test).
+ * Regression test: the earlier group-based Monthly Shift Allocation - SAVE SIDE (att_shift_alloc_save_lib.php; database updates 008, 009,
+ * 009b and 010 must be APPLIED, every shift table empty). DISPOSABLE database only (name must end in _test).
  *      php regression/payroll/shift_alloc_save_test.php
+ * Since the simplified Duty Planning (database update 013) att_shift_allocation_more.php no longer offers this save: the library is kept
+ * (its days stay readable as history) and is exercised directly; section 1 checks that the endpoint refuses the earlier save request.
  *
- *  1 endpoint: login, strict page right, methods, CSRF, unknown action, account scope   2 save / update / weekly off / no change, unit
+ *  1 endpoint: login, strict page right, methods, unknown action; the earlier save is refused; account scope   2 save / update / weekly off / no change, unit
  *  DRAFT, audit and log_tb   3 all or nothing   4 validation (period, employment, Rotational, group, shift active / in group / eligible,
  *  unsafe policy, malformed requests)   5 holidays (confirmation + note; working days need none; ambiguous calendar blocked)   6 past dates
  *  need a reason   7 Attendance Lock and Payroll Close (existing functions, Global included)   8 ownership: clear (CLEARED, no delete),
@@ -194,33 +196,34 @@ t('1e grid over POST: 405 method', ($r['code'] ?? '') === 'method', $r);
 $r = $api($GSESS, 'GET', array('action' => 'drop'));
 t('1f unknown action: 400 invalid', ($r['code'] ?? '') === 'invalid', $r);
 $p = $post($GS, $D1, array('A' => array(array('2026-12-02', 'SHIFT', 'M'))));
-$r = $api($GSESS, 'POST', $p + array('action' => 'save', 'csrf_token' => 'wrong'));
-t('1g save with a wrong CSRF token: 403 csrf, nothing saved, logged Failed', ($r['code'] ?? '') === 'csrf' && $days() === 2 && (int)one("SELECT COUNT(*) FROM log_tb WHERE id > $maxLog AND log_page = 'att_shift_allocation.php' AND log_status = 'Failed'") >= 1, $r);
+$r = $api($GSESS, 'POST', $p + array('action' => 'save', 'csrf_token' => $TOKEN));
+t('1g the earlier group-based save request is refused by the endpoint (retired), nothing saved', ($r['ok'] ?? null) === false && $days() === 2
+   && (int)one("SELECT COUNT(*) FROM log_tb WHERE id > $maxLog AND log_page = 'att_shift_allocation.php' AND log_operation = 'Save' AND log_status = 'Successful'") === 0, $r);
 $r = $api($GSESS, 'POST', $p + array('action' => 'save'));
-t('1h save without a CSRF token: 403 csrf', ($r['code'] ?? '') === 'csrf', $r);
-$r = $api($GSESS, 'GET', array('action' => 'grid', 'dept_id' => (string)$D1, 'payroll_month' => '2026-12'));
-t('1i Global grid over the endpoint: department A, its Rotational employees', ($r['ok'] ?? false) === true && array_column($r['data']['rows'], 'staff_code') === array('SAS-A26', 'SAS-B01', 'SAS-C30', 'SAS-FIX', 'SAS-JOIN', 'SAS-MULTI'), array_column($r['data']['rows'] ?? array(), 'staff_code'));
-$r = $api($LSESS, 'GET', array('action' => 'grid', 'dept_id' => (string)$D2, 'payroll_month' => '2026-12'));
-t('1j Limit (right granted) grid of department B: only its listed M (O excluded)', ($r['ok'] ?? false) === true && array_column($r['data']['rows'], 'staff_code') === array('SAS-MULTI'), $r['data']['rows'] ?? $r);
-$r = $api($LSESS, 'POST', $post($LS, $D2, array('O' => array(array('2026-12-02', 'SHIFT', 'M'))), array('state' => array('O' => str_repeat('a', 32)))) + array('action' => 'save', 'csrf_token' => $TOKEN));
-t('1k Limit saving an employee outside its list: refused (no access), nothing saved', ($r['code'] ?? '') === 'invalid' && stripos(json_encode($r['errors'] ?? array()), 'do not have access') !== false && $days() === 2, $r);
+t('1h ... also without a CSRF token: refused, nothing saved', ($r['ok'] ?? null) === false && $days() === 2, $r);
+$g1 = cis_salc_grid($db, $GS, $D1, $REF, array(), $TODAY);
+t('1i Global grid (library): department A, its Rotational employees', array_column($g1['rows'], 'staff_code') === array('SAS-A26', 'SAS-B01', 'SAS-C30', 'SAS-FIX', 'SAS-JOIN', 'SAS-MULTI'), array_column($g1['rows'], 'staff_code'));
+$g2 = cis_salc_grid($db, $LS, $D2, $REF, array(), $TODAY);
+t('1j Limit scope grid of department B (library): only its listed M (O excluded)', array_column($g2['rows'], 'staff_code') === array('SAS-MULTI'), array_column($g2['rows'], 'staff_code'));
+$r = $save($LS, $D2, array('O' => array(array('2026-12-02', 'SHIFT', 'M'))), array('state' => array('O' => str_repeat('a', 32))));
+t('1k Limit scope saving an employee outside its list: refused (no access), nothing saved', $r['kind'] === 'invalid' && stripos(json_encode($r['errors'] ?? array()), 'do not have access') !== false && $days() === 2, $r);
 
 /* ================================================================ 2. save, update, weekly off, no change */
 $a0 = $audit();
-$r = $api($GSESS, 'POST', $post($GS, $D1, array('A' => array(array('2026-12-02', 'SHIFT', 'M')))) + array('action' => 'save', 'csrf_token' => $TOKEN));
+$r = cis_salc_save($db, $GS, $post($GS, $D1, array('A' => array(array('2026-12-02', 'SHIFT', 'M')))), array('user' => 'shift-test-global', 'ip' => '127.0.0.1', 'ua' => 'shift-alloc-save-test'), $TODAY);
 $x = $day('A', '2026-12-02');
-t('2a endpoint save (Global): 200, one day inserted', ($r['ok'] ?? false) === true && $r['data']['inserted'] === 1 && $days() === 3, $r);
+t('2a library save (Global): one day inserted', $r['inserted'] === 1 && $days() === 3, $r);
 t('2b the row: SHIFT SAS-M, department A, payroll month Dec, the configuration and group in effect, MANUAL, version 1, saved by the session user', $x && $x['day_kind'] === 'SHIFT' && (int)$x['shift_id'] === $S['M']
    && (int)$x['dept_id'] === $D1 && $x['payroll_month'] === $REF && (int)$x['group_id'] === $G1 && (int)$x['cfg_id'] === (int)one("SELECT id FROM att_staff_schedule_cfg WHERE staff_pk = {$E['A']}") && $x['source'] === 'MANUAL'
    && (int)$x['row_version'] === 1 && $x['created_by'] === 'shift-test-global' && (int)$x['is_holiday'] === 0, $x);
 $u = rowsOf("SELECT * FROM att_shift_schedule_publish WHERE dept_id = $D1 AND payroll_month = '$REF'");
-t('2c the department / month unit was created as DRAFT (version 0)', count($u) === 1 && $u[0]['status'] === 'DRAFT' && (int)$u[0]['published_version'] === 0 && $r['data']['unit']['status'] === 'DRAFT');
+t('2c the department / month unit was created as DRAFT (version 0)', count($u) === 1 && $u[0]['status'] === 'DRAFT' && (int)$u[0]['published_version'] === 0 && $r['unit']['status'] === 'DRAFT');
 $h = rowsOf("SELECT * FROM att_shift_audit_log WHERE id > $a0 ORDER BY id");
 t('2d history: SCHED_UNIT CREATE + SCHED SAVE (staff, after = the new day with its row id), same batch, page and user', count($h) === 2 && $h[0]['entity'] === 'SCHED_UNIT' && $h[0]['action'] === 'CREATE'
    && $h[1]['entity'] === 'SCHED' && $h[1]['action'] === 'SAVE' && (int)$h[1]['staff_pk'] === $E['A'] && $h[0]['batch_id'] === $h[1]['batch_id'] && $h[1]['page'] === 'att_shift_allocation.php' && $h[1]['changed_by'] === 'shift-test-global'
    && (json_decode($h[1]['after_json'], true)[0]['day_id'] ?? 0) == $x['id'] && (json_decode($h[1]['after_json'], true)[0]['value']['version'] ?? 0) === 1
    && ($hb0 = json_decode($h[1]['before_json'], true)) && array_key_exists('value', $hb0[0]) && $hb0[0]['value'] === null, $h);
-t('2e log_tb: one Save Successful line', (int)one("SELECT COUNT(*) FROM log_tb WHERE id > $maxLog AND log_page = 'att_shift_allocation.php' AND log_operation = 'Save' AND log_status = 'Successful'") === 1);
+t('2e a library save writes no log_tb line (the retired endpoint wrote them)', (int)one("SELECT COUNT(*) FROM log_tb WHERE id > $maxLog AND log_page = 'att_shift_allocation.php' AND log_operation = 'Save' AND log_status = 'Successful'") === 0);
 $tokOld = $state($GS, $D1, 'A');
 $r = $save($GS, $D1, array('A' => array(array('2026-12-02', 'SHIFT', 'E'))));
 $x2 = $day('A', '2026-12-02');
@@ -313,10 +316,10 @@ t('6d a date from the server date on needs no reason', $r['ok'], $r);
 /* ================================================================ 7. Attendance Lock and Payroll Close */
 $n0 = $days(); $a3 = $audit();
 cis_plock_set($db, $REF, true, 'SAS test lock', $TAG, '127.0.0.1', 'shift-alloc-save-test');
-$r = $api($GSESS, 'POST', $post($GS, $D1, array('A' => array(array('2026-12-15', 'SHIFT', 'M')))) + array('action' => 'save', 'csrf_token' => $TOKEN));
-t('7a December locked (existing cis_plock_set): Global save refused, 409 period_locked, nothing saved', ($r['code'] ?? '') === 'period_locked' && stripos($r['message'], 'locked') !== false && $days() === $n0 && $audit() === $a3, $r);
-$r = $api($LSESS, 'POST', $post($LS, $D1, array('B' => array(array('2026-12-15', 'SHIFT', 'M')))) + array('action' => 'save', 'csrf_token' => $TOKEN));
-t('7b ... and for the Limit account', ($r['code'] ?? '') === 'period_locked', $r);
+$r = $save($GS, $D1, array('A' => array(array('2026-12-15', 'SHIFT', 'M'))));
+t('7a December locked (existing cis_plock_set): Global save refused (period_locked), nothing saved', $r['kind'] === 'period_locked' && stripos($r['message'], 'locked') !== false && $days() === $n0 && $audit() === $a3, $r);
+$r = $save($LS, $D1, array('B' => array(array('2026-12-15', 'SHIFT', 'M'))));
+t('7b ... and for the Limit scope', $r['kind'] === 'period_locked', $r);
 $r = $save($GS, $D1, array('A' => array(array('2026-12-14', 'CLEARED', null))));
 t('7c clearing in a locked period is refused too', !$r['ok'] && $r['kind'] === 'period_locked' && $day('A', '2026-12-14')['day_kind'] === 'SHIFT', $r);
 $r = $save($GS, $D1, array('R' => array(array('2026-12-03', 'CLEARED', null))));
@@ -432,8 +435,7 @@ t('13a every history row is SCHED / SCHED_UNIT of att_shift_allocation.php with 
 t('13b one SCHED row per employee per successful save (refused saves wrote none)', (int)one("SELECT COUNT(*) FROM att_shift_audit_log WHERE entity = 'SCHED'") === (int)one("SELECT COUNT(DISTINCT batch_id, staff_pk) FROM att_shift_audit_log WHERE entity = 'SCHED'"));
 $clr = rowsOf("SELECT after_json FROM att_shift_audit_log WHERE entity = 'SCHED' AND staff_pk = {$E['M']} AND after_json LIKE '%\"op\":\"clear\"%'");
 t('13c the clear of M 2 December is recorded (op clear, the day id)', count($clr) === 1 && (json_decode($clr[0]['after_json'], true)[0]['day_id'] ?? 0) == $m0['id']);
-t('13d log_tb has Successful and Unsuccessful Save lines of the endpoint', (int)one("SELECT COUNT(*) FROM log_tb WHERE id > $maxLog AND log_page = 'att_shift_allocation.php' AND log_operation = 'Save' AND log_status = 'Successful'") >= 1
-   && (int)one("SELECT COUNT(*) FROM log_tb WHERE id > $maxLog AND log_page = 'att_shift_allocation.php' AND log_operation = 'Save' AND log_status = 'Unsuccessful'") >= 1);
+t('13d log_tb has no Successful Save line of the endpoint (the earlier save is retired there)', (int)one("SELECT COUNT(*) FROM log_tb WHERE id > $maxLog AND log_page = 'att_shift_allocation.php' AND log_operation = 'Save' AND log_status = 'Successful'") === 0);
 
 /* ================================================================ 14. static checks */
 $strip = function ($f) use ($root) { return preg_replace('#//[^\n]*#', '', preg_replace('#/\*.*?\*/#s', '', (string)file_get_contents("$root/$f"))); };    // code without comments
@@ -442,8 +444,9 @@ t('14a save side: no DELETE statement at all; nothing writes versions / snapshot
    && !preg_match('/(INSERT|UPDATE)[^;]*att_period_lock/', $lib) && !preg_match('/(INSERT|UPDATE)[^;]*staff_payroll_log/', $lib));
 t('14b save side: one transaction with row locks, the existing lock check, prepared statements only', strpos($lib, 'mysqli_begin_transaction') !== false && strpos($lib, 'mysqli_commit') !== false && strpos($lib, 'mysqli_rollback') !== false
    && substr_count($lib, 'FOR UPDATE') >= 2 && substr_count($lib, 'LOCK IN SHARE MODE') >= 3 && substr_count($lib, 'cis_plock_check(') >= 1 && !preg_match('/cis_(shift_rows|sgrp_exec)\(\$db, "[^"]*\$[a-z]/', $lib));
-t('14c endpoint: strict page right, POST only, CSRF before any write, account scope from the session', strpos($ep, "cis_admin_page_allowed(\$PAGE, true)") !== false && strpos($ep, 'cis_plock_csrf_ok()') !== false
-   && strpos($ep, "\$method !== 'POST'") !== false && strpos($ep, 'cis_salc_scope_session($db)') !== false && strpos($ep, 'cis_salc_save(') > strpos($ep, 'cis_plock_csrf_ok()'));
+t('14c endpoint: strict page right, POST only, CSRF before any write, account scope from the session; it no longer calls the earlier save (Duty Planning saves through the Staff Shift library)',
+   strpos($ep, "cis_admin_page_allowed(\$PAGE, true)") !== false && strpos($ep, 'cis_plock_csrf_ok()') !== false && strpos($ep, "\$method !== 'POST'") !== false && strpos($ep, 'cis_salc_scope_session($db)') !== false
+   && strpos($ep, 'cis_salc_save(') === false && strpos($ep, 'cis_sst_save(') > strpos($ep, 'cis_plock_csrf_ok()'));
 t('14e every locking read goes through cis_salc_lock_rows(), which treats a failed result fetch (a lock wait timeout of a prepared statement) as an error, not as "no rows"',
    strpos($lib, '$res === false') !== false && !preg_match('/cis_shift_rows\([^;]*(FOR UPDATE|LOCK IN SHARE MODE)/', $lib) && substr_count($lib, 'cis_salc_lock_rows($db,') >= 7);
 t('14d the read side still never writes', !preg_match('/\b(INSERT|UPDATE|DELETE|REPLACE|TRUNCATE|ALTER|DROP)\b/', $rl) && !preg_match('/mysqli_query|begin_transaction|FOR UPDATE|LOCK IN SHARE/i', $rl));

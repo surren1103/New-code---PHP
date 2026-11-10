@@ -1,9 +1,9 @@
 <?PHP
 /*
- * Staff Shift (Staff Att. > Shift Scheduling > Staff Shift) - Monthly Staff Shift Scheduling, database update 012.
- * Two sections: Staff Shift (department-wise staff list and the shift calendar of one employee) and Shift Edit (by individual: shift / week
- * off / removal for a date range of selected employees; by department: the monthly employee-by-date grid). The Shift Master and the other
- * Shift Scheduling pages are reached through the common navigation (att_shift_nav.php).
+ * Staff Shift (Staff Att. > Shift Scheduling > Staff Shift) - Monthly Staff Shift Scheduling, database updates 012 and 013.
+ * Two sections: Staff Shift (department-wise staff list and the shift calendar of ANY employee) and Shift Edit (shift / week off / removal
+ * for a date range of selected ROTATIONAL employees; Regular employees are view only and their earlier assignments are kept). The monthly
+ * department grid is the Duty Planning of Shift Allocation (att_shift_allocation.php), reached through the common navigation (att_shift_nav.php).
  * The page is a shell: every read and every change goes through att_staff_shift_more.php, whose library (att_staff_shift_lib.php) holds
  * every rule. Attendance, late marks, LOP, payroll and the Individual Calendar do not read these assignments.
  *
@@ -27,21 +27,10 @@ $db = $GLOBALS['__CIS_MYSQLI'];
 $installed = cis_sst_installed($db);
 insert_log(array(CIS_SST_PAGE, 'View', 'Successful', '', $a_user_dt, cis_shift_client_ip(), $a_user_os, $a_username));
 
-// the payroll month shown first in the department grid: the one today belongs to under the organisation's payroll start
 $today = date('Y-m-d');
-$ref = date('Y-m-01');
-try {
-    $ps = cis_sst_org_start($db);
-    if ($ps !== null) $ref = cis_payroll_month_ref_for_date($today, $ps);
-} catch (Throwable $e) {
-    $ref = date('Y-m-01');
-}
 $v = @filemtime(__DIR__ . '/assets/js/att_staff_shift.js') . '-' . @filemtime(__DIR__ . '/assets/css/att_staff_shift.css') . '-' . @filemtime(__DIR__ . '/assets/css/att_shift.css');
 $e = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); };
-$months = array('January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December');
-$y0 = (int)date('Y');
 $wd = array(1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 0 => 'Sun');
-$days = array('' => 'None', '1' => 'Monday', '2' => 'Tuesday', '3' => 'Wednesday', '4' => 'Thursday', '5' => 'Friday', '6' => 'Saturday', '0' => 'Sunday');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -58,7 +47,7 @@ $days = array('' => 'None', '1' => 'Monday', '2' => 'Tuesday', '3' => 'Wednesday
   <?PHP require('sidebar.php'); ?>
   <section id="main-content">
     <section class="wrapper">
-      <div class="shm sst" id="sst" data-today="<?PHP echo $e($today); ?>" data-month="<?PHP echo $e(substr($ref, 0, 7)); ?>">
+      <div class="shm sst" id="sst" data-today="<?PHP echo $e($today); ?>">
         <section class="panel">
           <div class="panel-heading shm-head">
             <h4>Staff Shift</h4>
@@ -97,7 +86,7 @@ $days = array('' => 'None', '1' => 'Monday', '2' => 'Tuesday', '3' => 'Wednesday
                     </div>
                   </div>
                   <div class="sst-legend" aria-label="Legend">
-                    <span class="sst-key sst-k-shift">Shift</span><span class="sst-key sst-k-alloc">Shift Allocation</span><span class="sst-key sst-k-off">Week off</span>
+                    <span class="sst-key sst-k-shift">Shift</span><span class="sst-key sst-k-alloc">Earlier allocation</span><span class="sst-key sst-k-off">Week off</span>
                     <span class="sst-key sst-k-hol">Holiday</span><span class="sst-key sst-k-none">Unassigned</span><span class="sst-key sst-k-na">Not employed</span>
                   </div>
                   <div class="sst-counts" id="v-counts"></div>
@@ -105,20 +94,18 @@ $days = array('' => 'None', '1' => 'Monday', '2' => 'Tuesday', '3' => 'Wednesday
                     <div class="sst-calgrid sst-calwd"><?PHP foreach ($wd as $d) echo '<div>' . $d . '</div>'; ?></div>
                     <div class="sst-calgrid" id="v-days"></div>
                   </div>
-                  <p class="help-block sst-note">The Regular duty timing (Time Schedule &gt; Att. Time) is shown in grey for information. Attendance, late marks, LOP and payroll
-                    are still calculated from it; assignments made here do not change them.</p>
+                  <p class="help-block sst-note">The attendance working hours (Time Schedule &gt; Att. Time) are shown in grey for information. Attendance, late marks, LOP
+                    and payroll are still calculated from them; assignments made here do not change them. Only Rotational employees can be planned (Employee Profile &gt;
+                    Shift Configuration); Regular employees are view only.</p>
                 </div>
               </div>
             </section>
 
             <!-- ============================================================ B. Shift Edit -->
             <section class="sst-pane" id="p-edit" role="tabpanel" aria-labelledby="t-edit" hidden>
-              <div class="sst-mode" role="radiogroup" aria-label="Edit by">
-                <label><input type="radio" name="e-mode" value="ind" checked> By Individual</label>
-                <label><input type="radio" name="e-mode" value="dept"> By Department</label>
-              </div>
-
-              <!-- B1. by individual -->
+              <p class="help-block sst-note">Change the shifts of selected Rotational employees for a date range. The monthly duty planning of a whole department is
+                in Shift Allocation.</p>
+              <!-- B1. selected employees, date range -->
               <div id="e-ind">
                 <div class="sst-split">
                   <aside class="sst-side">
@@ -145,34 +132,7 @@ $days = array('' => 'None', '1' => 'Monday', '2' => 'Tuesday', '3' => 'Wednesday
                 </div>
               </div>
 
-              <!-- B2. by department -->
-              <div id="e-dept" hidden>
-                <div class="sst-form sst-dform">
-                  <div class="sst-f"><label for="d-dept">Department</label><select class="form-control input-sm" id="d-dept"><option value="">Choose a department</option></select></div>
-                  <div class="sst-f"><label for="d-month">Month &amp; Year</label>
-                    <span class="sst-pair"><select class="form-control input-sm" id="d-month"><?PHP foreach ($months as $i => $m) echo '<option value="' . sprintf('%02d', $i + 1) . '">' . $e($m) . '</option>'; ?></select>
-                    <select class="form-control input-sm" id="d-year" aria-label="Year"><?PHP for ($y = $y0 - 2; $y <= $y0 + 1; $y++) echo '<option>' . $y . '</option>'; ?></select></span></div>
-                  <div class="sst-f"><label for="d-q">Employee</label><input type="search" class="form-control input-sm" id="d-q" maxlength="100" placeholder="Name or staff ID" autocomplete="off"></div>
-                  <div class="sst-f"><label for="d-off">Off Day</label><select class="form-control input-sm" id="d-off"><?PHP foreach ($days as $k => $d) echo '<option value="' . $k . '">' . $d . '</option>'; ?></select></div>
-                  <div class="sst-f"><label class="sst-inline sst-inline-top"><input type="checkbox" id="d-prev"> Previous Month Shift</label></div>
-                  <div class="sst-f sst-f-btn"><button type="button" class="btn btn-sm btn-primary" id="d-process" disabled>Process</button></div>                </div>
-                <p class="help-block sst-note">Process only fills empty, changeable dates in the grid: the Off Day as Week off and, when ticked, the shift of the same weekday in the previous
-                  month. Nothing is saved until you press Save and confirm.</p>
-                <div class="sst-gridbar" id="d-bar" hidden>
-                  <span class="sst-unit" id="d-title"></span>
-                  <span class="sst-applybox"><label for="d-apply">Fill with</label><select class="form-control input-sm" id="d-apply"></select>
-                    <span class="sst-muted">then press &#10003; on a row or a date to fill it</span></span>
-                  <span class="sst-pending" id="d-pending"></span>
-                </div>
-                <div class="sst-gridwrap" id="d-wrap"><p class="sst-empty">Choose a department and a month.</p></div>
-                <div class="sst-foot" id="d-foot" hidden>
-                  <button type="button" class="btn btn-sm btn-success" id="d-save" disabled>Save</button>
-                  <button type="button" class="btn btn-sm btn-default" id="d-cancel">Cancel</button>
-                  <button type="button" class="btn btn-sm btn-default" id="d-close">Close</button>
-                </div>
-              </div>
-
-              <!-- B3. preview and confirmation (both modes) -->
+              <!-- B2. preview and confirmation -->
               <section class="sst-preview" id="e-preview" hidden aria-labelledby="pv-title">
                 <h5 id="pv-title">Review the changes before saving</h5>
                 <p class="sst-pvsum" id="pv-sum"></p>

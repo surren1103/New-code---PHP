@@ -1,19 +1,20 @@
 /*
- * Staff Shift page (att_staff_shift.php). Talks only to att_staff_shift_more.php: departments / staff / calendar / grid (GET) and plan / save
- * (POST, CSRF). Every rule is the server's: this script shows what the server allows, collects the user's changes, shows the server's plan of
- * them and saves that plan only after the user confirms it. Every value is written with textContent.
+ * Staff Shift page (att_staff_shift.php). Talks only to att_staff_shift_more.php: departments / staff / calendar (GET) and plan / save
+ * (POST, CSRF). Every rule is the server's: this script shows what the server allows (every employee can be viewed, only Rotational
+ * employees can be changed), collects the user's changes, shows the server's plan of them and saves that plan only after the user confirms
+ * it. The monthly department grid is the Duty Planning of Shift Allocation (att_shift_allocation.js). Every value is written with textContent.
  */
 (function () {
   'use strict';
   var API = 'att_staff_shift_more.php';
   var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  var MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var REASON = {
     not_employed: 'Not employed on this date', period_unsafe: 'Payroll period cannot be determined safely. Please contact the administrator.',
     period_locked: 'Payroll period locked (Attendance Lock)', period_closed: 'Payroll period closed (Payroll Close)',
     period_unverified: 'Lock status cannot be verified', period_unresolved: 'Payroll period cannot be determined',
-    allocation: 'Set in the Shift Allocation of the department', not_found: 'Employee not active'
+    allocation: 'Earlier Shift Allocation entry (history, read only)', not_found: 'Employee not active',
+    not_rotational: 'Regular on this date (college working hours): only Rotational employees can be planned'
   };
   var WARN = { past: 'date before today', holiday: 'holiday', not_eligible: 'outside the shift\'s departments / categories' };
   var $ = function (id) { return document.getElementById(id); };
@@ -23,8 +24,7 @@
   var depts = [], shifts = {};
   var view = { list: [], sel: {}, pk: 0, month: TODAY.slice(0, 7), seq: 0 };
   var ind = { list: [], sel: {} };
-  var grid = { data: null, pending: {}, seq: 0 };
-  var plan = null, planParams = null, planFrom = '', busy = 0;
+  var plan = null, planParams = null, busy = 0;
 
   /* ---------------------------------------------------------------- helpers */
   function el(tag, text, cls) { var e = document.createElement(tag); if (text !== undefined && text !== null) e.textContent = String(text); if (cls) e.className = cls; return e; }
@@ -34,10 +34,8 @@
   function parts(s) { var p = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ''); return p ? [+p[1], +p[2], +p[3]] : null; }
   function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function toDate(s) { var p = parts(s); return new Date(p[0], p[1] - 1, p[2]); }
-  function addDays(s, n) { var d = toDate(s); d.setDate(d.getDate() + n); return ymd(d); }
   function wday(s) { return toDate(s).getDay(); }
   function dmy(s) { var p = parts(s); return p ? pad(p[2]) + '-' + pad(p[1]) + '-' + p[0] : (s || ''); }
-  function dm(s) { var p = parts(s); return p ? MN[p[1] - 1] + ' ' + pad(p[2]) : (s || ''); }
   function monthAdd(m, n) { var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1 + n; y += Math.floor(mo / 12); mo = ((mo % 12) + 12) % 12; return y + '-' + pad(mo + 1); }
   function monthLabel(m) { return MONTHS[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4); }
   function color(c) { return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : '#1f5f99'; }
@@ -47,7 +45,6 @@
     if (kind === 'SHIFT') { var s = shifts[sid]; return s ? s.shift_code + ' (' + shiftTime(s) + ')' : 'Shift #' + sid; }
     return kind === 'WEEKLY_OFF' ? 'Week off' : kind === 'CLEARED' ? 'No assignment' : '';
   }
-  function code(v) { return v === 'OFF' ? 'WEEKLY_OFF' : v === 'CLEAR' ? 'CLEARED' : 'SHIFT'; }
   function show(text, kind) {
     msg.hidden = !text; msg.className = 'alert alert-' + (kind || 'info'); msg.textContent = text || '';
     if (text) msg.scrollIntoView({ block: 'nearest' });
@@ -87,7 +84,7 @@
 
   /* ---------------------------------------------------------------- departments and staff lists */
   function fillDepts() {
-    ['v-dept', 'i-dept', 'd-dept'].forEach(function (id) {
+    ['v-dept', 'i-dept'].forEach(function (id) {
       var s = $(id); depts.forEach(function (d) { var o = el('option', d.name); o.value = String(d.id); s.appendChild(o); });
     });
   }
@@ -98,8 +95,8 @@
       return r.data.staff;
     });
   }
-  /* a staff list with check boxes; onPick(pk) when a row (not its box) is clicked */
-  function renderList(ul, list, sel, q, onPick, current, countEl) {
+  /* a staff list with check boxes; onPick(pk) when a row (not its box) is clicked; rotOnly: only Rotational employees can be ticked */
+  function renderList(ul, list, sel, q, onPick, current, countEl, rotOnly) {
     clear(ul);
     q = (q || '').toLowerCase();
     var shown = list.filter(function (s) { return !q || s.staff_code.toLowerCase().indexOf(q) >= 0 || s.staff_name.toLowerCase().indexOf(q) >= 0; });
@@ -108,13 +105,17 @@
     shown.forEach(function (s) {
       var li = el('li'); li.setAttribute('data-pk', s.staff_pk);
       if (current && +current === s.staff_pk) li.className = 'sst-on';
-      var cb = el('input'); cb.type = 'checkbox'; cb.checked = !!sel[s.staff_pk]; cb.setAttribute('aria-label', 'Select ' + s.staff_name);
+      var locked = rotOnly && !+s.rotational;
+      if (locked) { delete sel[s.staff_pk]; li.className += ' sst-li-ro'; li.title = 'Regular employee: view only. Set Rotational in Employee Profile > Shift Configuration to plan shifts.'; }
+      var cb = el('input'); cb.type = 'checkbox'; cb.checked = !!sel[s.staff_pk]; cb.disabled = locked; cb.setAttribute('aria-label', 'Select ' + s.staff_name);
       cb.addEventListener('change', function () { if (cb.checked) sel[s.staff_pk] = s; else delete sel[s.staff_pk]; updateCount(countEl, sel); });
       var box = el('div');
-      box.appendChild(el('span', s.staff_name, 'sst-nm'));
+      var nm = el('span', s.staff_name, 'sst-nm');
+      nm.appendChild(el('span', +s.rotational ? 'Rotational' : 'Regular', 'sst-type ' + (+s.rotational ? 'sst-type-rot' : 'sst-type-reg')));
+      box.appendChild(nm);
       box.appendChild(el('span', s.staff_code + (s.designation ? ' · ' + s.designation : ''), 'sst-sub'));
       li.appendChild(cb); li.appendChild(box);
-      li.addEventListener('click', function (ev) { if (ev.target === cb) return; if (onPick) onPick(s.staff_pk); else { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); } });
+      li.addEventListener('click', function (ev) { if (ev.target === cb) return; if (onPick) onPick(s.staff_pk); else if (!cb.disabled) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); } });
       ul.appendChild(li);
     });
     updateCount(countEl, sel);
@@ -128,7 +129,8 @@
   function selectAll(box, ul, list, sel, countEl) {
     Array.prototype.forEach.call(ul.querySelectorAll('li[data-pk]'), function (li) {
       var pk = +li.getAttribute('data-pk'), s = list.filter(function (x) { return x.staff_pk === pk; })[0];
-      var cb = li.querySelector('input'); cb.checked = box.checked;
+      var cb = li.querySelector('input'); if (cb.disabled) return;
+      cb.checked = box.checked;
       if (box.checked && s) sel[pk] = s; else delete sel[pk];
     });
     updateCount(countEl, sel);
@@ -146,9 +148,11 @@
   $('v-prev').addEventListener('click', function () { view.month = monthAdd(view.month, -1); loadCalendar(); });
   $('v-next').addEventListener('click', function () { view.month = monthAdd(view.month, 1); loadCalendar(); });
   $('v-to-edit').addEventListener('click', function () {
-    ind.sel = {}; Object.keys(view.sel).forEach(function (k) { ind.sel[k] = view.sel[k]; });
+    ind.sel = {}; Object.keys(view.sel).forEach(function (k) { if (+view.sel[k].rotational) ind.sel[k] = view.sel[k]; });
     ind.list = view.list.slice(); $('i-dept').value = $('v-dept').value; $('i-q').value = '';
-    setMode('ind'); indList(); tab('edit');
+    closePreview(); indList(); tab('edit');
+    var skipped = Object.keys(view.sel).length - Object.keys(ind.sel).length;
+    if (skipped) show(skipped + ' selected Regular employee(s) were left out: only Rotational employees can be planned.', 'warning');
   });
   function resetCalendar() {
     var who = $('v-who'); clear(who); who.appendChild(el('span', 'Select a staff member to see the shift calendar.', 'sst-muted'));
@@ -194,7 +198,7 @@
       else if (cell.status === 'HOLIDAY') box.appendChild(el('div', 'Holiday', 'sst-code'));
       else if (cell.status === 'UNASSIGNED') box.appendChild(el('div', 'Unassigned', 'sst-tag'));
       else box.appendChild(el('div', 'Not employed', 'sst-tag'));
-      if (cell.source === 'ALLOCATION') box.appendChild(el('div', 'Shift Allocation', 'sst-tag'));
+      if (cell.source === 'ALLOCATION') box.appendChild(el('div', 'Earlier allocation', 'sst-tag'));
       if (cell.holiday && (+cell.holiday.is_holiday || cell.holiday.state === 'AMBIGUOUS')) { var h = el('div', cell.holiday.label, 'sst-tag'); h.title = cell.holiday.label; box.appendChild(h); }
       if (cell.regular && cell.regular.length) box.appendChild(el('div', 'Att. Time ' + cell.regular.join(', '), 'sst-reg'));
       if (cell.value && cell.value.note) box.title = 'Reason: ' + cell.value.note;
@@ -202,21 +206,8 @@
     });
   }
 
-  /* ---------------------------------------------------------------- B. Shift Edit: mode */
-  function setMode(m) {
-    Array.prototype.forEach.call(document.querySelectorAll('input[name="e-mode"]'), function (r) { r.checked = r.value === m; });
-    $('e-ind').hidden = m !== 'ind'; $('e-dept').hidden = m !== 'dept';
-    closePreview();
-  }
-  Array.prototype.forEach.call(document.querySelectorAll('input[name="e-mode"]'), function (r) {
-    r.addEventListener('change', function () {
-      if (r.value === 'ind' && Object.keys(grid.pending).length && !window.confirm('The department grid has unsaved changes. Leave them unsaved?')) { setMode('dept'); return; }
-      setMode(r.value);
-    });
-  });
-
-  /* ---------------------------------------------------------------- B1. by individual */
-  function indList() { renderList($('i-list'), ind.list, ind.sel, $('i-q').value, null, 0, $('i-count')); }
+  /* ---------------------------------------------------------------- B1. selected Rotational employees, date range */
+  function indList() { renderList($('i-list'), ind.list, ind.sel, $('i-q').value, null, 0, $('i-count'), true); }
   $('i-dept').addEventListener('change', function () {
     $('i-all').checked = false;
     loadStaff($('i-dept').value, TODAY.slice(0, 7)).then(function (l) { ind.list = l; indList(); });
@@ -239,187 +230,16 @@
     if (!anyWd) err.weekdays = 'Choose at least one weekday.';
     fieldErrors(err);
     if (Object.keys(err).length) { show('Please correct the marked fields.', 'warning'); return; }
-    makePlan(p, 'ind');
+    makePlan(p);
   });
 
-  /* ---------------------------------------------------------------- B2. by department (monthly grid) */
-  function dRef() { return $('d-year').value + '-' + $('d-month').value; }
-  function cellKey(pk, d) { return pk + '|' + d; }
-  function origValue(c) { return c.value ? (c.value.kind === 'SHIFT' ? String(c.value.shift_id) : 'OFF') : ''; }
-  function pendingCount() { return Object.keys(grid.pending).length; }
-  function updatePending() {
-    var n = pendingCount();
-    $('d-pending').textContent = n ? n + ' unsaved change(s)' : '';
-    $('d-save').disabled = n === 0;
-  }
-  function loadGrid(keepMsg) {
-    var dept = $('d-dept').value;
-    $('d-process').disabled = !dept;
-    if (!dept) { grid.data = null; renderGrid(); return; }
-    var seq = ++grid.seq;
-    request('GET', { action: 'grid', dept_id: dept, payroll_month: dRef(), q: $('d-q').value }).then(function (r) {
-      if (seq !== grid.seq) return;
-      if (!r.ok) { show(r.message, 'danger'); grid.data = null; renderGrid(); return; }
-      if (keepMsg !== true) show('');
-      mergeShifts(r.data.shifts); grid.data = r.data; grid.pending = {}; renderGrid();
-    });
-  }
-  function guardPending(fn) {
-    return function () {
-      if (pendingCount() && !window.confirm('The grid has unsaved changes. Discard them?')) { restoreFilters(); return; }
-      fn();
-    };
-  }
-  var lastFilters = {};
-  function rememberFilters() { lastFilters = { dept: $('d-dept').value, m: $('d-month').value, y: $('d-year').value }; }
-  function restoreFilters() { $('d-dept').value = lastFilters.dept || ''; $('d-month').value = lastFilters.m; $('d-year').value = lastFilters.y; }
-  ['d-dept', 'd-month', 'd-year'].forEach(function (id) { $(id).addEventListener('change', guardPending(function () { rememberFilters(); loadGrid(); })); });
-  var qTimer = null;
-  $('d-q').addEventListener('input', function () { clearTimeout(qTimer); qTimer = setTimeout(guardPending(loadGrid), 400); });
-
-  function renderGrid() {
-    var wrap = $('d-wrap'); clear(wrap);
-    var d = grid.data;
-    $('d-bar').hidden = $('d-foot').hidden = !d;
-    updatePending();
-    if (!d) { wrap.appendChild(el('p', 'Choose a department and a month.', 'sst-empty')); return; }
-    $('d-title').textContent = d.department.name + ' - ' + d.month_label + ' (' + dmy(d.from) + ' to ' + dmy(d.to) + ') · ' + d.rows.length + ' employee(s)';
-    var fillWith = $('d-apply').value;
-    shiftOptions($('d-apply'), [['OFF', 'Week off'], ['CLEAR', 'Remove assignment']], null);
-    if (fillWith && $('d-apply').querySelector('option[value="' + fillWith + '"]')) $('d-apply').value = fillWith;
-    if (!d.rows.length) { wrap.appendChild(el('p', 'No staff in this department for this month.', 'sst-empty')); return; }
-    var t = el('table', null, 'sst-grid'), th = el('thead'), hr = el('tr');
-    var h0 = el('th', 'Employee', 'sst-emp'); hr.appendChild(h0);
-    d.dates.forEach(function (dt) {
-      var h = el('th'); if (wday(dt) === 0 || wday(dt) === 6) h.className = 'sst-wkend';
-      h.appendChild(document.createTextNode(dm(dt) + ' ' + WD[wday(dt)] + ' '));
-      var b = el('button', '✓', 'sst-tick'); b.type = 'button'; b.title = 'Fill this date for every employee'; b.setAttribute('aria-label', 'Fill ' + dmy(dt) + ' for every employee');
-      b.addEventListener('click', function () { fill(function (pk, date) { return date === dt; }); });
-      h.appendChild(b); hr.appendChild(h);
-    });
-    th.appendChild(hr); t.appendChild(th);
-    var tb = el('tbody');
-    d.rows.forEach(function (row) {
-      var tr = el('tr'), ec = el('th', null, 'sst-emp'); ec.setAttribute('scope', 'row');
-      var b = el('button', '✓', 'sst-tick'); b.type = 'button'; b.title = 'Fill every date of this employee'; b.setAttribute('aria-label', 'Fill every date of ' + row.staff_name);
-      b.addEventListener('click', function () { fill(function (pk) { return pk === row.staff_pk; }); });
-      ec.appendChild(document.createTextNode(row.staff_name + ' ')); ec.appendChild(b);
-      ec.appendChild(el('small', row.staff_code + (row.designation ? ' · ' + row.designation : '')));
-      tr.appendChild(ec);
-      row.cells.forEach(function (c) { tr.appendChild(gridCell(row, c)); });
-      tb.appendChild(tr);
-    });
-    t.appendChild(tb); wrap.appendChild(t);
-  }
-  function gridCell(row, c) {
-    var td = el('td'), key = cellKey(row.staff_pk, c.date);
-    td.setAttribute('data-key', key);
-    if (c.holiday) { td.className = 'sst-c-hol'; td.title = c.holiday; }
-    if (!+c.editable) {
-      td.className += ' sst-c-ro' + (c.source === 'ALLOCATION' ? ' sst-c-alloc' : '');
-      var txt = c.status === 'SHIFT' ? (shifts[c.shift_id] ? shifts[c.shift_id].shift_code : 'Shift') : c.status === 'WEEKLY_OFF' ? 'WEEKOFF' : c.status === 'NOT_EMPLOYED' ? '-' : c.status === 'HOLIDAY' ? 'Holiday' : '';
-      td.textContent = txt || ' ';
-      td.title = (c.holiday ? c.holiday + '. ' : '') + c.reasons.map(function (x) { return REASON[x] || x; }).join('; ');
-      return td;
-    }
-    var sel = el('select'), orig = origValue(c);
-    sel.setAttribute('aria-label', row.staff_name + ', ' + dmy(c.date));
-    shiftOptions(sel, [['', '-'], ['OFF', 'WEEKOFF']], c.value && c.value.kind === 'SHIFT' ? c.value.shift_id : null);
-    var cur = grid.pending[key] !== undefined ? (grid.pending[key] === 'CLEAR' ? '' : grid.pending[key]) : orig;
-    sel.value = cur;
-    if (!c.value && c.regular && c.regular.length) sel.title = 'Att. Time ' + c.regular.join(', ');
-    var paint = function () {
-      td.classList.toggle('sst-c-dirty', grid.pending[key] !== undefined);
-      td.classList.toggle('sst-c-off', sel.value === 'OFF');
-    };
-    sel.addEventListener('change', function () { setCell(c, row.staff_pk, sel.value); paint(); updatePending(); });
-    paint();
-    td.appendChild(sel);
-    return td;
-  }
-  function setCell(c, pk, v) {
-    var key = cellKey(pk, c.date), orig = origValue(c);
-    if (v === orig) delete grid.pending[key];
-    else grid.pending[key] = v === '' ? 'CLEAR' : v;
-  }
-  /* fill every editable cell matching test(pk, date) with the "Fill with" value */
-  function fill(test, onlyEmpty) {
-    if (!grid.data) return;
-    var v = $('d-apply').value, n = 0;
-    grid.data.rows.forEach(function (row) {
-      row.cells.forEach(function (c) {
-        if (!+c.editable || !test(row.staff_pk, c.date)) return;
-        if (onlyEmpty && (c.value || grid.pending[cellKey(row.staff_pk, c.date)] !== undefined)) return;
-        setCell(c, row.staff_pk, v === 'CLEAR' ? '' : v); n++;
-      });
-    });
-    renderGrid();
-    show(n ? n + ' date(s) filled in the grid. Nothing is saved until you press Save.' : 'No date could be filled (dates that cannot be changed are skipped).', n ? 'info' : 'warning');
-  }
-
-  /* Process: Off Day as week off, and (ticked) the previous month's shift of the same weekday - only empty, changeable dates */
-  $('d-process').addEventListener('click', function () {
-    if (!grid.data) return;
-    var off = $('d-off').value, prev = $('d-prev').checked;
-    if (off === '' && !prev) { show('Choose an Off Day or tick Previous Month Shift, then press Process.', 'warning'); return; }
-    var go = function (prevMap, prevFrom) {
-      var n = 0, d = grid.data;
-      d.rows.forEach(function (row) {
-        row.cells.forEach(function (c) {
-          var key = cellKey(row.staff_pk, c.date);
-          if (!+c.editable || c.value || grid.pending[key] !== undefined) return;
-          var v = '';
-          if (off !== '' && wday(c.date) === +off) v = 'OFF';
-          else if (prevMap) {
-            var pd = addDays(c.date, -28); if (pd >= d.from) pd = addDays(c.date, -35);
-            if (pd < prevFrom) pd = addDays(pd, 7);
-            var pv = prevMap[cellKey(row.staff_pk, pd)];
-            if (pv) v = pv;
-          }
-          if (v) { setCell(c, row.staff_pk, v); n++; }
-        });
-      });
-      renderGrid();
-      show(n ? 'Process filled ' + n + ' empty date(s). Check them and press Save.' : 'Process found nothing to fill (only empty dates that can be changed are filled).', n ? 'info' : 'warning');
-    };
-    if (!prev) { go(null, ''); return; }
-    var pm = monthAdd(dRef(), -1);
-    request('GET', { action: 'grid', dept_id: $('d-dept').value, payroll_month: pm, q: $('d-q').value }).then(function (r) {
-      if (!r.ok) { show(r.message, 'danger'); return; }
-      mergeShifts(r.data.shifts);
-      var map = {};
-      r.data.rows.forEach(function (row) {
-        row.cells.forEach(function (c) {
-          var v = c.status === 'SHIFT' && shifts[c.shift_id] && +shifts[c.shift_id].is_active ? String(c.shift_id) : c.status === 'WEEKLY_OFF' ? 'OFF' : '';
-          if (v) map[cellKey(row.staff_pk, c.date)] = v;
-        });
-      });
-      go(map, r.data.from);
-    });
-  });
-  $('d-cancel').addEventListener('click', function () {
-    if (!pendingCount()) return;
-    if (!window.confirm('Discard all unsaved changes in the grid?')) return;
-    grid.pending = {}; closePreview(); renderGrid(); show('Changes discarded.', 'info');
-  });
-  $('d-close').addEventListener('click', function () {
-    if (pendingCount() && !window.confirm('The grid has unsaved changes. Close without saving?')) return;
-    grid.pending = {}; closePreview(); renderGrid(); tab('view');
-  });
-  $('d-save').addEventListener('click', function () {
-    var cells = Object.keys(grid.pending).map(function (k) { var p = k.split('|'); return { staff_pk: +p[0], date: p[1], value: grid.pending[k] }; })
-      .sort(function (a, b) { return a.staff_pk - b.staff_pk || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0); });
-    if (!cells.length) return;
-    makePlan({ mode: 'cells', cells: JSON.stringify(cells) }, 'dept');
-  });
-
-  /* ---------------------------------------------------------------- B3. plan (preview), confirmation, save */
-  function makePlan(params, from) {
+  /* ---------------------------------------------------------------- B2. plan (preview), confirmation, save */
+  function makePlan(params) {
     fieldErrors(null);
     request('POST', Object.assign({ action: 'plan' }, params)).then(function (r) {
       if (!r.ok) { fieldErrors(r.errors); show(r.message, 'danger'); return; }
       show('');
-      plan = r.data; planParams = params; planFrom = from;
+      plan = r.data; planParams = params;
       mergeShifts(plan.shifts);
       renderPlan();
     });
@@ -427,7 +247,7 @@
   function shownText(x) {
     if (!x.shown) return '';
     var s = x.shown.status === 'SHIFT' ? valueText('SHIFT', x.shown.shift_id) : x.shown.status === 'WEEKLY_OFF' ? 'Week off' : x.shown.status === 'HOLIDAY' ? 'Holiday (unassigned)' : x.shown.status === 'NOT_EMPLOYED' ? 'Not employed' : 'Unassigned';
-    return s + (x.shown.source === 'ALLOCATION' ? ' - Shift Allocation' : '');
+    return s + (x.shown.source === 'ALLOCATION' ? ' - earlier allocation' : '');
   }
   function renderPlan() {
     var c = plan.counts, tb = $('pv-table').querySelector('tbody'); clear(tb);
@@ -463,21 +283,16 @@
       $('pv-confirm').disabled = false;
       if (!r.ok) {
         fieldErrors(r.errors); show(r.message, r.code === 'conflict' ? 'warning' : 'danger');
-        if (r.code === 'conflict') makePlan(planParams, planFrom);       // show the current state again
+        if (r.code === 'conflict') makePlan(planParams);       // show the current state again
         return;
       }
-      var from = planFrom; closePreview(); show(r.message, 'success');
-      if (from === 'dept') { grid.pending = {}; loadGrid(true); }
+      closePreview(); show(r.message, 'success');
       if (view.pk) loadCalendar();
     });
   });
 
-  window.addEventListener('beforeunload', function (ev) { if (pendingCount()) { ev.preventDefault(); ev.returnValue = ''; } });
-
   /* ---------------------------------------------------------------- start */
   (function init() {
-    var m = root.getAttribute('data-month') || TODAY.slice(0, 7);
-    $('d-month').value = m.slice(5, 7); $('d-year').value = m.slice(0, 4); rememberFilters();
     $('i-from').value = TODAY; $('i-to').value = TODAY;
     tab(location.hash === '#edit' ? 'edit' : 'view');
     request('GET', { action: 'departments' }).then(function (r) {

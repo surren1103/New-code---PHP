@@ -1,7 +1,8 @@
 <?PHP
 /*
- * Regression test: Monthly Shift Allocation - PUBLICATION (att_shift_alloc_publish_lib.php; actions publish / published of
- * att_shift_allocation_more.php). Database updates 008, 009, 009b and 010 APPLIED, every shift table empty. DISPOSABLE database only.
+ * Regression test: the earlier group-based Monthly Shift Allocation - PUBLICATION (att_shift_alloc_publish_lib.php). Database updates 008,
+ * 009, 009b and 010 APPLIED, every shift table empty. DISPOSABLE database only. Since the simplified Duty Planning (database update 013)
+ * att_shift_allocation_more.php no longer offers publish / published: section 9 uses the library and checks that the endpoint refuses them.
  *      php regression/payroll/shift_alloc_publish_test.php
  *
  *  1 empty schedule refused   2 first publication of a DRAFT: version 1, frozen snapshot (shift data copied), content hash, unit
@@ -295,16 +296,15 @@ $api = function ($method, array $p) use ($TOKEN) { $o = array('session' => array
     if ($method === 'POST') $o['post'] = $p; else $o['get'] = $p; $j = json_decode(app_run('att_shift_allocation_more.php', $o), true); return is_array($j) ? $j : array('ok' => null); };
 $x = $save(array('M' => array(array('2026-12-03', 'SHIFT', 'M'))), 'endpoint test');
 $c0 = $counts();
-$r = $api('GET', array('action' => 'publish', 'dept_id' => (string)$D1, 'payroll_month' => '2026-12'));
-t('9a publish over GET: 405', ($r['code'] ?? '') === 'method');
-$r = $api('POST', array('action' => 'publish', 'dept_id' => (string)$D1, 'payroll_month' => '2026-12', 'unit_version' => (string)$unit()['row_version'], 'note' => 'x', 'csrf_token' => 'wrong'));
-t('9b publish without the right CSRF token: 403 csrf, nothing published', ($r['code'] ?? '') === 'csrf' && $counts() === $c0);
-$r = $api('POST', array('action' => 'publish', 'dept_id' => (string)$D1, 'payroll_month' => '2026-12', 'unit_version' => (string)$unit()['row_version'], 'note' => 'Endpoint publication', 'csrf_token' => $TOKEN));
-t('9c publish over POST with CSRF: version 4', ($r['ok'] ?? false) === true && $r['data']['version_no'] === 4, $r);
+$r = $api('POST', array('action' => 'publish', 'dept_id' => (string)$D1, 'payroll_month' => '2026-12', 'unit_version' => (string)$unit()['row_version'], 'note' => 'x', 'csrf_token' => $TOKEN));
+t('9a the endpoint no longer offers publish (retired): refused, nothing published', ($r['code'] ?? '') === 'invalid' && $counts() === $c0, $r);
 $r = $api('GET', array('action' => 'published', 'dept_id' => (string)$D1, 'payroll_month' => '2026-12'));
-t('9d published (GET): version 4 with its rows, 4 versions listed', ($r['ok'] ?? false) === true && $r['data']['published']['version_no'] === 4 && count($r['data']['versions']) === 4 && $r['data']['published']['hash_ok'] === 1, $r['data']['unit'] ?? $r);
-t('9e log_tb: one Publish Successful line and the refused (CSRF) publication as Publish Failed', (int)one("SELECT COUNT(*) FROM log_tb WHERE id > $maxLog AND log_page = 'att_shift_allocation.php' AND log_operation = 'Publish' AND log_status = 'Successful'") === 1
-   && (int)one("SELECT COUNT(*) FROM log_tb WHERE id > $maxLog AND log_page = 'att_shift_allocation.php' AND log_operation = 'Publish' AND log_status = 'Failed'") === 1);
+t('9b ... nor published: refused', ($r['code'] ?? '') === 'invalid', $r);
+$r = $publish(array('note' => 'Library publication'));
+t('9c library publication: version 4', $r['ok'] && $r['version_no'] === 4, $r);
+$pv = cis_salc_published_visible($db, $GS, $D1, $REF); $vs = cis_salc_versions($db, $D1, $REF);
+t('9d published (library, account scope): version 4 with its rows, 4 versions listed', ($pv['version_no'] ?? 0) === 4 && count($vs) === 4 && ($pv['hash_ok'] ?? 0) === 1, $pv);
+t('9e log_tb: no Publish line of the endpoint (retired)', (int)one("SELECT COUNT(*) FROM log_tb WHERE id > $maxLog AND log_page = 'att_shift_allocation.php' AND log_operation = 'Publish'") === 0);
 
 /* ================================================================ 10. static checks */
 $code = preg_replace('#//[^\n]*#', '', preg_replace('#/\*.*?\*/#s', '', file_get_contents($root . '/att_shift_alloc_publish_lib.php')));
@@ -394,7 +394,8 @@ $inL = array($E['A'], $E['B']); sort($inL);
 t('13i what a Limit account may read of the published schedule: only its own employees\' rows (A, B - not M); Global: every row; the version\'s hash check and counts unchanged',
     $pg['rows_limited'] === 0 && in_array($E['M'], $who($pg), true) && count($pg['rows']) === $pg['day_count']
     && $pl['rows_limited'] === 1 && ($w = $who($pl)) && (sort($w) || true) && $w === $inL && $pl['hash_ok'] === 1 && $pl['day_count'] === $pg['day_count'] && $pl['version_no'] === $pg['version_no'], array($who($pg), $who($pl)));
-t('13j static: the endpoint\'s published action reads through cis_salc_published_visible() with the account scope', strpos(file_get_contents($root . '/att_shift_allocation_more.php'), "'published' => cis_salc_published_visible(\$db, \$scope, \$dept, \$ref)") !== false);
+t('13j static: the endpoint no longer exposes the earlier publication (no publish / published action, no publication library)', strpos($epc = file_get_contents($root . '/att_shift_allocation_more.php'), 'cis_salc_published_visible(') === false
+   && strpos($epc, 'att_shift_alloc_publish_lib.php') === false && strpos($epc, "'publish'") === false);
 $code = preg_replace('#//[^\n]*#', '', preg_replace('#/\*.*?\*/#s', '', file_get_contents($root . '/att_shift_alloc_publish_lib.php') . file_get_contents($root . '/att_shift_alloc_save_lib.php')));
 t('13h static: the 010 tables are written with UTC_TIMESTAMP() only; NOW() remains only in the shared audit-log row', substr_count($code, 'NOW()') === 1 && strpos($code, "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)") !== false && substr_count($code, 'UTC_TIMESTAMP()') === 9);
 

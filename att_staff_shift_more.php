@@ -6,9 +6,10 @@
  * Access: a logged-in admin with the LIVE right of att_staff_shift.php, strict (cis_admin_page_allowed(..., true)): while the page has no
  * enabled menu row, or the account no right on it, only 'Global' accounts pass. Refusals are logged (Denied). The account scope (Global:
  * everybody; others: the dept_authentication.dept_staff list when populated) is applied by the library on every request.
- * Reads (GET, ?action=): departments | staff | calendar | grid. Writes (POST, action=): plan (the PREVIEW of a change - writes nothing) |
- * save - POST only, with the session CSRF token (cis_plock_csrf_*); a save is one transaction, recorded in att_shift_audit_log and, as every
- * refused or failed save, in log_tb.
+ * Reads (GET, ?action=): departments | shifts | staff | calendar. Writes (POST, action=): plan (the PREVIEW of a change - writes nothing) |
+ * save - POST only, with the session CSRF token (cis_plock_csrf_*), selected employees and a date range only (mode = range; the monthly
+ * department grid is the Duty Planning of att_shift_allocation_more.php); a save is one transaction, recorded in att_shift_audit_log and, as
+ * every refused or failed save, in log_tb. Only Rotational employees and dates can be changed (the library decides).
  * Responses: {ok, code, message, data, errors}; HTTP 200 ok, 400 invalid / no change / reason required, 401 login, 403 denied / csrf,
  * 404 not found, 405 method, 409 conflict / period locked, 500 error, 503 database update 012 not applied.
  */
@@ -37,7 +38,7 @@ $db = $GLOBALS['__CIS_MYSQLI'];
 $method = (string)($_SERVER['REQUEST_METHOD'] ?? 'GET');
 $src = $method === 'POST' ? $_POST : $_GET;
 $action = (isset($src['action']) && is_string($src['action'])) ? $src['action'] : '';
-$reads = array('departments', 'shifts', 'staff', 'calendar', 'grid');
+$reads = array('departments', 'shifts', 'staff', 'calendar');
 $writes = array('plan', 'save');
 
 if (!cis_admin_page_allowed($PAGE, true)) {
@@ -52,6 +53,7 @@ if ($method === 'POST' && !cis_plock_csrf_ok()) {
     if ($action === 'save') cis_shift_audit('Save', 'Failed', array('reason' => 'csrf'), $PAGE);
     cis_sst_respond(403, array('code' => 'csrf', 'message' => 'The form has expired. Please reload the page and try again. Nothing was saved.'));
 }
+if (in_array($action, $writes, true) && ($_POST['mode'] ?? '') !== 'range') cis_sst_respond(400, array('code' => 'invalid', 'message' => 'Unknown request.'));
 
 $actor = array('user' => substr((string)$_SESSION['empusername_login'], 0, 70), 'ip' => cis_shift_client_ip(), 'ua' => (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
 $today = date('Y-m-d');
@@ -73,14 +75,12 @@ try {
             cis_sst_respond(200, array('ok' => true, 'data' => array('staff' => cis_sst_staff($db, $scope, $id('dept_id'), $m[0], $m[1], $str('q')))));
         case 'calendar':
             cis_sst_respond(200, array('ok' => true, 'data' => cis_sst_calendar($db, $scope, $id('staff_pk'), $str('month', 10), $today)));
-        case 'grid':
-            cis_sst_respond(200, array('ok' => true, 'data' => cis_sst_grid($db, $scope, $id('dept_id'), $str('payroll_month', 10), $str('q'), $today)));
         case 'plan':
             $in = cis_sst_parse($_POST);
             cis_sst_respond(200, array('ok' => true, 'data' => cis_sst_plan_public(cis_sst_plan($db, $scope, $in, $today))));
         case 'save':
             $r = cis_sst_save($db, $scope, $_POST, $actor, $today);
-            cis_shift_audit('Save', 'Successful', array('mode' => substr((string)($_POST['mode'] ?? ''), 0, 10), 'inserted' => $r['inserted'], 'updated' => $r['updated'], 'cleared' => $r['cleared'],
+            cis_shift_audit('Save', 'Successful', array('mode' => 'range', 'inserted' => $r['inserted'], 'updated' => $r['updated'], 'cleared' => $r['cleared'],
                 'employees' => $r['employees'], 'batch' => $r['batch']), $PAGE);
             cis_sst_respond(200, array('ok' => true, 'message' => 'Saved: ' . ($r['inserted'] + $r['updated'] + $r['cleared']) . ' date(s) of ' . $r['employees'] . ' employee(s).', 'data' => $r));
     }
