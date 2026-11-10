@@ -16,6 +16,7 @@ include('widget.php');
 require_once(__DIR__ . '/page_gate.php');
 require_once(__DIR__ . '/leave_lock_lib.php');     // cis_plock_csrf_field()
 require_once(__DIR__ . '/att_shift_pattern_lib.php');
+require_once(__DIR__ . '/att_shift_nav.php');
 
 if (!cis_admin_page_allowed(basename(__FILE__), true)) {
     cis_shift_audit('Access', 'Denied', array('method' => (string)($_SERVER['REQUEST_METHOD'] ?? '')), 'att_shift_pattern.php');
@@ -48,6 +49,7 @@ $wd = array('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun');
         <section class="panel">
           <div class="panel-heading shm-head">
             <h4>Rotation Patterns</h4>
+            <?PHP echo cis_shift_nav(basename(__FILE__)); ?>
             <div class="shm-tools">
               <label>Group
                 <select id="spt-group"><option value="">All groups</option></select>

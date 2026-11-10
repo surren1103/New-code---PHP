@@ -1,6 +1,11 @@
 /* Monthly Staff Shift Scheduling pages (att_shift_*.php) */
 .shm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .shm-head h4 { margin: 0; }
+/* common navigation of the five Shift Scheduling pages (att_shift_nav.php): its own row below the heading and tools */
+.shn-nav { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 0 100%; order: 1; }
+.shm .btn.shn-on { background-color: #1f5f99 !important; border-color: #1a5185 !important; color: #fff !important; }
+.shm .btn.shn-link { background-color: #fff !important; border-color: #1f5f99 !important; color: #1f5f99 !important; }
+.shm .btn.shn-link:hover, .shm .btn.shn-link:focus { background-color: #eef4fa !important; }
 .shm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .shm-tools label { margin: 0; font-weight: normal; }
 .shm-note { margin-top: 0; }

@@ -1,9 +1,5 @@
 /* Shift Allocation page (att_shift_allocation.php); shares the base styles of att_shift.css (Shift Master) */
 .sal [hidden], .sal-dlg [hidden] { display: none !important; }
-.sal-nav { display: flex; flex-wrap: wrap; gap: 6px; }
-.sal .btn.sal-nav-on { background-color: #1f5f99 !important; border-color: #1a5185 !important; color: #fff !important; }
-.sal .btn.sal-nav-link { background-color: #fff !important; border-color: #1f5f99 !important; color: #1f5f99 !important; }
-.sal .btn.sal-nav-link:hover, .sal .btn.sal-nav-link:focus { background-color: #eef4fa !important; }
 
 /* filters */
 .sal-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-bottom: 4px; }
