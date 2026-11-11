@@ -1029,7 +1029,7 @@ $objPHPExcel->getActiveSheet()->setCellValue('A1', 'S.ID');
  $objPHPExcel->getActiveSheet()->setCellValue('C1', 'Designation');
  $objPHPExcel->getActiveSheet()->setCellValue('D1', 'ESI No.');
  $objPHPExcel->getActiveSheet()->setCellValue('E1', 'Present Days');
- $objPHPExcel->getActiveSheet()->setCellValue('F1', 'Gross Pay(RS)');
+ $objPHPExcel->getActiveSheet()->setCellValue('F1', 'Wages(RS)');
   $objPHPExcel->getActiveSheet()->setCellValue('G1', 'Employee Cont. 1.75%(Rs)');
   $objPHPExcel->getActiveSheet()->setCellValue('H1', 'Employer Cont. '.$f_esi_er.'%(Rs)');
  $objPHPExcel->getActiveSheet()->setCellValue('I1', 'Total(Rs)');
@@ -1063,7 +1063,7 @@ $objPHPExcel->getActiveSheet()->getStyle('A1:I1')->applyFromArray(
 		)
 );
 
-$sql="SELECT DISTINCT(A.id), A.staff_id, A.staff_title, A.staff_name, A.staff_initial, A.att_category, A.pf_ac_no, B.designation, B.gross_pay, B.esi_amount, B.total_days, B.a_llp, B.esi_calculate,A.esi_no FROM staff_profile_tb AS A INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND B.del=1  $search_category_ref $fstr  AND B.payroll_month='$payroll_month_ref' AND B.esi_calculate>0  $staff_order_str ";
+$sql="SELECT DISTINCT(A.id), A.staff_id, A.staff_title, A.staff_name, A.staff_initial, A.att_category, A.pf_ac_no, B.designation, B.gross_pay, B.esi_amount, B.total_days, B.a_llp, B.esi_calculate,A.esi_no".cis_statutory_base_select('B')." FROM staff_profile_tb AS A INNER JOIN staff_payroll_tb AS B ON A.id=B.staff_id WHERE A.del=1 AND B.del=1  $search_category_ref $fstr  AND B.payroll_month='$payroll_month_ref' AND B.esi_calculate>0  $staff_order_str ";
 
 
     $result=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql);
@@ -1085,6 +1085,7 @@ $sql="SELECT DISTINCT(A.id), A.staff_id, A.staff_title, A.staff_name, A.staff_in
         $g_pf_ac_no=$rows[6];
         $g_designation=$rows[7];
         $g_net_pay=$rows[8];
+        $g_net_pay=cis_statutory_report_wages($rows[14] ?? '', $g_net_pay);   // ESI wages: the figure ESI was calculated on (Payroll Setup: Statutory Calculation Basis); gross pay for older rows
         $g_esi_amount=$rows[9];
         $g_total_days=$rows[10];
         $g_a_llp=$rows[11];

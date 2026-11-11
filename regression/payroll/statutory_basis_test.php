@@ -220,7 +220,7 @@ function setup_post($p, $basis, $submit = true)
 }
 $html = page('staff_payroll_setup.php', setup_post($p, null, false));
 t('setup page shows the "Statutory Calculation Basis" options (Basic Salary, Basic + DA, Gross Salary) and the help text', strpos($html, 'Statutory Calculation Basis') !== false && strpos($html, 'Basic Salary') !== false && strpos($html, 'Basic + DA') !== false && strpos($html, 'Gross Salary') !== false
-    && strpos($html, 'Select whether statutory/slab-based salary limits should be calculated using Basic Salary, Basic + DA, Basic + Spl. Allowance, Basic + DA + Spl. Allowance, or Gross Salary.') !== false
+    && strpos($html, 'Select whether statutory/slab-based salary limits should be calculated using Basic Salary, Basic + DA, Basic + Spl. Allowance, Basic + DA + Spl. Allowance, Basic + HRA, or Gross Salary.') !== false
     && preg_match('#value="BASIC"#', $html) && preg_match('#value="BASIC_DA"#', $html) && preg_match('#value="GROSS"#', $html));
 t('setup page: the three options are shown in the order Basic Salary, Basic + DA, Gross Salary', preg_match('#value="BASIC".*?Basic Salary.*?value="BASIC_DA".*?Basic \+ DA.*?value="GROSS".*?Gross Salary#s', $html) === 1);
 t('setup page: GROSS is selected for a GROSS policy (and BASIC_DA is not)', preg_match('#value="GROSS"\s+checked#', $html) && !preg_match('#value="BASIC_DA"\s+checked#', $html) && !preg_match('#value="BASIC"\s+checked#', $html));
