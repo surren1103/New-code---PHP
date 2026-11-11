@@ -130,7 +130,7 @@ $html = page('staff_payroll_setup.php', setup_post($p, null, false));
 t('setup page: "Basic + DA + Spl. Allowance" radio is shown beside the four existing options, in the order Basic, Basic + DA, Basic + Spl., Basic + DA + Spl., Gross',
     preg_match('#value="BASIC".*?Basic Salary.*?value="BASIC_DA".*?Basic \+ DA .*?value="BASIC_SPL".*?Basic \+ Spl\. Allowance.*?value="BASIC_DASP".*?Basic \+ DA \+ Spl\. Allowance.*?value="GROSS".*?Gross Salary#s', $html) === 1);
 t('setup page: an existing GROSS configuration still opens with only Gross Salary selected', preg_match('#value="GROSS"\s+checked#', $html) && !preg_match('#value="(BASIC|BASIC_DA|BASIC_SPL|BASIC_DASP)"\s+checked#', $html));
-t('setup page: the help text names the new option', strpos($html, 'Basic + DA + Spl. Allowance, or Gross Salary.') !== false);
+t('setup page: the help text names the new option', strpos($html, 'Basic + DA + Spl. Allowance, Basic + HRA, or Gross Salary.') !== false);
 page('staff_payroll_setup.php', setup_post($p, 'BASIC_DASP'));
 $html = page('staff_payroll_setup.php', setup_post($p, null, false));
 t('setup page: saving Basic + DA + Spl. Allowance stores BASIC_DASP and reopens with only it selected', one("SELECT statutory_basis FROM basic_setup_payroll_tb WHERE id='$setupId'") === 'BASIC_DASP'
@@ -143,7 +143,7 @@ page('staff_payroll_setup.php', setup_post($p, 'BASIC_DA_SPL'));
 t('setup page: an invalid or too-long value is stored as GROSS, never truncated into something else', one("SELECT statutory_basis FROM basic_setup_payroll_tb WHERE id='$setupId'") === 'GROSS');
 foreach (array('BASIC', 'BASIC_DA', 'BASIC_SPL', 'BASIC_DASP', 'GROSS') as $mode) {
     page('staff_payroll_setup.php', setup_post($p, $mode)); $html = page('staff_payroll_setup.php', setup_post($p, null, false));
-    t("setup page: $mode saves and reopens with only it selected", one("SELECT statutory_basis FROM basic_setup_payroll_tb WHERE id='$setupId'") === $mode && preg_match('#value="' . $mode . '"\s+checked#', $html) && substr_count($html, 'name="statutory_basis"') === 5 && preg_match_all('#name="statutory_basis"[^>]*checked#', $html) === 1);
+    t("setup page: $mode saves and reopens with only it selected", one("SELECT statutory_basis FROM basic_setup_payroll_tb WHERE id='$setupId'") === $mode && preg_match('#value="' . $mode . '"\s+checked#', $html) && substr_count($html, 'name="statutory_basis"') === 6 && preg_match_all('#name="statutory_basis"[^>]*checked#', $html) === 1);
 }
 
 echo "\n$pass passed, $fail failed\n";

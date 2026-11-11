@@ -246,7 +246,7 @@ if($_SERVER['REQUEST_METHOD']=='POST')
     {
     mysqli_query($GLOBALS["__CIS_MYSQLI"], 'UPDATE basic_setup_payroll_tb SET spl_allowance="'.(isset($_POST['spl_allowance']) && $_POST['spl_allowance']==1 ? 1 : 0).'" WHERE id="'.(int)$payroll_type_ref.'"');
     }
-    // Statutory Calculation Basis (BASIC | BASIC_DA | BASIC_SPL | BASIC_DASP | GROSS). Saved on its own so this page still works before database_updates/004 has been applied.
+    // Statutory Calculation Basis (BASIC | BASIC_DA | BASIC_SPL | BASIC_DASP | BASIC_HRA | GROSS). Saved on its own so this page still works before database_updates/004 has been applied.
     if($result && isset($_POST['statutory_basis']) && is_numeric($payroll_type_ref) && cis_statutory_columns_exist()['policy'])
     {
     mysqli_query($GLOBALS["__CIS_MYSQLI"], 'UPDATE basic_setup_payroll_tb SET statutory_basis="'.cis_statutory_basis($_POST['statutory_basis']).'" WHERE id="'.(int)$payroll_type_ref.'"');
@@ -613,8 +613,9 @@ insert_log($log_object);
       <label> <input name="statutory_basis" type="radio" value="BASIC_DA" <?PHP if(($ptStr['statutory_basis']??'GROSS')=='BASIC_DA') echo 'checked'  ?> /> Basic + DA </label> &nbsp;&nbsp;&nbsp;
       <label> <input name="statutory_basis" type="radio" value="BASIC_SPL" <?PHP if(($ptStr['statutory_basis']??'GROSS')=='BASIC_SPL') echo 'checked'  ?> /> Basic + Spl. Allowance </label> &nbsp;&nbsp;&nbsp;
       <label> <input name="statutory_basis" type="radio" value="BASIC_DASP" <?PHP if(($ptStr['statutory_basis']??'GROSS')=='BASIC_DASP') echo 'checked'  ?> /> Basic + DA + Spl. Allowance </label> &nbsp;&nbsp;&nbsp;
-      <label> <input name="statutory_basis" type="radio" value="GROSS" <?PHP if(!in_array(($ptStr['statutory_basis']??'GROSS'), array('BASIC','BASIC_DA','BASIC_SPL','BASIC_DASP'), true)) echo 'checked'  ?> /> Gross Salary </label>
-      <p class="help-block">Select whether statutory/slab-based salary limits should be calculated using Basic Salary, Basic + DA, Basic + Spl. Allowance, Basic + DA + Spl. Allowance, or Gross Salary.</p>
+      <label> <input name="statutory_basis" type="radio" value="BASIC_HRA" <?PHP if(($ptStr['statutory_basis']??'GROSS')=='BASIC_HRA') echo 'checked'  ?> /> Basic + HRA </label> &nbsp;&nbsp;&nbsp;
+      <label> <input name="statutory_basis" type="radio" value="GROSS" <?PHP if(!in_array(($ptStr['statutory_basis']??'GROSS'), array('BASIC','BASIC_DA','BASIC_SPL','BASIC_DASP','BASIC_HRA'), true)) echo 'checked'  ?> /> Gross Salary </label>
+      <p class="help-block">Select whether statutory/slab-based salary limits should be calculated using Basic Salary, Basic + DA, Basic + Spl. Allowance, Basic + DA + Spl. Allowance, Basic + HRA, or Gross Salary.</p>
       <?PHP if(!cis_statutory_columns_exist()['policy']) echo '<p class="text-danger">Database update 004_statutory_calculation_basis.sql has not been applied yet - this setting cannot be saved until it is.</p>'; ?>
      </div></div>
 <h3>Employees' Provident Fund (EPF) Calculations</h3>
