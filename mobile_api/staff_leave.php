@@ -16,12 +16,9 @@ $late_permission = getLPTime($me['att_category']);
 $today = date('Y-m-d');
 $labels = array(0 => 'Pending', 1 => 'Approved', 2 => 'Rejected', 3 => 'Cancelled');
 
-// ---- balance (same figures and adjustment as staff/dashboard.php)
+// ---- balance (the same figures as staff/dashboard.php and the Available CL page: shared rule, staff_attendance.php cis_cl_figures)
 $al = getAvailableLeave($st_id, $today, $late_permission);
-$a_cl = $al['a_cl']; $a_el = $al['a_el']; $a_od = $al['a_od']; $a_off = $al['a_off'];
-if ($late_permission['o']['allow_leave'] == 1 && $late_permission['o']['max_leave'] == 1 && $a_cl != 'Unlimited') {
-    $a_cl = ($al['m_cl'] >= 1) ? 0 : 1 - $al['m_cl'];
-}
+$a_cl = cis_cl_figures($al, $late_permission)['display']; $a_el = $al['a_el']; $a_od = $al['a_od']; $a_off = $al['a_off'];
 $total = 0;
 foreach (array($a_cl, $a_el, $a_od, $a_off) as $v) if ($v != 'Unlimited') $total += $v;
 $num = function ($v) { return $v === 'Unlimited' ? 'Unlimited' : (is_numeric($v) ? $v + 0 : $v); };

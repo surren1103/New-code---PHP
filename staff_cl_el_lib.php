@@ -216,7 +216,8 @@ function cis_clel_filter_query($f)
 }
 
 /* ----------------------------------------------------- opening balances */
-/** staff pk => array('row_id'=>int|null, 'comp_cl'=>string, 'comp_el'=>string, 'comp_od'=>string); first active row wins (the calculation reads the first). */
+/** staff pk => array('row_id'=>int|null, 'comp_cl'=>string, 'comp_el'=>string, 'comp_od'=>string, 'rows'=>int); the lowest-id active row wins - the same row
+ *  the calculation reads (staff_attendance.php getAvailableLeave, ORDER BY id); 'rows' > 1 means duplicate active records (shown on the page, never merged). */
 function cis_clel_overrides($db, $ids)
 {
     $out = array();
@@ -225,7 +226,8 @@ function cis_clel_overrides($db, $ids)
         $r = mysqli_query($db, 'SELECT id, staff_id, comp_cl, comp_el, comp_od FROM staff_att_cl WHERE del=1 AND staff_id IN (' . implode(',', $chunk) . ') ORDER BY id ASC');
         while ($r && ($x = mysqli_fetch_assoc($r))) {
             $pk = (int)$x['staff_id'];
-            if (!isset($out[$pk])) $out[$pk] = array('row_id' => (int)$x['id'], 'comp_cl' => (string)$x['comp_cl'], 'comp_el' => (string)$x['comp_el'], 'comp_od' => (string)$x['comp_od']);
+            if (!isset($out[$pk])) $out[$pk] = array('row_id' => (int)$x['id'], 'comp_cl' => (string)$x['comp_cl'], 'comp_el' => (string)$x['comp_el'], 'comp_od' => (string)$x['comp_od'], 'rows' => 1);
+            else $out[$pk]['rows']++;
         }
     }
     return $out;

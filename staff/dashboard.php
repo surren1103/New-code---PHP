@@ -294,12 +294,8 @@ $cis_fmt = function ($ts) { $x = strtotime((string)$ts); return $x ? date('d M Y
     }
     $available_cl=$available_cl1;*/
     
-    if($late_permission['o']['allow_leave']==1 && $late_permission['o']['max_leave']==1 && $available_cl!='Unlimited'){
-        if($m_total_cl>=1)
-        $available_cl=0;
-        else
-        $available_cl=1-$m_total_cl;
-    }
+    // the CL the Available CL page and the mobile app show (shared rule, staff_attendance.php cis_cl_figures)
+    $available_cl=cis_cl_figures($available_leave, $late_permission)['display'];
     
     $total_leave=0;
     if($available_cl!='Unlimited')

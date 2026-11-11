@@ -61,13 +61,7 @@ $joined_date1=($joined_date!='0000-00-00'?date('d-m-Y',strtotime($joined_date)):
     $m_total_off=$available_leave['m_off'];
     $m_total_pdo=$available_leave['m_pdo'];
     $m_total_col=$available_leave['m_col'];
-    $available_cl1=$available_cl;
-    if($available_cl!='Unlimited' && $late_permission['max_leave']>0)
-    {
-    $available_cl1=$late_permission['max_leave']-$m_total_cl;
-    if($available_cl<$available_cl1)
-    $available_cl1=$available_cl;
-    }
+    $available_cl1=cis_cl_figures($available_leave, $late_permission)['usable'];   // shared rule (staff_attendance.php): the balance, capped by the monthly maximum
     $available_cl=$available_cl1;
 
  
