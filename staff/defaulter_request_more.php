@@ -54,7 +54,6 @@ if($flag==1)
   $tsession=$_POST['tsession'];
   $leave_opt=$_POST['leave_opt'];  // a/pe/la
   $leave_type=$_POST['leave_type']; // Persional / OD
-  $req_comments=$_POST['req_comments'];
 
   $from_date_session='fullday';
   $to_date_session='fullday';
@@ -72,7 +71,6 @@ if($flag==1)
 
   $leave=addslashes($leave);
   $leave_type=addslashes($leave_type);
-  $req_comments=addslashes($req_comments??'');
   $final_error_msg='';
   if(($fdate=='') || ($leave=='moreone' && $tdate==''))
   $final_error_msg='Invalid Input...';
@@ -186,9 +184,7 @@ if($flag==1)
        ///////////////////Get Remaining CL ML OD END/////////////////////
 
 
-    $attendance_details="<div  class='col-xs-8 mt-3' ><textarea name='req_comments[]'  class='form-control' >$comments</textarea></div>
-    
-    <div  class='col-xs-8 table-responsive mt-3' >
+    $attendance_details="<div  class='col-xs-8 table-responsive mt-3' >
     
     <table class='table table-bordered' >
     <thead>
