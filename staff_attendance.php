@@ -18,7 +18,9 @@ function getLPTime($att_category)
     $late_time=$row_att_check['late_time'];
     $ps_id=$row_att_check['id'];
     $late_permission['pyid']=$row_att_check['id'];
-    $late_permission['max_leave']=$row_att_check['yearly_leave'];
+    // yearly_leave ("Annual Casual Leave") is kept under its own key. It was assigned to max_leave here and overwritten on the next line, so it
+    // never had an effect; the balance is built from the monthly credit (minimum_leave), see cis_cl_policy_note().
+    $late_permission['yearly_leave']=$row_att_check['yearly_leave'];
     $late_permission['monthly_leave']=$row_att_check['minimum_leave'];
     $late_permission['max_leave']=$row_att_check['max_leave'];
     $late_permission['max_od']=$row_att_check['max_od'];
@@ -412,7 +414,9 @@ function getAvailableLeave($st_id, $cl_month, $late_permission, $except_date='',
   $available_break_el='2025-01-'.$late_permission['payroll_start'];
   $available_break=date('Y-m-d',strtotime($available_break."-1 day"));
 
-  $sql_lr=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT comp_cl, comp_el, comp_od   FROM staff_att_cl WHERE del=1 AND staff_id='$st_id' "));
+  // the employee's opening balances: the active row with the lowest id - the same row the Available CL page shows and edits (staff_cl_el_lib.php
+  // cis_clel_overrides). Without the ORDER BY a second active row could be read instead.
+  $sql_lr=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT comp_cl, comp_el, comp_od   FROM staff_att_cl WHERE del=1 AND staff_id='$st_id' ORDER BY id ASC LIMIT 1"));
   ///////////CL opening balance + monthly credit (cis_cl_baseline): comp_cl is the opening of CIS_CL_OPENING_DATE and is used only there///////////
   $cl_base=cis_cl_baseline($current_date,$joined_raw,$late_permission,is_array($sql_lr) ? $sql_lr[0] : '');   // no staff_att_cl record = blank
 
@@ -557,6 +561,10 @@ $m_el_available_el = (float)$late_permission['yearly_el'] - (float)$m_available_
   $leave_details['m_od']=$m_total_od;
   $leave_details['m_off']=$m_total_off;
   $leave_details['cl_basis']=$cl_base['basis'];   // 'opening' | 'blank_opening' | 'invalid_opening' | 'joiner' | 'legacy' (legacy = the existing calculation)
+  // the parts of a_cl (for reports and checks; nothing reads them to calculate): opening used, payroll months credited, CL deducted (pending + approved)
+  $leave_details['cl_opening']=$cl_base['basis']!=='legacy' ? $cl_base['opening'] : null;
+  $leave_details['cl_credits']=$cl_base['basis']!=='legacy' ? $cl_base['credits'] : null;
+  $leave_details['cl_taken']=$total_cl;
 //  $leave_details['temp']=$result;
 
   return $leave_details;
@@ -564,23 +572,71 @@ $m_el_available_el = (float)$late_permission['yearly_el'] - (float)$m_available_
 
 
 /*
- * The leave balance the Staff Portal dashboard and the Staff mobile API show - ONE calculation for both.
- * getAvailableLeave() is the only place the balance is computed (opening balance from staff_att_cl + monthly accrual - pending/approved leave,
- * status <= 1; rejected/cancelled leave never counts). This only adds the dashboard rule that used to be copied into
- * staff/dashboard.php and mobile_api/staff_leave.php: when the policy allows at most one CL a month (allow_leave=1, max_leave=1) the CL shown is
- * what is left of that one day. 'Unlimited' stays 'Unlimited' and is left out of the total.
+ * The CL figures every screen shows, all taken from ONE getAvailableLeave() result (getAvailableLeave() is the only place the balance is
+ * calculated: opening balance + monthly credit - pending/approved CL; rejected / cancelled / deleted leave never counts, OD never uses CL):
+ *   available       - the balance after every pending and approved CL up to the end of the payroll month of the date. Payslip (balance at
+ *                     the end of the payroll month) and the base of the two figures below.
+ *   used_this_month - CL (pending + approved) inside that payroll month.
+ *   display         - the balance the Available CL page, the staff dashboard and the mobile app show: 'available', except that a policy
+ *                     allowing at most one CL a month (allow_leave = 1 and max_leave = 1) shows what is left of that one day.
+ *   usable          - what a leave / post-leave request may still use this payroll month (request, approval and attendance-report pages):
+ *                     'available' capped by the monthly maximum (max_leave - used_this_month) when max_leave > 0.
+ * 'Unlimited' stays 'Unlimited' in all of them. These are the rules the screens used before, each copied separately; they are unchanged.
+ */
+function cis_cl_figures($al, $late_permission)
+{
+    $a_cl = $al['a_cl'];
+    $m_cl = $al['m_cl'];
+    $display = $a_cl;
+    if($late_permission['o']['allow_leave']==1 && $late_permission['o']['max_leave']==1 && $a_cl!='Unlimited')
+    {
+        if($m_cl>=1)
+        $display=0;
+        else
+        $display=1-$m_cl;
+    }
+    $usable = $a_cl;
+    if($a_cl!='Unlimited' && $late_permission['max_leave']>0)
+    {
+        $usable=$late_permission['max_leave']-$m_cl;
+        if($a_cl<$usable)
+        $usable=$a_cl;
+    }
+    return array('available'=>$a_cl, 'used_this_month'=>$m_cl, 'display'=>$display, 'usable'=>$usable,
+                 'basis'=>$al['cl_basis'] ?? null, 'opening'=>$al['cl_opening'] ?? null, 'credits'=>$al['cl_credits'] ?? null, 'taken'=>$al['cl_taken'] ?? null);
+}
+
+/* getAvailableLeave() for one employee and date plus its CL figures (cis_cl_figures). 'leave' is the full getAvailableLeave() result (EL / OD / OFF). */
+function cis_cl_balance($st_id, $as_of, $late_permission, $except_date='', $except_id='')
+{
+    $al = getAvailableLeave($st_id, $as_of, $late_permission, $except_date, $except_id);
+    return cis_cl_figures($al, $late_permission) + array('leave'=>$al);
+}
+
+/*
+ * Payroll Setup check of a policy's CL settings (raw basic_setup_payroll_tb row). The balance adds the monthly credit (minimum_leave) on every
+ * payroll start day; the annual figure (yearly_leave) is for reference and should be 12 x the monthly credit. Returns '' when consistent, else
+ * a sentence for HR. Unlimited CL (-1) and blank / non-numeric values are not judged.
+ */
+function cis_cl_policy_note($row)
+{
+    $m = trim((string)($row['minimum_leave'] ?? ''));
+    $y = trim((string)($row['yearly_leave'] ?? ''));
+    if($m==='-1' || !is_numeric($m) || !is_numeric($y)) return '';
+    if(abs((float)$y - 12*(float)$m) < 0.001) return '';
+    if((float)$m <= 0)
+        return 'The Monthly Casual Leave Credit is '.($m+0).': no CL is added each payroll month, so employees keep only their opening balance. The Annual Casual Leave ('.($y+0).') does not add CL by itself.';
+    return 'The Annual Casual Leave ('.($y+0).') is not 12 x the Monthly Casual Leave Credit ('.($m+0).'). The balance adds '.($m+0).' CL each payroll month ('.(12*(float)$m).' a year).';
+}
+
+/*
+ * The leave balance the Staff Portal dashboard and the Staff mobile API show - ONE calculation for both (and for the Available CL page).
+ * CL = cis_cl_figures()['display']. 'Unlimited' stays 'Unlimited' and is left out of the total.
  */
 function getStaffLeaveBalance($st_id, $as_of, $late_permission)
 {
     $al = getAvailableLeave($st_id, $as_of, $late_permission);
-    $a_cl = $al['a_cl'];
-    if($late_permission['o']['allow_leave']==1 && $late_permission['o']['max_leave']==1 && $a_cl!='Unlimited')
-    {
-        if($al['m_cl']>=1)
-        $a_cl=0;
-        else
-        $a_cl=1-$al['m_cl'];
-    }
+    $a_cl = cis_cl_figures($al, $late_permission)['display'];
     $total=0;
     foreach(array($a_cl,$al['a_el'],$al['a_od'],$al['a_off']) as $part)
     {
