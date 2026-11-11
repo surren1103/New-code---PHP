@@ -526,7 +526,7 @@ insert_log($log_object);
   <td class="clel-bal">'.$cell($avail['cl']).'</td>
   <td class="clel-bal">'.$cell($avail['el']).'</td>
   <td class="clel-bal">'.$cell($avail['od']).'</td>
-  <td><input name="comp_cl[]" class="form-control" type="text" maxlength="6" value="'.htmlspecialchars($ov['comp_cl'],ENT_QUOTES).'" /></td>
+  <td><input name="comp_cl[]" class="form-control" type="text" maxlength="6" value="'.htmlspecialchars($ov['comp_cl'],ENT_QUOTES).'" />'.(($ov['rows'] ?? 1)>1 ? '<span class="clel-dup text-danger" title="This employee has '.(int)$ov['rows'].' active opening-balance records. The first one (shown here) is used; ask HR which value is correct.">'.(int)$ov['rows'].' records</span>' : '').'</td>
   <td><input name="comp_el[]" class="form-control" type="text" maxlength="6" value="'.htmlspecialchars($ov['comp_el'],ENT_QUOTES).'" /></td>
   <td><input name="comp_od[]" class="form-control" type="text" maxlength="6" value="'.htmlspecialchars($ov['comp_od'],ENT_QUOTES).'" /></td>
   </tr>';
