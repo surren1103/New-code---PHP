@@ -7,6 +7,7 @@ exit;
 error_reporting(E_ALL ^ E_NOTICE ^ E_WARNING);
 include('widget.php');
 require_once(dirname(__FILE__) . '/payroll_statutory_lib.php');
+require_once(dirname(__FILE__) . '/cl_policy_lib.php');
 require_once(dirname(__FILE__) . '/page_gate.php');
 cis_admin_page_gate(basename(__FILE__)); // deny before any POST/write below runs
 
@@ -514,13 +515,14 @@ insert_log($log_object);
 
 
 <h3>Casual Leave Regulations</h3>
-   <div class="form-group "> <label for="yearly_leave" class="control-label col-sm-2">Annual Casual Leave Entitlement <span class="text-danger">*</span> </label> <div class="col-sm-2"><input name="yearly_leave" type="text" onkeyup="validateamount(this)" class="form-control" id="yearly_leave" required value="<?PHP echo stripslashes($ptStr['yearly_leave']?? '') ?>" /> </div><label  class="control-label col-sm-4">  day(s)</label></div>
+   <div class="form-group "> <label for="yearly_leave" class="control-label col-sm-2">Annual Casual Leave (reference) <span class="text-danger">*</span> </label> <div class="col-sm-2"><input name="yearly_leave" type="text" onkeyup="validateamount(this)" class="form-control" id="yearly_leave" required value="<?PHP echo stripslashes($ptStr['yearly_leave']?? '') ?>" /> </div><label  class="control-label col-sm-4">  day(s) a year - 12 x the monthly credit; it does not add CL by itself</label></div>
 
-   <div class="form-group "> <label for="minimum_leave" class="control-label col-sm-2">Monthly Casual Leave Allocation <span class="text-danger">*</span> </label> <div class="col-sm-2"><input name="minimum_leave" type="text" onkeyup="validateamount(this)" class="form-control" id="minimum_leave" required value="<?PHP echo stripslashes($ptStr['minimum_leave']?? '') ?>" /></div><label  class="control-label col-sm-4">  day(s)</label></div>
+   <div class="form-group "> <label for="minimum_leave" class="control-label col-sm-2">Monthly Casual Leave Credit <span class="text-danger">*</span> </label> <div class="col-sm-2"><input name="minimum_leave" type="text" onkeyup="validateamount(this)" class="form-control" id="minimum_leave" required value="<?PHP echo stripslashes($ptStr['minimum_leave']?? '') ?>" /></div><label  class="control-label col-sm-4">  day(s) added on the payroll start day of every payroll month</label></div>
 
-   <div class="form-group "> <label for="max_leave" class="control-label col-sm-2">Maximum Casual Leave Allowed Per Month<span class="text-danger">*</span> </label> <div class="col-sm-2"><input name="max_leave" type="text" onkeyup="validateamount(this)" class="form-control" id="max_leave" required value="<?PHP echo stripslashes($ptStr['max_leave']?? '') ?>" /></div><label  class="control-label col-sm-4">  day(s)</label></div>
+   <div class="form-group "> <label for="max_leave" class="control-label col-sm-2">Maximum Casual Leave Usable Per Payroll Month<span class="text-danger">*</span> </label> <div class="col-sm-2"><input name="max_leave" type="text" onkeyup="validateamount(this)" class="form-control" id="max_leave" required value="<?PHP echo stripslashes($ptStr['max_leave']?? '') ?>" /></div><label  class="control-label col-sm-4">  day(s)</label></div>
 
-   <div class="form-group "> <label for="max_leave" class="control-label col-sm-2">Maximum Casual Leave per Apply Request <span class="text-danger">*</span> </label> <div class="col-sm-2"><input name="allow_leave" type="text" onkeyup="validateamount(this)" class="form-control" id="allow_leave" required value="<?PHP echo stripslashes($ptStr['allow_leave']?? '') ?>" /></div></div>
+   <div class="form-group "> <label for="allow_leave" class="control-label col-sm-2">Maximum Casual Leave Days Per Request <span class="text-danger">*</span> </label> <div class="col-sm-2"><input name="allow_leave" type="text" onkeyup="validateamount(this)" class="form-control" id="allow_leave" required value="<?PHP echo stripslashes($ptStr['allow_leave']?? '') ?>" /></div></div>
+<?PHP $cl_policy_note=cis_cl_policy_note($ptStr ?? array()); if($cl_policy_note!=='') echo '   <div class="form-group "><div class="col-sm-8 col-sm-offset-2"><p class="text-danger" id="cl_policy_note">'.htmlspecialchars($cl_policy_note,ENT_QUOTES).'</p></div></div>'; ?>
 
    <div class="form-group "> <label for="inc_leave_holiday" class="control-label col-sm-2">Allowed Casual Leave on Holiday </label> <div class="col-sm-3"><input name="inc_leave_holiday" id="inc_leave_holiday" type="checkbox" value="1" <?PHP if($ptStr['inc_leave_holiday']==1) echo 'checked'  ?> /> Yes</div></div>
 

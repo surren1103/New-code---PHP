@@ -19,7 +19,7 @@ function getLPTime($att_category)
     $ps_id=$row_att_check['id'];
     $late_permission['pyid']=$row_att_check['id'];
     // yearly_leave ("Annual Casual Leave") is kept under its own key. It was assigned to max_leave here and overwritten on the next line, so it
-    // never had an effect; the balance is built from the monthly credit (minimum_leave), see cis_cl_policy_note().
+    // never had an effect; the balance is built from the monthly credit (minimum_leave), see cis_cl_policy_note() in cl_policy_lib.php.
     $late_permission['yearly_leave']=$row_att_check['yearly_leave'];
     $late_permission['monthly_leave']=$row_att_check['minimum_leave'];
     $late_permission['max_leave']=$row_att_check['max_leave'];
@@ -611,22 +611,6 @@ function cis_cl_balance($st_id, $as_of, $late_permission, $except_date='', $exce
 {
     $al = getAvailableLeave($st_id, $as_of, $late_permission, $except_date, $except_id);
     return cis_cl_figures($al, $late_permission) + array('leave'=>$al);
-}
-
-/*
- * Payroll Setup check of a policy's CL settings (raw basic_setup_payroll_tb row). The balance adds the monthly credit (minimum_leave) on every
- * payroll start day; the annual figure (yearly_leave) is for reference and should be 12 x the monthly credit. Returns '' when consistent, else
- * a sentence for HR. Unlimited CL (-1) and blank / non-numeric values are not judged.
- */
-function cis_cl_policy_note($row)
-{
-    $m = trim((string)($row['minimum_leave'] ?? ''));
-    $y = trim((string)($row['yearly_leave'] ?? ''));
-    if($m==='-1' || !is_numeric($m) || !is_numeric($y)) return '';
-    if(abs((float)$y - 12*(float)$m) < 0.001) return '';
-    if((float)$m <= 0)
-        return 'The Monthly Casual Leave Credit is '.($m+0).': no CL is added each payroll month, so employees keep only their opening balance. The Annual Casual Leave ('.($y+0).') does not add CL by itself.';
-    return 'The Annual Casual Leave ('.($y+0).') is not 12 x the Monthly Casual Leave Credit ('.($m+0).'). The balance adds '.($m+0).' CL each payroll month ('.(12*(float)$m).' a year).';
 }
 
 /*
