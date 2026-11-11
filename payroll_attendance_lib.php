@@ -10,7 +10,7 @@
  *   cis_payroll_month_ref_for_date()        the payroll month (staff_payroll_tb.payroll_month) whose period contains a date.
  *   cis_transport_refresh_payroll_snapshot()  re-runs the calculation for the staff/month affected by a changed transport time. Only an
  *                                           already generated snapshot of a payroll month that is not closed is refreshed; nothing is created.
- * Requires staff_attendance.php (getAttendance, modifiedAttendance, calDefaulterPending, getAvailableLeave, getLPTime) and widget.php ($a_user_*).
+ * Requires staff_attendance.php (getAttendance, modifiedAttendance, calDefaulterPending, getAvailableLeave, cis_cl_balance, getLPTime) and widget.php ($a_user_*).
  */
 
 if (!function_exists('cis_payroll_attendance_refresh'))
@@ -218,7 +218,8 @@ $per_attend=round(($total_att_present/$total_att_working_days)*100);
 
 ///////////////////Get Remaining CL EL OD/////////////////////
 $att_current_date=date('Y-m-d',$att_from_date);
-$available_leave=getAvailableLeave($s_id, $att_current_date, $late_permission);
+$cl_bal=cis_cl_balance($s_id, $att_current_date, $late_permission);
+$available_leave=$cl_bal['leave'];
 $available_cl=$available_leave['a_cl'];
 $available_el=$available_leave['a_el'];
 $available_od=$available_leave['a_od'];
@@ -226,13 +227,9 @@ $available_od=$available_leave['a_od'];
 $m_total_cl=$available_leave['m_cl'];
 $m_total_el=$available_leave['m_el'];
 $m_total_od=$available_leave['m_od'];
-$available_cl1=$available_cl;
-if($available_cl!='Unlimited' && $available_cl>0)
-{
-$available_cl1=$available_cl-$m_total_cl;
-if($available_cl1<0)
-$available_cl1=0;
-}
+// payslip CL = the balance at the end of this payroll month. getAvailableLeave() already deducts this month's CL; it was subtracted a second
+// time here (available - this month's CL).
+$available_cl1=$cl_bal['available'];
 
 
 $final_att_statement['total_days']=$total_att_no_of_days;
