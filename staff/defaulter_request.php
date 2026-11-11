@@ -137,9 +137,7 @@ echo '
 <input class="form-check-input" type="radio" name="leave_types" id="leave_types1" value="Personal" onclick="callDays()" > <label  for="leave_types1">Personal</label>
 <input class="form-check-input" type="radio" name="leave_types" id="leave_types2" value="OD" onclick="callDays()"  > <label  for="leave_types2">OD</label>
 
-<input class="form-check-input" type="radio" name="leave_types" id="leave_types3" value="OFF" onclick="callDays()"  > <label  for="leave_types3">OFF</label><br>
-<p>Reason<br>
-<textarea name="leave_reason" id="leave_reason" style="width: 80%;" ></textarea></p>
+<input class="form-check-input" type="radio" name="leave_types" id="leave_types3" value="OFF" onclick="callDays()"  > <label  for="leave_types3">OFF</label>
 </div>
 </div>
 
@@ -165,7 +163,17 @@ if(trim($late_permission['od_type'])!='')
 echo '<input type="hidden" id="odt_count" value="'.$odt_count.'" />
 </div>
 </div>
+';
 
+// Reason: shown for every entry (Absent, Late, Permission) - outside the Leave and OD For blocks, which the script shows only for Absent.
+// Optional; at most 500 characters (CIS_PL_REASON_MAX).
+echo '
+<div class="form-group mt-3  " id="reason_ref">
+<label class="control-label col-sm-12" for="leave_reason">Reason</label>
+<div class="col-sm-12">
+<textarea name="leave_reason" id="leave_reason" style="width: 80%;" maxlength="'.CIS_PL_REASON_MAX.'" ></textarea>
+</div>
+</div>
 
 ';
 
