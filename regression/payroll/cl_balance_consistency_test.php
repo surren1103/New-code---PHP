@@ -39,7 +39,8 @@ $src = function ($f) use ($root) { return file_get_contents("$root/$f"); };
 
 /* ===== 1. one rule, used everywhere (source) ===== */
 $capFiles = array('staff_leave_lib.php', 'staff_postleave_lib.php', 'staff/defaulter_request_more.php', 'staff_leave_approve.php', 'staff_defaulter_approve.php',
-                  'staff_att_report_more.php', 'teaching_staff_att_report_more.php', 'available_leave_more.php');
+                  'staff_att_report_more.php', 'teaching_staff_att_report_more.php', 'available_leave_more.php',
+                  'staff/staff_leave_approve.php', 'staff/staff_defaulter_approve.php');      // the staff-portal approval pages (menu: staff_leave_approve.php / staff_defaulter_approve.php)
 $left = array(); $uses = 0;
 foreach ($capFiles as $f) {
     $s = $src($f);
@@ -48,6 +49,16 @@ foreach ($capFiles as $f) {
     if (strpos($live, "cis_cl_figures(") !== false && strpos($live, "['usable']") !== false) $uses++;
 }
 t('1 request, approval and report pages take "usable" CL from the shared cis_cl_figures(); no live copy of the monthly-cap rule is left (' . count($capFiles) . ' files)', !$left && $uses === count($capFiles), $left);
+// staff-portal approval pages: one live shared call each, applied to the getAvailableLeave() result that excludes the request being approved,
+// and the cis_cl_figures() they call is the root one (staff/staff_attendance.php only includes ../staff_attendance.php)
+$stOk = array();
+foreach (array('staff/staff_leave_approve.php' => 'array($r_id,\'\')', 'staff/staff_defaulter_approve.php' => 'array(\'\',$r_id)') as $f => $exp) {
+    $live = preg_replace('#^[ \t]*//.*$#m', '', preg_replace('#/\*.*?\*/#s', '', $src($f)));
+    $stOk[$f] = substr_count($live, "\$available_cl1=cis_cl_figures(\$available_leave, \$late_permission)['usable'];") === 1
+             && strpos($live, "\$exp_id=$exp;") !== false && strpos($live, "include_once('staff_attendance.php');") !== false;
+}
+t('1 staff portal: Leave Approval and Post-Leave Approval each use the shared "usable" CL once, on the balance that excludes the request being approved',
+  !in_array(false, $stOk, true) && strpos($src('staff/staff_attendance.php'), "include_once('../staff_attendance.php');") !== false, $stOk);
 $dash = $src('staff/dashboard.php'); $mob = $src('mobile_api/staff_leave.php');
 t('1 staff dashboard and mobile API take "display" CL from cis_cl_figures(); their own copies of the one-CL-a-month rule are gone',
   strpos($dash, "cis_cl_figures(\$available_leave, \$late_permission)['display']") !== false && strpos($mob, "cis_cl_figures(\$al, \$late_permission)['display']") !== false
@@ -141,6 +152,17 @@ t('2 payroll boundary: 11 Nov counts 25 Nov CL (same month) but not 26 Nov CL: 2
 $emp(9350, '93'); $open(9350, 9350, '6'); $leave('leave', 9350, '2026-10-27', '1'); $leave('leave', 9350, '2026-10-28', '1');
 $f = $B(9350, '2026-11-11');
 t('3 usable this month = min(balance 5, max 3 - used 2 = 1) = 1; available = 5', same($f['available'], 5) && same($f['usable'], 1) && same($f['display'], 5), $f);
+// approval pages: the balance without the request being approved (except_id), then "usable" - the same figure the old copied rule gave
+$oldCap = function ($al, $lp) { $u = $al['a_cl']; if ($u != 'Unlimited' && $lp['max_leave'] > 0) { $u = $lp['max_leave'] - $al['m_cl']; if ($al['a_cl'] < $u) $u = $al['a_cl']; } return $u; };
+$rid = (int)mysqli_fetch_row(q("SELECT request_id FROM att_leave_request_more WHERE staff_id='9350' AND req_date='2026-10-27'"))[0];
+$apr = array(); $aprOk = true;
+foreach (array('none' => '', 'leave' => array($rid, ''), 'post' => array('', $rid)) as $k => $ex) {
+    $lp93 = getLPTime('93'); $al = getAvailableLeave(9350, '2026-10-27', $lp93, '', $ex);
+    $apr[$k] = array(cis_cl_figures($al, $lp93)['usable'], $oldCap($al, $lp93));
+    if (!same($apr[$k][0], $apr[$k][1])) $aprOk = false;
+}
+t('3 approval: excluding the request being approved, usable = min(6, 3 - 1) = 2 (nothing excluded, or a Post-Leave id that is not this request: 1); shared figure = the old copied rule in every case',
+  $aprOk && same($apr['none'][0], 1) && same($apr['leave'][0], 2) && same($apr['post'][0], 1), $apr);
 // one-CL-a-month policy: display = what is left of the one day
 $emp(9351, '94'); $open(9351, 9351, '4'); $leave('leave', 9351, '2026-10-27', '0.5');
 $g = $B(9351, '2026-11-11');
