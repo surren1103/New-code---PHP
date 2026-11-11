@@ -296,11 +296,7 @@ function cis_leave_plan($db, $staff, $lp, $norm, $ts = null)
     $available_od = $available_leave['a_od'];
     $available_off = $available_leave['a_off'];
     $m_total_cl = $available_leave['m_cl'];
-    $available_cl1 = $available_cl;
-    if ($available_cl != 'Unlimited' && $lp['max_leave'] > 0) {
-        $available_cl1 = $lp['max_leave'] - $m_total_cl;
-        if ($available_cl < $available_cl1) $available_cl1 = $available_cl;
-    }
+    $available_cl1 = cis_cl_figures($available_leave, $lp)['usable'];   // shared rule (staff_attendance.php): the balance, capped by the monthly maximum
     $available_cl = $available_cl1;
 
     $p_total_leave = 0;

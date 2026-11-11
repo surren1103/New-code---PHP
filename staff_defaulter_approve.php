@@ -762,13 +762,7 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
              $m_total_el=$available_leave['m_el'];
              $m_total_od=$available_leave['m_od'];
              $m_total_off=$available_leave['m_off'];
-             $available_cl1=$available_cl;
-             if($available_cl!='Unlimited' && $late_permission['max_leave']>0)
-             {
-             $available_cl1=$late_permission['max_leave']-$m_total_cl;
-             if($available_cl<$available_cl1)
-             $available_cl1=$available_cl;
-             }
+             $available_cl1=cis_cl_figures($available_leave, $late_permission)['usable'];   // shared rule (staff_attendance.php): the balance, capped by the monthly maximum
              $available_cl=$available_cl1;
 
 
