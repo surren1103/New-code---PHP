@@ -5,8 +5,8 @@
 // SonarQube and the Node-specific frontend-build stages from the reference
 // are NOT carried over - CIS has no equivalent tooling configured yet.
 //
-// Pushes to GHCR using the existing Jenkins credential "github-pat-mani"
-// (GitHub username ssmani5491 + PAT with write:packages scope).
+// Pushes to GHCR using the Jenkins credential "GHCR-SURRENDAR"
+// (GitHub username surren1103 + PAT with write:packages scope).
 //
 // Pipeline stops after a successful GHCR push. GitOps/Argo CD/K3s
 // deployment is out of scope for this phase and is not present here.
@@ -16,11 +16,12 @@ pipeline {
 
   environment {
     REGISTRY_URL   = 'https://ghcr.io'
-    GH_NAMESPACE   = 'ssmani5491'
-    GH_OWNER       = 'ssmani5491'
-    // Jenkins -> Credentials: existing "Username with password" credential
-    // (GitHub username ssmani5491 + PAT with write:packages scope), ID "github-pat-mani".
-    GIT_CRED_ID    = 'github-pat-mani'
+    GH_NAMESPACE   = 'surren1103'
+    GH_OWNER       = 'surren1103'
+    GHCR_IMAGE_NAME = 'new-code---php'
+    // Jenkins -> Credentials: create a "Username with password" credential
+    // (username surren1103 + PAT with read:packages and write:packages), ID "GHCR-SURRENDAR".
+    GIT_CRED_ID    = 'GHCR-SURRENDAR'
     DOCKER_BUILDKIT = '1'
 
     // Trivy policy: fail the build only on CRITICAL findings; HIGH is reported,
@@ -176,8 +177,8 @@ pipeline {
         script {
           env.RAW_REPO = sh(returnStdout: true,
             script: "basename -s .git \$(git config --get remote.origin.url 2>/dev/null || echo cis-hrms)").trim()
-          def imageRepo = env.RAW_REPO.toLowerCase().replaceAll('[^a-z0-9._-]', '')
-          env.IMAGE = "ghcr.io/${env.GH_NAMESPACE}/${imageRepo ?: 'cis-hrms'}"
+          // Use the explicitly selected GHCR package name, independent of the GitHub repository name.
+          env.IMAGE = "ghcr.io/${env.GH_NAMESPACE}/${env.GHCR_IMAGE_NAME}"
 
           def shortSha = (env.GIT_COMMIT ?: 'unknown').take(7)
           env.SHORT_SHA = shortSha
@@ -459,7 +460,7 @@ pipeline {
     /* ---------- 8) GitHub Package Status (read-only) ---------- */
     // Asks the GitHub Packages REST API for the container package (ID, visibility) and asks GHCR whether every tag pushed by THIS build
     // exists and resolves to one digest equal to the one `docker push` recorded. Nothing is changed, pushed or deleted here.
-    // Credential: the same "github-pat-mani" (GIT_CRED_ID) as the push; a classic PAT needs read:packages (write:packages includes it).
+    // Credential: the same "GHCR-SURRENDAR" (GIT_CRED_ID) as the push; a classic PAT needs read:packages (write:packages includes it).
     // If a check fails the stage is FAILED and the build UNSTABLE (visible, never reported as verified); the push is not undone.
     stage('GitHub Package Status') {
       steps {
