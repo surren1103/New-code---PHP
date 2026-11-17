@@ -37,7 +37,13 @@ FROM php:8.4-apache
 # exactly the hard-dependency closure of linux-libc-dev (libc6-dev depends on it, g++ and
 # libstdc++-14-dev depend on libc6-dev); no runtime library is in it. Deliberately NOT
 # "--auto-remove", so nothing else can be removed by accident.
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        apache2 \
+        apache2-bin \
+        apache2-data \
+        apache2-utils \
+    && apt-get install -y --no-install-recommends \
         libpng-dev \
         libjpeg62-turbo-dev \
         libfreetype6-dev \
