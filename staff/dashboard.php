@@ -341,7 +341,7 @@ $late_count=$late_permission['min_late']+0;
                 </thead>
             <tbody>
               <tr >
-                <td class="bg-primary text-white">On Duty</td>
+                <td class="bg-primary text-white">Training OD</td>
                 <td class="bg-primary text-white text-end"><span style="font-weight:bold;">'.$available_od.'</span></td>
               </tr>
               <tr>
@@ -349,7 +349,7 @@ $late_count=$late_permission['min_late']+0;
                 <td class="bg-primary text-white text-end"><span style="font-weight:bold;">'.$available_cl.'</span></td>
               </tr>
               <tr>
-                <td class="bg-primary text-white">Earned Leave</td>
+                <td class="bg-primary text-white">Exam OD</td>
                 <td class="bg-primary text-white text-end"><span style="font-weight:bold;">'.$available_el.'</span></td>
              </tr>
              <tr>
