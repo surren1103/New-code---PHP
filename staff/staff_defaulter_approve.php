@@ -1,4 +1,4 @@
-<?PHP 
+<?PHP
 session_start();
 if(!$_SESSION['stclgusername_login']){
 header("location:logout");
@@ -295,7 +295,7 @@ insert_log($log_object);
 
 function staffAuthentication($opt='')
 {
- 
+
   $a_username=$_SESSION['stclgusername_login'];
   $sql_desig=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], 'SELECT A.dept_id FROM  dept_auth AS A INNER JOIN staff_profile_tb AS B ON A.dept_hod=B.id WHERE A.del=1 AND B.del=1 AND B.staff_id="'.$a_username.'" '));
   $sql_staff_list=explode(',', $sql_desig[0]);
@@ -313,7 +313,7 @@ function staffAuthentication($opt='')
 }
 function deptstaffAuthentication($opt='')
 {
- 
+
   $a_username=$_SESSION['stclgusername_login'];
   $sql_desig=mysqli_fetch_array(mysqli_query($GLOBALS["__CIS_MYSQLI"], 'SELECT A.dept_id FROM  dept_auth AS A INNER JOIN staff_profile_tb AS B ON A.dept_hod=B.id WHERE A.del=1 AND B.del=1  AND B.staff_id="'.$a_username.'"  '));
   $sql_staff_list=explode(',', $sql_desig[0]);
@@ -489,7 +489,7 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
             <div class="container-fluid">
   <?PHP   echo $breadcrumb_details ?>
           <div class="row">
-		<?PHP 
+		<?PHP
 	  if($bs_sidebar_details !='')
 	  echo $bs_sidebar_details.$pageloader.'<aside class="profile-info col-lg-9 page_container">';
 	  else
@@ -673,7 +673,7 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
      $staff_order_str="";
      if($staff_order)
      $staff_order_str=" ORDER BY FIELD(A.id, $staff_order)";
-     
+
             //   $result_sub=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT * FROM staff_profile_tb WHERE del=1 ORDER BY staff_name ASC, staff_initial ASC");
             $result_sub=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT A.id,A.staff_id,A.staff_title,A.staff_name,A.staff_initial FROM staff_profile_tb AS A INNER JOIN staff_designation_tb AS B ON B.staff_id=A.id where A.del=1 AND B.del=1 AND A.job_category=255 AND B.is_academic=1 $staff_authentication_sr AND (A.releaving_date>DATE(NOW()) OR A.releaving_date='0000-00-00')   $staff_order_str");
                $staff_name_list_array=array();
@@ -876,19 +876,19 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
                    else if($r_m_att=='h')$a9=' checked ';
 
                    $forenoon_string='
-                   <label><input class="form-check-input" name="att_m_'.$refc.'" onclick="validateApproval()" type="radio" value="la" '.$a2.'/> La</label>
+
                    <label><input class="form-check-input" name="att_m_'.$refc.'" onclick="validateApproval()" type="radio" value="pe" '.$a3.'/> Pe</label>
                    <label><input class="form-check-input" name="att_m_'.$refc.'" onclick="validateApproval()" type="radio" value="LOP" '.$a4.'/> LOP</label>
                    <label><input class="form-check-input" name="att_m_'.$refc.'" onclick="validateApproval()" type="radio" value="H" '.$a9.'/> HD </label>
                    ';
-
+//<label><input class="form-check-input" name="att_m_'.$refc.'" onclick="validateApproval()" type="radio" value="la" '.$a2.'/> La</label>
 
                    if($available_cl>=0.5 || $available_cl==='Unlimited')
                    $forenoon_string.='<label><input class="form-check-input" name="att_m_'.$refc.'" type="radio" value="CL" '.$a5.' onclick="validateApproval()"/> CL</label> &nbsp; ';
                    if($available_el>=0.5 || $available_el==='Unlimited')
                    $forenoon_string.='<label><input class="form-check-input" name="att_m_'.$refc.'" type="radio" value="EL" '.$a6.' onclick="validateApproval()"/> EL</label> &nbsp; ';
-                   if($available_od>=0.5 || $available_od==='Unlimited')
-                   $forenoon_string.='<label><input class="form-check-input" name="att_m_'.$refc.'" type="radio" value="OD" '.$a7.' onclick="validateApproval()"/> OD</label> &nbsp; ';
+                   //if($available_od>=0.5 || $available_od==='Unlimited')
+                   //$forenoon_string.='<label><input class="form-check-input" name="att_m_'.$refc.'" type="radio" value="OD" '.$a7.' onclick="validateApproval()"/> OD</label> &nbsp; ';
                    if($available_off>=0.5 || $available_off==='Unlimited')
                    $forenoon_string.='<label><input class="form-check-input" name="att_m_'.$refc.'" type="radio" value="OFF" '.$a8.' onclick="validateApproval()"/> OFF</label> &nbsp; ';
 //<label><input name="att_m_'.$refc.'" onclick="validateApproval()" type="radio" value="p" '.$a1.'/> P</label>
@@ -909,19 +909,19 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
                    else if($r_e_att=='h')$a9=' checked ';
 
                    $afternoon_string='
-                  
-                  <label><input class="form-check-input" name="att_e_'.$refc.'" onclick="validateApproval()" type="radio"  value="la" '.$a2.'/> La</label>
+
+
                    <label><input class="form-check-input" name="att_e_'.$refc.'" onclick="validateApproval()" type="radio"  value="pe" '.$a3.'/> Pe</label>
                    <label><input class="form-check-input" name="att_e_'.$refc.'" onclick="validateApproval()" type="radio"  value="LOP" '.$a4.'/> LOP</label>
                    <label><input class="form-check-input" name="att_e_'.$refc.'" onclick="validateApproval()" type="radio"  value="H" '.$a9.'/> HD </label>
                    ';
-
+//<label><input class="form-check-input" name="att_e_'.$refc.'" onclick="validateApproval()" type="radio"  value="la" '.$a2.'/> La</label>
                    if($available_cl>=0.5 || $available_cl==='Unlimited')
                    $afternoon_string.='<label><input class="form-check-input" name="att_e_'.$refc.'" type="radio" value="CL" '.$a5.' onclick="validateApproval()"/> CL</label> &nbsp; ';
                    if($available_el>=0.5 || $available_el==='Unlimited')
                    $afternoon_string.='<label><input class="form-check-input" name="att_e_'.$refc.'" type="radio" value="EL" '.$a6.' onclick="validateApproval()"/> EL</label> &nbsp; ';
-                   if($available_od>=0.5 || $available_od==='Unlimited')
-                   $afternoon_string.='<label><input class="form-check-input" name="att_e_'.$refc.'" type="radio" value="OD" '.$a7.' onclick="validateApproval()"/> OD</label> &nbsp; ';
+                   //if($available_od>=0.5 || $available_od==='Unlimited')
+                   //$afternoon_string.='<label><input class="form-check-input" name="att_e_'.$refc.'" type="radio" value="OD" '.$a7.' onclick="validateApproval()"/> OD</label> &nbsp; ';
                    if($available_off>=0.5 || $available_off==='Unlimited')
                    $afternoon_string.='<label><input class="form-check-input" name="att_e_'.$refc.'" type="radio" value="OFF" '.$a8.' onclick="validateApproval()"/> OFF</label> &nbsp; ';
 // <label><input name="att_e_'.$refc.'" onclick="validateApproval()" type="radio" value="p" '.$a1.'/> P</label>
@@ -979,7 +979,7 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
                <label><input class="form-check-input" name="att_status" type="radio" id="att_status1" value="0" '.$c1.cis_plock_closed_choice($pclose_note,$c1).'/> Pending</label>
                <label><input class="form-check-input" name="att_status" type="radio" id="att_status2" value="1" '.$c2.cis_plock_closed_choice($pclose_note,$c2).'/> Approved</label>
                <label><input class="form-check-input" name="att_status" type="radio" id="att_status3" value="2" '.$c3.cis_plock_closed_choice($pclose_note,$c3).'/> Rejected</label>'.cis_plock_closed_form_note($pclose_note).'</div></div>
-               
+
                <div class="form-group">
                <label class="control-label col-sm-2">Reason</label>
                <div class="col-sm-9"><p>'.$ref_comments.'</p></div></div>
@@ -1062,7 +1062,7 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
                 <table cellpadding="0" cellspacing="0" border="0" width="100%"  class="table table-bordered" >
                   <?PHP
                 //   $sql_report=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT status, count(status) FROM att_defaulter WHERE del=1 GROUP BY status order by status ASC");
-                $sql_report=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT A.status, count(A.status) FROM att_defaulter AS A INNER JOIN staff_profile_tb AS B ON A.staff_id=B.id 
+                $sql_report=mysqli_query($GLOBALS["__CIS_MYSQLI"], "SELECT A.status, count(A.status) FROM att_defaulter AS A INNER JOIN staff_profile_tb AS B ON A.staff_id=B.id
              INNER JOIN staff_designation_tb AS C ON C.staff_id=B.id
              where A.del=1 AND B.del=1 AND C.del=1 AND C.is_academic=1 AND B.staff_id!='$a_username'  $staff_authentication_str GROUP BY A.status order by A.status ASC");
                    $status_array=array();
@@ -1093,26 +1093,26 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
   </form>
   <?PHP echo '
  <textarea id="staff_name_list" style="display:none;">'.htmlentities($staff_name_list_str ?? '', ENT_QUOTES).'</textarea>'.$approve_content_data ?>
-					 
-		<!-- last div container-->	 
-	
+
+		<!-- last div container-->
+
     </div>
       </div>
       </div>
       <!--main content end-->
   </div>
-  
-  
-  
-  
-  
+
+
+
+
+
             <footer class="footer">
                 <div class="container-fluid">
                     <div class="row">
                         <div class="col-sm-6">
                             <script>document.write(new Date().getFullYear())</script> &copy; <?PHP  echo ADMIN_TITLE ?>.
                         </div>
-                   
+
                     </div>
                 </div>
             </footer>
