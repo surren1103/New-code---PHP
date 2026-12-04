@@ -688,6 +688,8 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
                $pclose_note=cis_plock_closed_note($GLOBALS["__CIS_MYSQLI"],$st_id,$from_date,$to_date);   // "Period Closed" indicator (display only; the handler's own check decides)
                $leave_for=$row_fee[6];
                $l_comments=$row_fee[7];
+				$req_comments = $row_fee[17] ?? '';
+				$req_comments = stripslashes($req_comments);  
                $l_status=$row_fee[8];
                $staff_id=$row_fee[9];
                $staff_name=$row_fee[10];
@@ -854,7 +856,13 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
                <label><input class="form-check-input" name="att_status" type="radio" id="att_status3" value="2" '.$c3.cis_plock_closed_choice($pclose_note,$c3).'/> Rejected</label>'.cis_plock_closed_form_note($pclose_note).'</div></div>
 
                <div class="form-group col-sm-3 mt-3">
-               <label class="control-label col-sm-12">Comments</label>
+              <div class="form-group col-sm-12 mt-3">
+				<label class="control-label col-sm-12">Reason</label>
+				<div class="col-sm-12">
+				'.nl2br(htmlspecialchars($req_comments, ENT_QUOTES, 'UTF-8')).'
+				</div>
+				</div>
+				<label class="control-label col-sm-12">Comments</label>
                <div class="col-sm-12"><textarea name="l_comments" class="form-control" >'.$l_comments.'</textarea><input type="hidden" name="rid" value="'.$r_id.'" />
                <input type="hidden" name="stid" value="'.$st_id.'" />
                <input type="hidden" name="efdt" id="efdt" value="'.$except_date_from.'" />
