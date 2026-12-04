@@ -631,7 +631,7 @@ function getAllocatedperiod( $a_id, $leave_type, $staff_list_array, $staff_list_
 
   //  $staff_authentication_str=staffAuthentication("A.");
                $s_no=1;
-               $sql_fee="SELECT DISTINCT(A.id), A.request_id, A.staff_id, A.staff_img, A.from_date, A.to_date, A.leave_for, A.comments, A.status, B.staff_id, B.staff_name, B.staff_initial, B.staff_title, B.job_category, B.att_category, A.updated_dt, A.leave_type FROM att_leave_request AS A INNER JOIN staff_profile_tb AS B ON A.staff_id=B.id INNER JOIN staff_designation_tb AS C ON C.staff_id=B.id where A.del=1 AND B.del=1 AND C.del=1 $staff_authentication_str AND B.staff_id!='$a_username' AND A.status='$status_ref' $str_date_ref ORDER BY A.created_dt ASC LIMIT  $start , $limit";
+               $sql_fee="SELECT DISTINCT(A.id), A.request_id, A.staff_id, A.staff_img, A.from_date, A.to_date, A.leave_for, A.comments, A.status, B.staff_id, B.staff_name, B.staff_initial, B.staff_title, B.job_category, B.att_category, A.updated_dt, A.leave_type, A.req_comments FROM att_leave_request AS A INNER JOIN staff_profile_tb AS B ON A.staff_id=B.id INNER JOIN staff_designation_tb AS C ON C.staff_id=B.id where A.del=1 AND B.del=1 AND C.del=1 $staff_authentication_str AND B.staff_id!='$a_username' AND A.status='$status_ref' $str_date_ref ORDER BY A.created_dt ASC LIMIT  $start , $limit";
            //    echo $sql_fee;
                $result_fee=mysqli_query($GLOBALS["__CIS_MYSQLI"], $sql_fee);
                if(mysqli_num_rows($result_fee)>0)
